@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Biểu tượng chung của trang web: dùng cho tab trình duyệt và logo trong trang -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4cc3fa"/>
+      <stop offset="1" stop-color="#0369a1"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.4" cy="0.4" r="0.65">
+      <stop offset="0" stop-color="#fff7cc"/>
+      <stop offset="0.5" stop-color="#fcd34d"/>
+      <stop offset="1" stop-color="#f5a70b"/>
+    </radialGradient>
+  </defs>
+  <!-- Nền trời xanh bo góc -->
+  <rect width="64" height="64" rx="16" fill="url(#sky)"/>
+  <!-- Mặt trời góc trên phải -->
+  <circle cx="51" cy="13" r="7.5" fill="url(#sun)"/>
+  <!-- Chữ K -->
+  <path d="M21 17 V47 M40 18 L22 33 L42 47" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

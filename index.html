@@ -4,7 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- ✏️ Có thể sửa: chữ hiện trên tab trình duyệt -->
-  <title>Đăng nhập | wcb - Web cơ bản</title>
+  <title>Đăng nhập | Khánh Đẹp Trai</title>
+  <!-- Biểu tượng trang web (hiện trên tab trình duyệt và khi lưu ra màn hình điện thoại) -->
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#46b6f1">
 
   <!-- Phông chữ Be Vietnam Pro (miễn phí, hiển thị tiếng Việt đẹp) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,10 +26,10 @@
 
       <!-- Logo và tên -->
       <div class="brand">
-        <div class="brand-logo" id="logo">wcb</div>
+        <div class="brand-logo"><img src="logo.svg" alt=""></div>
         <div>
-          <div class="brand-name" id="appName">wcb</div>
-          <div class="brand-sub" id="appFull">Web cơ bản</div>
+          <div class="brand-name" id="appName">Khánh Đẹp Trai</div>
+          <div class="brand-sub" id="appFull">Bảng điều khiển</div>
         </div>
       </div>
       <!-- ✏️ Có thể sửa: câu chào -->
@@ -83,7 +87,7 @@
       </form>
 
       <!-- ✏️ Có thể sửa: dòng chữ cuối thẻ -->
-      <p class="auth-footer">© <span id="year"></span> wcb · Web cơ bản</p>
+      <p class="auth-footer">© <span id="year"></span> <span id="appFoot">Khánh Đẹp Trai</span></p>
     </section>
   </main>
 
@@ -93,7 +97,8 @@
     /* ---------- Hiện tên web từ config.js ---------- */
     document.getElementById('appName').textContent = WCB_CONFIG.APP_NAME;
     document.getElementById('appFull').textContent = WCB_CONFIG.APP_FULLNAME;
-    document.getElementById('logo').textContent = WCB_CONFIG.APP_NAME.slice(0, 3);
+    document.getElementById('appFoot').textContent = WCB_CONFIG.APP_NAME;
+    document.title = 'Đăng nhập | ' + WCB_CONFIG.APP_NAME;
     document.getElementById('year').textContent = new Date().getFullYear();
 
     /* ---------- Đã đăng nhập rồi thì vào thẳng bên trong ---------- */
