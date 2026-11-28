@@ -48,7 +48,7 @@ const WCB_LAYOUT = (function () {
 
     document.getElementById('sidebar').innerHTML =
       '<div class="brand">' +
-        '<div class="brand-logo">' + esc(WCB_CONFIG.APP_NAME.slice(0, 3)) + '</div>' +
+        '<div class="brand-logo"><img src="logo.svg" alt=""></div>' +
         '<div><div class="brand-name">' + esc(WCB_CONFIG.APP_NAME) + '</div>' +
         '<div class="brand-sub">' + esc(WCB_CONFIG.APP_FULLNAME) + '</div></div>' +
       '</div>' +
@@ -131,6 +131,12 @@ const WCB_LAYOUT = (function () {
     document.querySelectorAll('[data-app-name]').forEach(function (el) {
       el.textContent = WCB_CONFIG.APP_NAME + ' · ' + WCB_CONFIG.APP_FULLNAME;
     });
+    document.querySelectorAll('[data-app-short]').forEach(function (el) {
+      el.textContent = WCB_CONFIG.APP_NAME;
+    });
+    // Chữ trên tab trình duyệt: "Tên trang | Tên web"
+    const h1 = document.querySelector('.topbar h1');
+    document.title = (h1 ? h1.textContent + ' | ' : '') + WCB_CONFIG.APP_NAME;
 
     loading.remove();
     app.classList.remove('hidden');
