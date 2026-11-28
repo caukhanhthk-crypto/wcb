@@ -9,6 +9,6 @@ const WCB_CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbwKuv2CaW3qhjzibbD6mmeJT-yB3GVIleFvsvRWjBGE7s8nKo6R7rNbzgXEcq3n9zIq/exec',
 
   // ✏️ Có thể sửa: tên ngắn và tên đầy đủ hiển thị trên trang web
-  APP_NAME: 'wcb',
-  APP_FULLNAME: 'Web cơ bản'
+  APP_NAME: 'Khánh Đẹp Trai',
+  APP_FULLNAME: 'Bảng điều Khiển'
 };
