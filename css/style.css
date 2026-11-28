@@ -23,7 +23,7 @@
   --primary: #0b8fd6;          /* nút chính: xanh trời đậm */
   --primary-strong: #0369a1;
   --primary-ink: #ffffff;      /* chữ trên nút chính */
-  --sunny: #f5b40b;            /* vàng nắng: vạch menu, logo, ảnh đại diện */
+  --sunny: #f5b40b;            /* vàng nắng: vạch menu, ảnh đại diện */
   --sunny-light: #fde68a;
   --sunny-ink: #0b2a4a;        /* chữ trên nền vàng */
   --link: #0369a1;
@@ -264,11 +264,10 @@ select.input option { background: #ffffff; color: var(--text); }
 .brand-logo {
   width: 46px; height: 46px; flex-shrink: 0;
   display: grid; place-items: center;
-  border-radius: 15px;
-  background: linear-gradient(135deg, var(--sunny-light), #fbbf24 50%, var(--sunny));
-  font-weight: 800; font-size: 15px; color: var(--sunny-ink);
-  box-shadow: 0 6px 18px rgba(245, 180, 11, .4), inset 0 1px 0 rgba(255, 255, 255, .7);
+  border-radius: 13px;
+  box-shadow: 0 6px 18px rgba(3, 105, 161, .3);
 }
+.brand-logo img { width: 100%; height: 100%; display: block; }   /* ✏️ ảnh logo: file logo.svg */
 .brand-name { font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
 .brand-sub  { font-size: 13px; color: var(--text-soft); }
 
