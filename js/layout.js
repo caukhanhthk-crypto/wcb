@@ -15,6 +15,7 @@
  */
 const WCB_MENU = [
   { id: 'dashboard', label: 'Tổng quan',          icon: '🏠', href: 'dashboard.html', adminOnly: false },
+  { id: 'codes',     label: 'Mã kích hoạt',       icon: '🔑', href: 'ma-kich-hoat.html', adminOnly: false },
   { id: 'admin',     label: 'Quản lý tài khoản',  icon: '👥', href: 'admin.html',     adminOnly: true }
 ];
 
