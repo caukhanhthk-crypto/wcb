@@ -21,6 +21,8 @@ const WCB_MENU = [
   { id: 'dashboard', label: 'Tổng quan',         icon: '🏠', home: true },
   { id: 'codes',     label: 'Mã kích hoạt',      icon: '🔑', perm: 'codes', group: 'work',
     desc: 'Cấp, thu hồi, nhập mã kích hoạt MOS và các nhóm khác' },
+  { id: 'mosreg',    label: 'Đăng ký thi MOS',   icon: '📝', perm: 'mosreg', group: 'work',
+    desc: 'Xem, sửa, xếp ngày & ca thi, theo dõi lệ phí học viên' },
   { id: 'admin',     label: 'Quản lý tài khoản', icon: '👥', adminOnly: true }
 ];
 WCB_MENU.forEach(function (m) { m.href = 'app.html#' + m.id; });
@@ -86,16 +88,17 @@ const WCB_LAYOUT = (function () {
 
   function renderSidebar() {
     const items = WCB_MENU.filter(function (m) { return canSee(USER, m); }).map(function (m) {
-      return '<a href="#' + m.id + '" data-nav="' + m.id + '"><span class="ico">' + m.icon + '</span>' + esc(m.label) + '</a>';
+      return '<a href="#' + m.id + '" data-nav="' + m.id + '" title="' + esc(m.label) + '"><span class="ico">' + m.icon + '</span><span class="lbl">' + esc(m.label) + '</span></a>';
     }).join('');
     document.getElementById('sidebar').innerHTML =
       '<div class="brand">' +
         '<div class="brand-logo"><img src="logo.svg" alt=""></div>' +
-        '<div><div class="brand-name">' + esc(WCB_CONFIG.APP_NAME) + '</div>' +
+        '<div class="brand-text"><div class="brand-name">' + esc(WCB_CONFIG.APP_NAME) + '</div>' +
         '<div class="brand-sub">' + esc(WCB_CONFIG.APP_FULLNAME) + '</div></div>' +
       '</div>' +
+      '<button class="sb-toggle" id="sbToggle" type="button" title="Thu gọn / mở rộng thanh bên">«</button>' +
       '<nav class="nav"><div class="nav-label">Menu</div>' + items + '</nav>' +
-      '<div class="sidebar-user">' +
+      '<div class="sidebar-user" title="' + esc(USER.fullname) + ' (@' + esc(USER.username) + ')">' +
         '<div class="avatar">' + esc(initial(USER.fullname)) + '</div>' +
         '<div class="user-meta">' +
           '<div class="user-name" title="' + esc(USER.fullname) + '">' + esc(USER.fullname) + '</div>' +
@@ -108,6 +111,22 @@ const WCB_LAYOUT = (function () {
       const on = a.dataset.nav === id;
       a.classList.toggle('active', on);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+  }
+
+  // Thu gọn sidebar thành biểu tượng (máy tính). Trình duyệt nhớ lựa chọn.
+  function applyMini(on) {
+    document.getElementById('app').classList.toggle('sb-mini', on);
+    const b = document.getElementById('sbToggle');
+    if (b) b.textContent = on ? '»' : '«';
+  }
+  function bindMiniToggle() {
+    let on = false;
+    try { on = localStorage.getItem('thk_sb_mini') === '1'; } catch (e) { /* bỏ qua */ }
+    applyMini(on);
+    document.getElementById('sbToggle').addEventListener('click', function () {
+      on = !on; applyMini(on);
+      try { localStorage.setItem('thk_sb_mini', on ? '1' : '0'); } catch (e) { /* bỏ qua */ }
     });
   }
 
@@ -200,6 +219,7 @@ const WCB_LAYOUT = (function () {
 
     renderSidebar();
     bindMobileMenu();
+    bindMiniToggle();
     document.getElementById('logoutBtn').addEventListener('click', function () {
       if (confirm('Bạn muốn đăng xuất?')) WCB.logout();
     });
