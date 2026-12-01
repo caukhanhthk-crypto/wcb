@@ -1,5 +1,5 @@
 /*********************************************************
- *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 2.0)
+ *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 2.1)
  *  - Danh sách file Google Sheet đăng ký (dán link → Duyệt → lưu lại)
  *  - Mở file: chia Hà Nội / TP.HCM; xem, đánh dấu lỗi, lọc trùng, sửa học viên;
  *    ẩn hàng; đánh dấu đăng ký thi lại; xem bill ngay trong web;
@@ -38,10 +38,12 @@
   const SEARCH_TITLE = '🔎 Vào KHÓA HỌC >>> Trên thanh tìm kiếm nhập môn học:';
   const SEARCH_BULLET = '👉 ';
 
-  const SUBJ = {
+  // 6 môn MOS (tính phí theo bảng 1/2/3 môn). Môn khác (vd GEN AI) lấy thêm từ "Hạng Mục" của bảng mã, tính phí riêng.
+  const MOS6 = {
     W19: 'Office 2019 Word', E19: 'Office 2019 Excel', PP19: 'Office 2019 PowerPoint',
     W365: 'Office 365 Word', E365: 'Office 365 Excel', PP365: 'Office 365 PowerPoint'
   };
+  const SUBJ = Object.assign({}, MOS6);
   const TT = { L1: 'Thi lần đầu', TL: 'Thi lại' };
   const LANG = { TV: 'Tiếng Việt', TA: 'Tiếng Anh' };
   const GENDER = { M: 'Nam', F: 'Nữ' };
@@ -193,7 +195,7 @@
 .ic-sub { background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 2px 10px rgba(15,23,42,.05); }
 .ic-sub .hd { display: flex; gap: 10px; align-items: center; }
 .ic-ico { width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 19px; flex-shrink: 0; }
-.ic-ico.W { background: linear-gradient(135deg, #3b82f6, #1d4ed8); } .ic-ico.E { background: linear-gradient(135deg, #22c55e, #15803d); } .ic-ico.PP { background: linear-gradient(135deg, #fb923c, #ea580c); }
+.ic-ico.W { background: linear-gradient(135deg, #3b82f6, #1d4ed8); } .ic-ico.E { background: linear-gradient(135deg, #22c55e, #15803d); } .ic-ico.PP { background: linear-gradient(135deg, #fb923c, #ea580c); } .ic-ico.AI { background: linear-gradient(135deg, #a855f7, #6d28d9); font-size: 16px; }
 .ic-sub .nm { font-size: 16px; font-weight: 800; }
 .ic-tags { margin-top: 4px; }
 .ic-tag { display: inline-block; padding: 1px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 600; background: #f1f5f9; color: #334155; margin: 0 4px 3px 0; }
@@ -616,21 +618,32 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       });
 
       /* ================= GIẢI MÃ DỮ LIỆU FORM ================= */
+      function isMos(code) { return !!MOS6[code]; }
       function normMon(t) {
         const u = String(t || '').toUpperCase().replace(/\s+/g, '');
         if (!u) return '';
+        // Môn ngoài MOS (theo Hạng Mục): khớp ký hiệu hoặc tên (bỏ dấu cách)
+        const extra = Object.keys(SUBJ).find(function (k) {
+          if (isMos(k)) return false;
+          const kk = k.toUpperCase().replace(/\s+/g, ''), nn = String(SUBJ[k] || '').toUpperCase().replace(/\s+/g, '').replace(/\(.*\)/, '');
+          const full = String(SUBJ[k] || '').toUpperCase().replace(/[\s()]+/g, '');
+          const inner = ((String(SUBJ[k] || '').match(/\(([^)]*)\)/) || [])[1] || '').toUpperCase().replace(/\s+/g, '');
+          return u.indexOf(kk) >= 0 || (nn && u.indexOf(nn) >= 0) || (full && u.indexOf(full) >= 0) || (inner.length > 3 && u.indexOf(inner) >= 0);
+        });
+        if (extra) return extra;
         const ver = /365/.test(u) ? '365' : (/2019|19$/.test(u) ? '19' : '');
         const app = /WORD|^W\d/.test(u) ? 'W' : /EXCEL|^E\d/.test(u) ? 'E' : /PP|POWER/.test(u) ? 'PP' : '';
         return (app && ver) ? app + ver : String(t).trim();
       }
-      function appOf(code) { return /^PP/.test(code) ? 'PP' : code.charAt(0); }
+      function appOf(code) { return !isMos(code) ? code : (/^PP/.test(code) ? 'PP' : code.charAt(0)); }
       function parseSubs(monText, ttText) {
         const tts = {};
         String(ttText || '').split(',').forEach(function (x) {
           const t = x.trim().toLowerCase();
           if (!t) return;
           const tt = /thi lại/.test(t) ? 'TL' : (/lần đầu/.test(t) ? 'L1' : '');
-          const app = /word/.test(t) ? 'W' : /excel/.test(t) ? 'E' : /(ppt|power|pp)/.test(t) ? 'PP' : '';
+          const nm = normMon(t), ex = (SUBJ[nm] && !isMos(nm)) ? nm : '';   // môn ngoài MOS (vd GEN AI)
+          const app = ex ? ex : /word/.test(t) ? 'W' : /excel/.test(t) ? 'E' : /(ppt|power|pp)/.test(t) ? 'PP' : '';
           if (app && tt) tts[app] = tt;
         });
         return String(monText || '').split(',').map(function (x) { return normMon(x); }).filter(Boolean).map(function (mon) {
@@ -672,9 +685,17 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       function feeNeed(subs) {
         const F = fees();
         const act = subs.filter(function (x) { return x.ttThi !== CANCEL && SUBJ[x.mon]; });
+        const mos = act.filter(function (x) { return isMos(x.mon); });
         const n1 = act.filter(function (x) { return x.tt !== 'TL'; }).length;
         const n2 = act.length - n1;
-        const total = (n1 ? (F.l1Total[Math.min(n1, 3)] || 0) : 0) + n2 * (F.tlTotal[1] || 870000);
+        const m1 = mos.filter(function (x) { return x.tt !== 'TL'; }).length, m2 = mos.length - m1;
+        let total = (m1 ? (F.l1Total[Math.min(m1, 3)] || 0) : 0) + m2 * (F.tlTotal[1] || 870000);
+        // Môn tính phí riêng (vd GEN AI)
+        act.forEach(function (x) {
+          if (isMos(x.mon)) return;
+          const e = (F.extra || {})[String(x.mon).toUpperCase()] || {};
+          total += (x.tt === 'TL' ? (e.tl || e.l1) : e.l1) || 0;
+        });
         const dep1 = F.deposit && F.deposit[1];          // bảng mã không có cọc (vd APD) -> 0
         const deposit = dep1 ? act.length * dep1 : 0;
         return { n: act.length, n1: n1, n2: n2, total: total, deposit: deposit, act: act };
@@ -779,7 +800,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         if (!rec.subs.length) R('Chưa có môn thi', 'mon');
         rec.subs.forEach(function (x) { if (!SUBJ[x.mon]) R('Môn lạ: "' + x.mon + '"', 'mon'); else if (!x.tt) Y(x.mon + ' chưa rõ lần đầu hay thi lại'); });
         const vers = {};
-        rec.subs.forEach(function (x) { if (SUBJ[x.mon]) vers[/365/.test(x.mon) ? '365' : '19'] = 1; });
+        rec.subs.forEach(function (x) { if (isMos(x.mon)) vers[/365/.test(x.mon) ? '365' : '19'] = 1; });
         if (Object.keys(vers).length > 1) Y('Lẫn phiên bản 2019 và 365');
         if (!LANG[rec.lang]) R('Ngôn ngữ "' + (rec.lang || 'trống') + '" không phải TV/TA', 'lang');
         if (!String(rec.zalo || '').trim()) Y('Chưa có tên zalo');
@@ -1176,8 +1197,8 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
           $('mrFileName').textContent = res.file.name;
           $('mrSheetLink').href = res.file.url;
           ctx.setSub('📄 ' + res.file.name);
-          if (res.version !== '1.7') {
-            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới và Triển khai → Phiên bản mới, nếu không web chưa đọc được cài đặt từ thẻ Hạng Mục trong dtthk và bảng mã APD.';
+          if (res.version !== '1.8') {
+            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới và Triển khai → Phiên bản mới, nếu không web chưa đọc được cài đặt từ thẻ Hạng Mục trong dtthk và bảng mã APD (môn mới như GEN AI).';
             $('mrErr').classList.remove('hidden');
           }
           if (res.cat && res.cat.source === 'none') {
@@ -1227,6 +1248,9 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         Object.keys(SIDES).forEach(function (k) { delete SIDES[k]; });
         list.forEach(function (x) { SIDES[x.id] = x.label; });
         if (!SIDES[S.side]) S.side = list[0].id;
+        // Môn của bảng mã: 6 môn MOS + môn thêm trong Hạng Mục (vd GEN AI)
+        Object.keys(SUBJ).forEach(function (k) { if (!isMos(k)) delete SUBJ[k]; });
+        ((D.cat && D.cat.subjects) || []).forEach(function (x) { if (x.code && !isMos(x.code)) SUBJ[x.code] = x.name || x.code; });
       }
       function renderAll() {
         if (!D) return;
@@ -1843,10 +1867,10 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         act.forEach(function (x) { if (x.date && x.ca && dates.indexOf(x.date) < 0) dates.push(x.date); });
         dates.sort(function (a, b) { return dkey(a) < dkey(b) ? -1 : 1; });
         const kv = function (k, v) { return '<span>' + k + '</span><b>' + esc(v || '—') + '</b>'; };
-        const appName = { W: 'Word', E: 'Excel', PP: 'PowerPoint' };
+        const appName = { W: 'Word', E: 'Excel', PP: 'PowerPoint' };   // môn khác: dùng ký hiệu (vd GEN AI)
         const subCard = function (x) {
           const app = SUBJ[x.mon] ? appOf(x.mon) : '';
-          const ver = /365/.test(x.mon) ? 'Office 365' : 'Office 2019';
+          const ver = !isMos(x.mon) ? (SUBJ[x.mon] || x.mon) : (/365/.test(x.mon) ? 'Office 365' : 'Office 2019');
           let ca;
           if (x.ttThi === CANCEL) ca = '<div class="ic-ca cx"><div class="ic-lab">Ca thi</div><div class="v">Đã hủy thi</div></div>';
           else if (x.date && x.ca === DAY_CA) {
@@ -1857,7 +1881,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
               '<div class="ic-small">' + (k < 3 ? 'Buổi sáng' : 'Buổi chiều') + ' · ' + esc(weekday(x.date)) + ', ' + esc(x.date) + '</div>' +
               (roomOf(rec.key, x.date) ? '<div class="ic-small" style="color:#047857;font-weight:800">Phòng thi: ' + esc(roomOf(rec.key, x.date)) + '</div>' : '') + '</div>';
           } else ca = '<div class="ic-ca none"><div class="ic-lab">Ca thi</div><div class="v">' + (x.ttThi === MOVE ? 'Đang chờ xếp lịch mới' : 'Chưa xếp lịch') + '</div></div>';
-          return '<div class="ic-sub"><div class="hd"><div class="ic-ico ' + (app || 'W') + '">' + ({ W: 'W', E: 'X', PP: 'P' }[app] || '?') + '</div>' +
+          return '<div class="ic-sub"><div class="hd"><div class="ic-ico ' + (isMos(x.mon) ? (app || 'W') : 'AI') + '">' + ({ W: 'W', E: 'X', PP: 'P' }[app] || (isMos(x.mon) ? '?' : 'AI')) + '</div>' +
             '<div><div class="nm">Môn ' + esc(appName[app] || x.mon) + '</div></div></div>' +
             '<div class="ic-tags" style="margin-top:8px"><span class="ic-tag">' + ver + '</span><span class="ic-tag l">Thi ' + esc(lang) + '</span>' +
             '<span class="ic-tag' + (x.tt === 'TL' ? ' tl' : '') + '">' + esc(TT[x.tt] || '') + '</span></div>' + ca + '</div>';
@@ -1898,6 +1922,10 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       let MOSD = null, CODE_RES = [];
       const APP_RE = { W: /word/i, E: /excel/i, PP: /(ppt|power)/i };
       function mosSubjectsFor(app) {
+        if (!APP_RE[app]) {   // môn ngoài MOS (vd GEN AI): tìm môn trong kho có tên chứa ký hiệu, ở mọi nhóm
+          const re = new RegExp(String(app).replace(/[.*+?^${}()|[\]\\]/g, '').replace(/\s+/g, '\\s*'), 'i');
+          return ((MOSD && MOSD.subjects) || []).filter(function (x) { return re.test(x.name); });
+        }
         return ((MOSD && MOSD.subjects) || []).filter(function (x) { return (x.group || (/\bMOS\b/i.test(x.name) ? 'MOS' : 'Khác')) === 'MOS' && APP_RE[app].test(x.name); });
       }
       function digits(t) { return String(t || '').replace(/\D/g, ''); }
@@ -1942,7 +1970,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
           return '<div class="mc-row"><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" data-ci="' + i + '"' + (def && def.left > 0 ? ' checked' : '') + '> ' + esc(x.mon) + ' · ' + esc(SUBJ[x.mon]) + '</label>' +
             (opts.length ? '<select class="input" data-cs="' + i + '">' + opts.map(function (o) {
               return '<option value="' + esc(o.name) + '"' + (def && o.name === def.name ? ' selected' : '') + (o.left ? '' : ' disabled') + '>' + esc(o.name) + ' · còn ' + o.left + '</option>';
-            }).join('') + '</select>' : '<span class="mr-note" style="color:#be123c">Không tìm thấy môn ' + esc(app === 'PP' ? 'PPT' : app === 'W' ? 'Word' : 'Excel') + ' trong kho mã MOS</span>') + '</div>';
+            }).join('') + '</select>' : '<span class="mr-note" style="color:#be123c">Không tìm thấy môn ' + esc(app === 'PP' ? 'PPT' : app === 'W' ? 'Word' : app === 'E' ? 'Excel' : app) + ' trong kho mã</span>') + '</div>';
         }).join('');
       }
       function renderCodeResult() {
