@@ -1,5 +1,5 @@
 /*********************************************************
- *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 2.1)
+ *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 2.2)
  *  - Danh sách file Google Sheet đăng ký (dán link → Duyệt → lưu lại)
  *  - Mở file: chia Hà Nội / TP.HCM; xem, đánh dấu lỗi, lọc trùng, sửa học viên;
  *    ẩn hàng; đánh dấu đăng ký thi lại; xem bill ngay trong web;
@@ -30,9 +30,14 @@
   /* ✏️ Có thể sửa: hạn trả slot thi = ngày thi trừ đi số ngày này (2 tuần) */
   const RETURN_DAYS = 14;
 
-  /* ✏️ Có thể sửa: câu báo cho file chỉ xếp theo NGÀY (APD – không có ca / slot) */
-  const DAY_NOTE = 'Ngày giờ cụ thể sẽ gửi danh sách lên nhóm thi sau, tối thiểu trước 5 ngày so với ngày thi đã đăng ký.';
-  const DAY_CA = 'NG';   // mã "ca" nội bộ khi chỉ xếp theo ngày
+  /* ✏️ Có thể sửa: câu báo cho khu vực xếp theo BUỔI hoặc theo NGÀY (bên tổ chức tự xếp giờ) */
+  const DAY_NOTE = 'Giờ thi cụ thể sẽ thông báo sau trên nhóm Zalo thi, tối thiểu trước 5 ngày so với ngày thi đã đăng ký.';
+  const DAY_CA = 'NG';   // mã nội bộ khi xếp theo ngày
+  /* 3 kiểu xếp (chọn cho từng khu vực ở ⚙️ Cài đặt file):
+     ca = theo ca thi (6 ca, có giờ) · buoi = theo buổi (Sáng / Chiều) · ngay = theo ngày. Cả 3 đều có giới hạn slot. */
+  const UNITS = { ca: ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'], buoi: ['SA', 'CH'], ngay: ['NG'] };
+  const MODE_NAME = { ca: '🕐 Theo ca thi', buoi: '🌓 Theo buổi thi', ngay: '📅 Theo ngày thi' };
+  const UNIT_NAME = { SA: 'Buổi sáng', CH: 'Buổi chiều', NG: 'Cả ngày' };
 
   /* ✏️ Có thể sửa: phần 2 tin nhắn cấp mã (giống mục Mã kích hoạt) */
   const SEARCH_TITLE = '🔎 Vào KHÓA HỌC >>> Trên thanh tìm kiếm nhập môn học:';
@@ -58,6 +63,9 @@
   // Khu vực của file đang mở (lấy theo bảng mã của file: Chung = Hà Nội / TP.HCM, APD = APD)
   const SIDES = { HN: 'Hà Nội', HCM: 'TP. Hồ Chí Minh' };
   const SIDE_ICON = { HN: '🏙', HCM: '🌆', APD: '🏫' };
+  const SMODE = {};   // kiểu xếp của từng khu vực trong file đang mở
+  // Tên ngắn trên tab: "Trường … (APD)" -> "APD"
+  function shortArea(t) { const m = String(t || '').match(/\(([^)]{2,12})\)\s*$/); return m ? m[1] : String(t || ''); }
   const PROFILES = [{ id: 'CHUNG', name: 'Hà Nội, Tp Hồ Chí Minh, Đà Nẵng, Hải Phòng' }, { id: 'APD', name: 'Trường Học viện Chính Sách và Phát Triển (APD)' }];
   const CANCEL = 'Hủy thi', MOVE = 'Dời lịch';
 
@@ -146,6 +154,7 @@
 .ov-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 13px; }
 .ov-h span { font-size: 12px; color: var(--text-soft); }
 .ov-row { display: grid; grid-template-columns: 44px repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; align-items: stretch; }
+.ov-row.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ov-row.g1 { grid-template-columns: minmax(0, 1fr); }
 .ov-b { font-size: 11px; font-weight: 800; color: var(--text-faint); text-transform: uppercase; align-self: center; }
 .ov-c { padding: 6px 8px; border-radius: 10px; background: rgba(255,255,255,.75); border: 1px solid var(--glass-border); cursor: pointer; line-height: 1.25; }
 .ov-c:hover { box-shadow: 0 3px 10px rgba(22,92,160,.15); }
@@ -288,7 +297,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
 <div id="mrFiles" class="hidden" style="display:flex;flex-direction:column;gap:12px">
   <div class="card glass">
     <div class="card-title">➕ Thêm file đăng ký</div>
-    <div class="card-sub">Dán link Google Sheet có thẻ <b>Mos đky</b> (chưa có thì web tạo từ thẻ <b>Data form</b>), chọn bảng mã rồi bấm Duyệt. Ca thi, lệ phí, địa điểm lấy từ thẻ <b>Hạng Mục</b> trong file dữ liệu chính (dtthk). Lần sau chỉ cần bấm Mở.</div>
+    <div class="card-sub">Dán link Google Sheet có thẻ <b>Mos đky</b> (chưa có thì web tạo từ thẻ <b>Data form</b>), chọn bảng mã rồi bấm Duyệt. Sau đó web hỏi <b>khu vực</b> của từng khối cột và <b>kiểu xếp</b> (theo ca / buổi / ngày). Ca thi, lệ phí, địa điểm lấy từ thẻ <b>Hạng Mục</b> trong file dữ liệu chính (dtthk). Lần sau chỉ cần bấm Mở.</div>
     <div class="mr-row">
       <input class="input" id="mrUrl" style="flex:2;min-width:240px" placeholder="https://docs.google.com/spreadsheets/d/...">
       <input class="input" id="mrName" style="flex:1;min-width:160px" placeholder="Tên gợi nhớ (không bắt buộc)">
@@ -313,6 +322,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       </div>
       <div class="mr-row">
         <a class="btn btn-ghost btn-sm" id="mrSheetLink" target="_blank" rel="noopener">🔗 Google Sheet</a>
+        <button class="btn btn-ghost btn-sm" id="mrCfgBtn" type="button" title="Bảng mã, khu vực, kiểu xếp">⚙️ Cài đặt</button>
         <button class="btn btn-ghost btn-sm" id="mrReload" type="button">↻ Tải lại</button>
       </div>
     </div>
@@ -490,6 +500,23 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
 </div>
 
 <!-- ===== CỬA SỔ: TRẢ SLOT THI ===== -->
+<div class="modal-backdrop hidden" id="mrMCfg">
+  <div class="modal glass mr-wide">
+    <h3 id="mrCfgTitle">⚙️ Cài đặt file</h3>
+    <div class="mr-note" style="margin-bottom:10px">Chọn <b>bảng mã</b> (lệ phí, môn, nơi thi), rồi với từng khối cột trong thẻ <b>Mos đky</b>: khối đó là <b>khu vực nào</b> và <b>xếp theo ca, buổi hay ngày</b>. Web đã đoán sẵn theo chữ học viên điền (lịch thi, địa điểm) — kiểm tra lại rồi bấm Lưu. Khu vực lấy từ bảng "Nơi thi" trong Hạng Mục (dtthk).</div>
+    <div class="mr-row" style="margin-bottom:10px"><b>Bảng mã:</b> <select class="input" id="mrCfgProf" style="width:auto;flex:none"></select></div>
+    <div class="table-wrap"><table class="rt-tbl">
+      <thead><tr><th>Khối</th><th>Học viên</th><th style="text-align:left">Chữ mẫu (lịch đăng ký)</th><th>Khu vực</th><th>Kiểu xếp</th></tr></thead>
+      <tbody id="mrCfgBody"></tbody>
+    </table></div>
+    <div class="mr-note" style="margin-top:8px">🕐 Theo ca: 6 ca có giờ, báo giờ cho học viên · 🌓 Theo buổi: Sáng / Chiều · 📅 Theo ngày. Buổi và ngày vẫn có giới hạn slot nhưng <b>không báo giờ</b> (giờ thi thông báo sau trên nhóm Zalo thi). Đổi kiểu xếp thì nhập lại slot ở tab 🗓 Ngày thi.</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-mr-close>Đóng</button>
+      <button class="btn btn-primary" type="button" id="mrCfgSave">✔ Lưu</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop hidden" id="mrMRet">
   <div class="modal glass mr-wide">
     <h3 id="mrRTitle">↩ Trả slot thi</h3>
@@ -717,7 +744,14 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       function feeClass(st) { return st === 'Đủ lệ phí' ? 'fee-ok' : (/^Đủ \d|Đã cọc/.test(st) ? 'fee-mid' : 'fee-bad'); }
 
       /* ================= LỊCH ================= */
-      function dayMode() { return !!(D && D.cat && D.cat.mode === 'day'); }
+      function modeOf(side) { return SMODE[side || S.side] || 'ca'; }
+      function grouped(side) { return modeOf(side) !== 'ca'; }        // buổi / ngày: không báo giờ
+      function unitsOf(side) { return UNITS[modeOf(side)]; }
+      function isHourCa(ca) { return /^C\d$/.test(ca || ''); }
+      function unitOrd(ca) { return isHourCa(ca) ? CAS.indexOf(ca) : (ca === 'CH' ? 3 : 0); }   // vị trí cột ca (C1..C6) trong danh sách chính thức
+      // Chữ của 1 ca / buổi / ngày: dài (tin nhắn) hoặc ngắn (ô bảng)
+      function unitLong(ca) { const T = catCaTime(); return isHourCa(ca) ? 'Ca ' + ca.slice(1) + (T[ca] ? ' · ' + T[ca] : '') : (UNIT_NAME[ca] || ''); }
+      function unitHead(ca) { const T = catCaTime(); return isHourCa(ca) ? ca + (T[ca] ? '<div style="font-weight:500;text-transform:none;letter-spacing:0">' + esc(T[ca]) + '</div>' : '') : (ca === 'NG' ? 'Slot' : (ca === 'SA' ? 'Sáng' : 'Chiều')); }
       function catCaTime() {
         const t = {};
         ((D && D.cat && D.cat.cas) || []).forEach(function (x) {
@@ -734,7 +768,9 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       function capOf(side, date, ca) {
         const e = lichOf(side).find(function (x) { return x.date === date; });
         if (!e) return 0;
-        const v = e.caps[CAS.indexOf(ca)];
+        const i = unitsOf(side).indexOf(ca);
+        if (i < 0) return 0;
+        const v = e.caps[i];
         return (v === '' || v == null) ? Infinity : (parseInt(v, 10) || 0);
       }
       // Ai đang chiếm ca nào (bỏ qua hàng ẩn và môn hủy thi)
@@ -940,7 +976,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
        * - Môn "Dời lịch": xét mọi ngày còn trong lịch, trừ ngày đã bị dời đi            */
       function planFor(s, rec, side, used) {
         const needIdx = [];
-        rec.subs.forEach(function (x, i) { if (SUBJ[x.mon] && x.ttThi !== CANCEL && !(x.date && x.ca)) needIdx.push(i); });
+        rec.subs.forEach(function (x, i) { if (SUBJ[x.mon] && x.ttThi !== CANCEL && !(x.date && x.ca && unitsOf(side).indexOf(x.ca) >= 0)) needIdx.push(i); });   // ca không hợp kiểu xếp hiện tại -> xếp lại
         if (!needIdx.length) return null;
         const n = needIdx.length;
         let cands;
@@ -950,17 +986,23 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         } else {
           cands = parseLichDK(s.lichDK).map(function (c) { return { date: findDate(side, c), buoi: c.buoi, ca: c.ca }; }).filter(function (c) { return c.date; });
         }
-        if (dayMode()) {   // chỉ chọn NGÀY: ưu tiên đúng ngày đăng ký, ngày ít người hơn
+        if (grouped(side)) {   // theo BUỔI / NGÀY: mọi môn vào cùng 1 buổi (ngày), còn đủ slot, ưu tiên đúng đăng ký, nơi ít người hơn
+          const md = modeOf(side);
           let bd = null;
           cands.forEach(function (c, ci) {
-            const u = used[c.date + '|' + DAY_CA] || 0;
-            if (!bd || u < bd.u || (u === bd.u && ci < bd.ci)) bd = { date: c.date, u: u, ci: ci };
+            const us = md === 'ngay' ? [DAY_CA] : (c.buoi ? [c.buoi === 'S' ? 'SA' : 'CH'] : (c.ca ? [CAS.indexOf(c.ca) < 3 ? 'SA' : 'CH'] : ['SA', 'CH']));
+            us.forEach(function (un, ui) {
+              const u = used[c.date + '|' + un] || 0;
+              if (u + n > capOf(side, c.date, un)) return;
+              const sc = [u, ci, ui];
+              if (!bd || cmp(sc, bd.sc) < 0) bd = { date: c.date, un: un, sc: sc };
+            });
           });
-          if (!bd) return { ok: false, rec: rec, text: cands.length ? 'Không khớp ngày thi nào' : (anyMove(rec) ? 'Không còn ngày nào để dời' : 'Lịch đăng ký không có ngày cụ thể') };
+          if (!bd) return { ok: false, rec: rec, text: cands.length ? 'Hết slot ở ' + (md === 'ngay' ? 'ngày' : 'buổi') + ' đã đăng ký' : (anyMove(rec) ? 'Không còn ngày nào để dời' : 'Lịch đăng ký không có ngày cụ thể') };
           const nr0 = clone(rec);
-          needIdx.forEach(function (i) { nr0.subs[i].date = bd.date; nr0.subs[i].ca = DAY_CA; });
-          return { ok: true, rec: nr0, date: bd.date, win: needIdx.map(function () { return DAY_CA; }),
-            text: needIdx.map(function (i) { return rec.subs[i].mon; }).join(', ') + ' → ngày ' + shortDate(bd.date) };
+          needIdx.forEach(function (i) { nr0.subs[i].date = bd.date; nr0.subs[i].ca = bd.un; });
+          return { ok: true, rec: nr0, date: bd.date, win: needIdx.map(function () { return bd.un; }),
+            text: needIdx.map(function (i) { return rec.subs[i].mon; }).join(', ') + ' → ' + shortDate(bd.date) + (md === 'buoi' ? ' ' + UNIT_NAME[bd.un].toLowerCase() : '') };
         }
         let best = null;
         cands.forEach(function (c, ci) {
@@ -1033,13 +1075,13 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         rec.subs.forEach(function (x, i) {
           let line = (i + 1) + '. ' + (SUBJ[x.mon] || x.mon) + ' – ' + (TT[x.tt] || 'Chưa rõ thi lần đầu hay thi lại');
           if (x.ttThi === CANCEL) line += ' – Đã hủy thi';
-          else if (x.date && x.ca && x.ca === DAY_CA) line += ' – ' + weekday(x.date) + ', ngày ' + x.date + (x.ttThi === MOVE ? ' – Đã dời lịch' : '');
+          else if (x.date && x.ca && !isHourCa(x.ca)) line += ' – ' + weekday(x.date) + ', ngày ' + x.date + (x.ca !== DAY_CA ? ' – ' + UNIT_NAME[x.ca] : '') + (x.ttThi === MOVE ? ' – Đã dời lịch' : '');
           else if (x.date && x.ca) line += ' – ' + weekday(x.date) + ', ngày ' + x.date + ' – Ca ' + x.ca.slice(1) + (T[x.ca] ? ' (bắt đầu lúc ' + T[x.ca] + ')' : '') + (x.ttThi === MOVE ? ' – Đã dời lịch' : '') + (roomOf(rec.key, x.date) ? ' – Phòng thi: ' + roomOf(rec.key, x.date) : '');
           else if (x.ttThi === MOVE) line += ' – Đang chờ xếp lịch mới (dời lịch)';
           else line += ' – Chưa xếp lịch thi';
           L.push(line);
         });
-        if (dayMode()) L.push('Lưu ý: ' + DAY_NOTE);
+        if (grouped(rec.side)) L.push('Lưu ý: ' + DAY_NOTE);
         L.push('');
         if (!need.n) L.push('Lệ phí thi: Không có môn thi tính lệ phí');
         else if (amt >= need.total || feeStatus(rec) === 'Đủ lệ phí') L.push('Lệ phí thi: Đã đóng đủ');
@@ -1101,6 +1143,59 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       function profShort(id) { return id === 'APD' ? 'APD' : (id === 'CHUNG' ? 'Chung (HN, TP.HCM…)' : profName(id)); }
       function profName(id) { const p = PROFILES.find(function (x) { return x.id === id; }); return p ? p.name : id; }
       function profOpts(sel) { return PROFILES.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === sel ? ' selected' : '') + '>Bảng mã: ' + esc(profShort(p.id)) + '</option>'; }).join(''); }
+      // "📍 Hà Nội · 🕐 Theo ca thi | 📍 TP.HCM · 🌓 Theo buổi thi"
+      function fileAreas(f) {
+        const ids = Object.keys(f.regions || {});
+        if (!ids.length) return '<span style="color:#b45309">Chưa cài khu vực & kiểu xếp — bấm ⚙️ Cài đặt</span>';
+        return ids.filter(function (k) { return f.regions[k] !== '-'; }).map(function (k) {
+          const m = (f.modes || {})[k] || 'ca';
+          return '📍 ' + esc(shortArea(f.regions[k])) + ' · ' + esc(MODE_NAME[m] || m);
+        }).join(' &nbsp;|&nbsp; ');
+      }
+      /* ---------- ⚙️ Cài đặt file: bảng mã, khu vực, kiểu xếp ---------- */
+      let CFG = null;   // { id, open, data }
+      async function openCfg(id, profile, openAfter) {
+        try {
+          const res = await WCB.call('mregFileCfg', { id: id, profile: profile || '' });
+          CFG = { id: id, open: !!openAfter, data: res };
+          $('mrCfgTitle').textContent = '⚙️ Cài đặt file · ' + res.file.name;
+          $('mrCfgProf').innerHTML = profOpts(res.profile);
+          drawCfg();
+          openModal('mrMCfg');
+        } catch (e) { toast(e.message, 'error'); if (openAfter) openFile(id); }
+      }
+      function drawCfg() {
+        const d = CFG.data;
+        $('mrCfgBody').innerHTML = d.blocks.map(function (b) {
+          const pl = d.places.slice();
+          if (b.region && b.region !== '-' && pl.indexOf(b.region) < 0) pl.push(b.region);
+          return '<tr data-b="' + esc(b.id) + '"><td><b>Cột ' + esc(b.cols) + '</b></td><td>' + b.count + '</td>' +
+            '<td style="text-align:left;max-width:320px;white-space:normal;font-size:12px;color:var(--text-soft)">' + esc(b.sample || '—') + '</td>' +
+            '<td><select class="input" data-c="region" style="width:auto">' + pl.map(function (n) { return '<option value="' + esc(n) + '"' + (n === b.region ? ' selected' : '') + '>' + esc(n) + (n === b.guess ? ' (web đoán)' : '') + '</option>'; }).join('') +
+              '<option value="-"' + (b.region === '-' ? ' selected' : '') + '>— Không dùng khối này</option></select></td>' +
+            '<td><select class="input" data-c="mode" style="width:auto">' + Object.keys(MODE_NAME).map(function (m) { return '<option value="' + m + '"' + (m === b.mode ? ' selected' : '') + '>' + MODE_NAME[m] + '</option>'; }).join('') + '</select></td></tr>';
+        }).join('');
+      }
+      $('mrCfgProf').addEventListener('change', function () { openCfg(CFG.id, this.value, CFG.open); });
+      $('mrCfgSave').addEventListener('click', async function () {
+        const regions = {}, modes = {};
+        document.querySelectorAll('#mrCfgBody tr[data-b]').forEach(function (tr) {
+          regions[tr.dataset.b] = tr.querySelector('[data-c="region"]').value;
+          modes[tr.dataset.b] = tr.querySelector('[data-c="mode"]').value;
+        });
+        const used = Object.keys(regions).map(function (k) { return regions[k]; }).filter(function (x) { return x !== '-'; });
+        if (used.length !== Object.keys(used.reduce(function (a, x) { a[x] = 1; return a; }, {})).length) { toast('Hai khối đang cùng 1 khu vực. Hãy chọn khác nhau.', 'error'); return; }
+        const btn = this;
+        busy(btn, true, 'Đang lưu...');
+        try {
+          const res = await WCB.call('mregSetFileCfg', { id: CFG.id, profile: $('mrCfgProf').value, regions: regions, modes: modes });
+          CACHE.files = res.files; delete CACHE.data[CFG.id];
+          closeModals(); toast(res.message, 'success');
+          if (CFG.open || S.fileId === CFG.id) openFile(CFG.id); else renderFiles();
+        } catch (e) { toast(e.message, 'error'); }
+        busy(btn, false);
+      });
+
       function renderFiles() {
         const box = $('mrFileList');
         const ps = $('mrProf'), keepP = ps.value || 'CHUNG';
@@ -1109,10 +1204,11 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         if (!CACHE.files.length) { box.innerHTML = '<div class="mr-note">Chưa có file nào. Dán link ở khung trên rồi bấm Duyệt.</div>'; return; }
         box.innerHTML = CACHE.files.map(function (f) {
           return '<div class="mr-file"><div style="min-width:0"><div class="nm">📄 ' + esc(f.name) + '</div>' +
-            '<div class="meta">Thêm lúc ' + esc(f.added) + (f.by ? ' · bởi @' + esc(f.by) : '') + ' · <b>' + (f.profile === 'APD' ? '🏫 APD' : '🏙 ' + esc(profShort(f.profile || 'CHUNG'))) + '</b></div></div>' +
+            '<div class="meta">Thêm lúc ' + esc(f.added) + (f.by ? ' · bởi @' + esc(f.by) : '') + ' · <b>Bảng mã ' + esc(profShort(f.profile || 'CHUNG')) + '</b></div>' +
+            '<div class="meta">' + fileAreas(f) + '</div></div>' +
             '<div class="mr-row">' +
-              '<select class="input" data-fprof="' + esc(f.id) + '" style="width:auto;max-width:210px;flex:none;padding:5px 8px;font-size:12.5px" title="Đổi bảng mã">' + profOpts(f.profile || 'CHUNG') + '</select>' +
               '<button class="btn btn-primary btn-sm" type="button" data-fopen="' + esc(f.id) + '">Mở</button>' +
+              '<button class="btn btn-ghost btn-sm" type="button" data-fcfg="' + esc(f.id) + '">⚙️ Cài đặt</button>' +
               '<button class="btn btn-ghost btn-sm" type="button" data-fren="' + esc(f.id) + '">✏️ Đổi tên</button>' +
               '<a class="btn btn-ghost btn-sm" href="' + esc(f.url) + '" target="_blank" rel="noopener">🔗 Google Sheet</a>' +
               '<button class="btn btn-danger btn-sm" type="button" data-fdel="' + esc(f.id) + '">🗑 Bỏ</button>' +
@@ -1138,8 +1234,8 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
           CACHE.files = res.files;
           $('mrUrl').value = ''; $('mrName').value = '';
           renderFiles();
-          toast(res.message, 'success');
-          openFile(res.id);
+          toast(res.message + ' Kiểm tra khu vực & kiểu xếp rồi bấm Lưu.', 'success');
+          openCfg(res.id, '', true);
         } catch (e) { toast(e.message, 'error'); }
         busy(btn, false);
       });
@@ -1156,6 +1252,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         const b = e.target.closest('button');
         if (!b) return;
         if (b.dataset.fopen) { openFile(b.dataset.fopen); return; }
+        if (b.dataset.fcfg) { openCfg(b.dataset.fcfg); return; }
         const id = b.dataset.fren || b.dataset.fdel;
         const f = (CACHE.files || []).find(function (x) { return x.id === id; });
         if (!f) return;
@@ -1197,8 +1294,8 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
           $('mrFileName').textContent = res.file.name;
           $('mrSheetLink').href = res.file.url;
           ctx.setSub('📄 ' + res.file.name);
-          if (res.version !== '1.8') {
-            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới và Triển khai → Phiên bản mới, nếu không web chưa đọc được cài đặt từ thẻ Hạng Mục trong dtthk và bảng mã APD (môn mới như GEN AI).';
+          if (res.version !== '1.9') {
+            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới và Triển khai → Phiên bản mới, nếu không web chưa đọc được cài đặt từ thẻ Hạng Mục trong dtthk và bảng mã APD, môn GEN AI, khu vực và kiểu xếp ca / buổi / ngày.';
             $('mrErr').classList.remove('hidden');
           }
           if (res.cat && res.cat.source === 'none') {
@@ -1228,6 +1325,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         EDIT = null; $('mrSplit').classList.remove('open'); $('mrFormDetail').classList.add('hidden');
         D = null; GROUP = ''; showFiles();
       });
+      $('mrCfgBtn').addEventListener('click', function () { if (S.fileId) openCfg(S.fileId); });
       $('mrReload').addEventListener('click', async function () { const b = this; busy(b, true); await reload(); busy(b, false); toast('Đã tải lại từ Google Sheet.', 'info'); });
 
       $('mrSideTabs').addEventListener('click', function (e) {
@@ -1246,7 +1344,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       function applySides() {
         const list = D.sides || [{ id: 'HN', label: 'Hà Nội' }, { id: 'HCM', label: 'TP. Hồ Chí Minh' }];
         Object.keys(SIDES).forEach(function (k) { delete SIDES[k]; });
-        list.forEach(function (x) { SIDES[x.id] = x.label; });
+        list.forEach(function (x) { SIDES[x.id] = shortArea(x.label); SMODE[x.id] = x.mode || (x.id === 'APD' ? 'ngay' : 'ca'); });
         if (!SIDES[S.side]) S.side = list[0].id;
         // Môn của bảng mã: 6 môn MOS + môn thêm trong Hạng Mục (vd GEN AI)
         Object.keys(SUBJ).forEach(function (k) { if (!isMos(k)) delete SUBJ[k]; });
@@ -1259,7 +1357,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         buildRows();
         const vis = function (side) { return ROWS[side].filter(function (r) { return !r.rec.hidden; }).length; };
         $('mrSideTabs').innerHTML = sideIds().map(function (id) {
-          return '<button class="mr-tab' + (id === S.side ? ' active' : '') + '" data-side="' + esc(id) + '" type="button">' + (SIDE_ICON[id] || '📍') + ' ' + esc(SIDES[id]) + '<span class="n">(' + vis(id) + ')</span></button>';
+          return '<button class="mr-tab' + (id === S.side ? ' active' : '') + '" data-side="' + esc(id) + '" type="button">' + (SIDE_ICON[id] || '📍') + ' ' + esc(SIDES[id]) + '<span class="n">(' + vis(id) + ')</span><span class="n" title="' + esc(MODE_NAME[modeOf(id)]) + '">' + MODE_NAME[modeOf(id)].split(' ')[0] + '</span></button>';
         }).join('');
         document.querySelectorAll('#mrSubTabs [data-tab]').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === S.tab); });
         $('mrSplit').classList.toggle('hidden', S.tab !== 'students');
@@ -1282,7 +1380,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         }).join('');
         sel.value = keep;
       }
-      function isSched(r) { return activeSubs(r.rec).every(function (x) { return x.date && x.ca; }); }
+      function isSched(r) { const us = unitsOf(r.side); return activeSubs(r.rec).every(function (x) { return x.date && x.ca && us.indexOf(x.ca) >= 0; }); }
       function has(r, lv) { return r.f.some(function (x) { return x.lv === lv; }); }
       function filtered() {
         if (GROUP) {
@@ -1329,8 +1427,8 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         return rec.subs.filter(function (x) { return SUBJ[x.mon]; }).map(function (x) {
           if (x.ttThi === CANCEL) return '<span class="mr-slot none">' + esc(x.mon) + ': hủy</span>';
           if (!x.date || !x.ca) return '<span class="mr-slot none">' + esc(x.mon) + ': ' + (x.ttThi === MOVE ? '↻ chờ dời' : '—') + '</span>';
-          return '<span class="mr-slot" title="' + esc(x.date + (x.ca !== DAY_CA ? ' · ' + x.ca + (T[x.ca] ? ' (' + T[x.ca] + ')' : '') : '') + (x.ttThi === MOVE ? ' · Đã dời lịch' : '')) + '">' +
-            esc(x.mon) + ': <b>' + esc(shortDate(x.date)) + (x.ca !== DAY_CA ? ' ' + esc(x.ca) : '') + '</b>' + (x.ttThi === MOVE ? ' ↻' : '') + '</span>';
+          return '<span class="mr-slot" title="' + esc(x.date + (x.ca !== DAY_CA ? ' · ' + unitLong(x.ca) : '') + (x.ttThi === MOVE ? ' · Đã dời lịch' : '')) + '">' +
+            esc(x.mon) + ': <b>' + esc(shortDate(x.date)) + (isHourCa(x.ca) ? ' ' + esc(x.ca) : (x.ca === 'SA' ? ' sáng' : x.ca === 'CH' ? ' chiều' : '')) + '</b>' + (x.ttThi === MOVE ? ' ↻' : '') + '</span>';
         }).join('');
       }
       function tagsOf(r, showSide) {
@@ -1581,15 +1679,16 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       function caOpts(date, sel) {
         const T = catCaTime();
         const u = usedCount(EDIT.rec.side, EDIT.s.key);
-        return '<option value="">—</option>' + CAS.map(function (c) {
+        const us = unitsOf(EDIT.rec.side);
+        return '<option value="">—</option>' + us.map(function (c) {
           const cap = date ? capOf(EDIT.rec.side, date, c) : Infinity;
           const n = date ? (u[date + '|' + c] || 0) : 0;
-          const info = !date ? '' : (cap === 0 ? ' · đóng' : (cap === Infinity ? ' · ' + n + ' người' : ' · còn ' + Math.max(0, cap - n)));
-          return '<option value="' + c + '"' + (c === sel ? ' selected' : '') + '>' + c + (T[c] ? ' ' + T[c] : '') + info + '</option>';
-        }).join('');
+          const info = !date ? '' : (cap === 0 ? ' · đóng' : (cap === Infinity ? ' · ' + n + (isHourCa(c) ? ' người' : ' môn') : ' · còn ' + Math.max(0, cap - n)));
+          return '<option value="' + c + '"' + (c === sel ? ' selected' : '') + '>' + (isHourCa(c) ? c + (T[c] ? ' ' + T[c] : '') : UNIT_NAME[c]) + info + '</option>';
+        }).join('') + (sel && us.indexOf(sel) < 0 ? '<option value="' + esc(sel) + '" selected>' + esc(sel) + ' (không hợp kiểu xếp)</option>' : '');
       }
       function renderDSubs() {
-        $('mrDSubsHead').innerHTML = '<th>Môn</th><th>Tình trạng</th><th>Ngày thi</th>' + (dayMode() ? '' : '<th>Ca</th>') + '<th>Trạng thái thi</th><th></th>';
+        $('mrDSubsHead').innerHTML = '<th>Môn</th><th>Tình trạng</th><th>Ngày thi</th>' + (modeOf(EDIT.rec.side) === 'ngay' ? '' : '<th>' + (modeOf(EDIT.rec.side) === 'buoi' ? 'Buổi' : 'Ca') + '</th>') + '<th>Trạng thái thi</th><th></th>';
         const tts = (D.cat.ttThi && D.cat.ttThi.length) ? D.cat.ttThi : ['Thi lần đầu', 'Thi lại', MOVE, CANCEL];
         $('mrDSubs').innerHTML = EDIT.rec.subs.map(function (x, i) {
           const monOpts = Object.keys(SUBJ).map(function (k) { return '<option value="' + k + '"' + (k === x.mon ? ' selected' : '') + '>' + k + '</option>'; }).join('') +
@@ -1599,7 +1698,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
             '<td><select class="input" data-s="mon">' + monOpts + '</select></td>' +
             '<td><select class="input" data-s="tt"><option value="L1"' + (x.tt === 'L1' ? ' selected' : '') + '>L1 · Lần đầu</option><option value="TL"' + (x.tt === 'TL' ? ' selected' : '') + '>TL · Thi lại</option>' + (x.tt ? '' : '<option value="" selected>? chưa rõ</option>') + '</select></td>' +
             '<td><select class="input" data-s="date"' + off + '>' + dateOpts(x.date) + '</select></td>' +
-            (dayMode() ? '' : '<td><select class="input" data-s="ca"' + off + '>' + caOpts(x.date, x.ca) + '</select></td>') +
+            (modeOf(EDIT.rec.side) === 'ngay' ? '' : '<td><select class="input" data-s="ca"' + off + '>' + caOpts(x.date, x.ca) + '</select></td>') +
             '<td><select class="input" data-s="ttThi">' + tts.map(function (t) { return '<option' + (t === x.ttThi ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') +
               (x.ttThi && tts.indexOf(x.ttThi) < 0 ? '<option selected>' + esc(x.ttThi) + '</option>' : '') + '</select></td>' +
             '<td><button class="btn btn-danger btn-sm" type="button" data-sdel="' + i + '" title="Bỏ môn này">✖</button></td>' +
@@ -1662,7 +1761,8 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         } else x[k] = e.target.value;
         if (k === 'tt' && (x.ttThi === 'Thi lần đầu' || x.ttThi === 'Thi lại' || !x.ttThi)) x.ttThi = TT[x.tt] || '';
         if (k === 'date' && !x.date) x.ca = '';
-        if (k === 'date' && x.date && dayMode()) x.ca = DAY_CA;
+        if (k === 'date' && x.date && modeOf(EDIT.rec.side) === 'ngay') x.ca = DAY_CA;
+        else if (k === 'date' && x.ca && unitsOf(EDIT.rec.side).indexOf(x.ca) < 0) x.ca = '';
         renderDSubs(); renderDFee(); refreshFlags();
       });
       $('mrDSubs').addEventListener('click', function (e) {
@@ -1777,37 +1877,28 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         const T = catCaTime();
         const list = lichOf(S.side);
         const u = usage(S.side);
-        if (dayMode()) {
-          let h2 = '<div class="card-title">📊 Ngày thi · ' + SIDES[S.side] + '</div><div class="card-sub" style="margin-bottom:0">Chỉ xếp theo ngày (không có ca / slot). Bấm ngày để xem danh sách.</div>';
-          if (!list.length) { box.innerHTML = h2 + '<div class="mr-note" style="margin-top:10px">Chưa có ngày thi. Thêm ở tab 🗓 Ngày thi.</div>'; return; }
-          h2 += list.map(function (e) {
-            const its = u[e.date + '|' + DAY_CA] || [];
-            const nst = Object.keys(its.reduce(function (a, x) { a[x.s.key] = 1; return a; }, {})).length;
-            return '<div class="ov-day"><div class="ov-h"><b>' + esc(weekday(e.date)) + ', ' + esc(e.date) + '</b><span>' + esc(e.note || '') + '</span></div>' +
-              '<div class="ov-c" data-slot="' + esc(e.date + '|' + DAY_CA) + '"><div class="t">Đã xếp</div><div class="n">' + nst + ' <small>học viên · ' + its.length + ' môn</small></div></div></div>';
-          }).join('');
-          box.innerHTML = h2; return;
-        }
-        let html = '<div class="card-title">📊 Ca thi · ' + SIDES[S.side] + '</div>' +
-          '<div class="card-sub" style="margin-bottom:0">Số môn đã xếp / sức chứa. Hàng trên: buổi sáng, hàng dưới: buổi chiều. Bấm ô để xem danh sách.</div>';
+        const md = modeOf(S.side), US = unitsOf(S.side);
+        let html = '<div class="card-title">📊 ' + (md === 'ca' ? 'Ca thi' : md === 'buoi' ? 'Buổi thi' : 'Ngày thi') + ' · ' + SIDES[S.side] + '</div>' +
+          '<div class="card-sub" style="margin-bottom:0">Số môn đã xếp / slot. ' + (md === 'ca' ? 'Hàng trên: buổi sáng, hàng dưới: buổi chiều. ' : 'Giờ thi do bên tổ chức xếp. ') + 'Bấm ô để xem danh sách.</div>';
         if (!list.length) { box.innerHTML = html + '<div class="mr-note" style="margin-top:10px">Chưa có ngày thi. Thêm ở tab 🗓 Ngày thi.</div>'; return; }
         html += list.map(function (e) {
           let tot = 0, capSum = 0, unl = false;
           const cell = function (k) {
-            const ca = CAS[k];
+            const ca = US[k];
             const n = (u[e.date + '|' + ca] || []).length; tot += n;
             const raw = e.caps[k];
             const cap = (raw === '' || raw == null) ? Infinity : (parseInt(raw, 10) || 0);
             if (cap === Infinity) unl = true; else capSum += cap;
-            const t = '<div class="t">' + ca + (T[ca] ? ' · ' + esc(T[ca]) : '') + '</div>';
+            const t = '<div class="t">' + (isHourCa(ca) ? ca + (T[ca] ? ' · ' + esc(T[ca]) : '') : esc(UNIT_NAME[ca] === 'Cả ngày' ? 'Slot cả ngày' : UNIT_NAME[ca])) + '</div>';
             if (cap === 0) return '<div class="ov-c closed">' + t + '<div class="n">' + (n || '–') + '</div><div class="r">đóng ca</div></div>';
             if (cap === Infinity) return '<div class="ov-c unl" data-slot="' + esc(e.date + '|' + ca) + '">' + t + '<div class="n">' + n + '</div><div class="r">không giới hạn</div></div>';
             const left = cap - n;
             const cls = left <= 0 ? 'full' : (n >= cap * 0.8 ? 'near' : '');
             return '<div class="ov-c ' + cls + '" data-slot="' + esc(e.date + '|' + ca) + '">' + t + '<div class="n">' + n + '<small> / ' + cap + '</small></div><div class="r">' + (left > 0 ? 'còn ' + left : (left === 0 ? 'đã đủ' : 'vượt ' + (-left))) + '</div></div>';
           };
-          const rowS = '<div class="ov-row"><span class="ov-b">Sáng</span>' + [0, 1, 2].map(cell).join('') + '</div>';
-          const rowC = '<div class="ov-row"><span class="ov-b">Chiều</span>' + [3, 4, 5].map(cell).join('') + '</div>';
+          const rowS = md === 'ca' ? '<div class="ov-row"><span class="ov-b">Sáng</span>' + [0, 1, 2].map(cell).join('') + '</div>'
+            : '<div class="ov-row g' + US.length + '">' + US.map(function (c, k) { return cell(k); }).join('') + '</div>';
+          const rowC = md === 'ca' ? '<div class="ov-row"><span class="ov-b">Chiều</span>' + [3, 4, 5].map(cell).join('') + '</div>' : '';
           const sum = tot + ' môn' + (unl ? '' : ' · còn ' + Math.max(0, capSum - tot));
           return '<div class="ov-day"><div class="ov-h"><b>' + esc(weekday(e.date)) + ', ' + esc(e.date) + '</b><span>' + sum + '</span></div>' +
             (e.note ? '<div class="mr-note" style="margin-top:-4px">' + esc(e.note) + '</div>' : '') + rowS + rowC + '</div>';
@@ -1873,8 +1964,8 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
           const ver = !isMos(x.mon) ? (SUBJ[x.mon] || x.mon) : (/365/.test(x.mon) ? 'Office 365' : 'Office 2019');
           let ca;
           if (x.ttThi === CANCEL) ca = '<div class="ic-ca cx"><div class="ic-lab">Ca thi</div><div class="v">Đã hủy thi</div></div>';
-          else if (x.date && x.ca === DAY_CA) {
-            ca = '<div class="ic-ca"><div class="ic-lab">Ngày thi</div><div class="v">' + esc(x.date) + '</div><div class="ic-small">' + esc(weekday(x.date)) + ' · giờ thi báo sau</div></div>';
+          else if (x.date && x.ca && !isHourCa(x.ca)) {
+            ca = '<div class="ic-ca"><div class="ic-lab">' + (x.ca === DAY_CA ? 'Ngày thi' : 'Ngày · buổi thi') + '</div><div class="v">' + esc(x.date) + (x.ca !== DAY_CA ? ' · ' + esc(UNIT_NAME[x.ca]) : '') + '</div><div class="ic-small">' + esc(weekday(x.date)) + ' · giờ thi báo sau trên nhóm Zalo</div></div>';
           } else if (x.date && x.ca) {
             const k = CAS.indexOf(x.ca);
             ca = '<div class="ic-ca"><div class="ic-lab">Ca thi</div><div class="v">Ca ' + x.ca.slice(1) + (T[x.ca] ? ' · ' + esc(T[x.ca]) : '') + '</div>' +
@@ -1907,10 +1998,10 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
                 '<b>' + esc(place && place.address ? place.address : 'Sẽ thông báo sau') + '</b>' +
                 (place && place.map ? '<div class="mp">📍 Bản đồ: ' + esc(place.map.replace(/^https?:\/\//, '')) + '</div>' : '') + '</div></div>' +
           '</div>' +
-          '<div class="ic-sec">' + (dayMode() ? 'MÔN THI · NGÀY THI' : 'MÔN THI · CA THI') + '</div>' +
+          '<div class="ic-sec">' + (modeOf(rec.side) === 'ngay' ? 'MÔN THI · NGÀY THI' : modeOf(rec.side) === 'buoi' ? 'MÔN THI · BUỔI THI' : 'MÔN THI · CA THI') + '</div>' +
           '<div class="ic-subs">' + (rec.subs.length ? rec.subs.map(subCard).join('') : '<div class="ic-sub">Chưa có môn thi</div>') + '</div>' +
           '<div class="ic-bot"><div class="ic-warn"><div class="tt">LƯU Ý QUAN TRỌNG</div>' +
-            (dayMode() ? ['📅 ' + DAY_NOTE] : []).concat(['⏰ ' + deadlineNote(rec)]).concat(CARD_NOTES).map(function (t) { return '<div class="it">' + esc(t) + '</div>'; }).join('') + '</div>' +
+            (grouped(rec.side) ? ['📅 ' + DAY_NOTE] : []).concat(['⏰ ' + deadlineNote(rec)]).concat(CARD_NOTES).map(function (t) { return '<div class="it">' + esc(t) + '</div>'; }).join('') + '</div>' +
             '<div class="ic-contact"><div>' + esc(CARD_CONTACT) + '</div></div></div>' +
         '</div>';
       }
@@ -2044,20 +2135,12 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         const T = catCaTime();
         const list = lichOf(S.side);
         const u = usage(S.side);
-        if (dayMode()) {
-          $('mrCapHead').innerHTML = '<tr><th style="text-align:left">Ngày</th><th>Học viên</th><th>Số môn</th></tr>';
-          $('mrCapBody').innerHTML = list.map(function (e) {
-            const its = u[e.date + '|' + DAY_CA] || [];
-            const nst = Object.keys(its.reduce(function (a, x) { a[x.s.key] = 1; return a; }, {})).length;
-            return '<tr><td class="d">' + esc(weekday(e.date)) + ', ' + esc(e.date) + '</td><td><span class="mr-cell used" data-slot="' + esc(e.date + '|' + DAY_CA) + '">' + nst + '</span></td><td><b>' + its.length + '</b></td></tr>';
-          }).join('') || '<tr><td colspan="3" class="mr-note">Chưa có ngày thi. Thêm ở mục 🗓 Ngày thi.</td></tr>';
-          return;
-        }
-        $('mrCapHead').innerHTML = '<tr><th style="text-align:left">Ngày</th>' + CAS.map(function (c) { return '<th>' + c + '<div style="font-weight:500;text-transform:none;letter-spacing:0">' + esc(T[c] || '') + '</div></th>'; }).join('') + '<th>Tổng</th><th>Trả slot</th></tr>';
-        if (!list.length) { $('mrCapBody').innerHTML = '<tr><td colspan="8" class="mr-note">Chưa có ngày thi. Thêm ở mục 🗓 Ngày thi.</td></tr>'; return; }
+        const US = unitsOf(S.side);
+        $('mrCapHead').innerHTML = '<tr><th style="text-align:left">Ngày</th>' + US.map(function (c) { return '<th>' + unitHead(c) + '</th>'; }).join('') + '<th>Tổng</th><th>Trả slot</th></tr>';
+        if (!list.length) { $('mrCapBody').innerHTML = '<tr><td colspan="' + (US.length + 3) + '" class="mr-note">Chưa có ngày thi. Thêm ở mục 🗓 Ngày thi.</td></tr>'; return; }
         $('mrCapBody').innerHTML = list.map(function (e) {
           let tot = 0;
-          const cells = CAS.map(function (c, k) {
+          const cells = US.map(function (c, k) {
             const n = (u[e.date + '|' + c] || []).length; tot += n;
             const capRaw = e.caps[k];
             const cap = (capRaw === '' || capRaw == null) ? Infinity : (parseInt(capRaw, 10) || 0);
@@ -2109,10 +2192,10 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
           const dm = String(rec.dob || '').split('/');
           const cells = [areaName(S.side), date, rec.gender || '', rec.name || '', dm[0] || '', dm[1] || '', dm[2] || '',
             rec.cccd || '', rec.email || '', rec.phone || '', rec.work || '', rec.lang || '', '', '', '', '', '', ''];
-          by[k].subs.forEach(function (x) { let i = CAS.indexOf(x.ca); if (i < 0) i = 0; cells[12 + i] = cells[12 + i] ? cells[12 + i] + ', ' + x.mon : x.mon; });
+          by[k].subs.forEach(function (x) { let i = unitOrd(x.ca); if (i < 0) i = 0; cells[12 + i] = cells[12 + i] ? cells[12 + i] + ', ' + x.mon : x.mon; });
           const tts = {}; by[k].subs.forEach(function (x) { tts[x.tt === 'TL' ? 'Thi lại' : 'Thi lần đầu'] = 1; });
           cells.push(Object.keys(tts).join(', '), '', '', '', '', '', r.s.address || '');
-          const first = Math.min.apply(null, by[k].subs.map(function (x) { return CAS.indexOf(x.ca); }));
+          const first = Math.min.apply(null, by[k].subs.map(function (x) { return unitOrd(x.ca); }));
           return { z: k + '|' + date, cells: cells, r: r, first: first };
         }).sort(function (a, b) { return (a.first - b.first) || String(a.cells[3]).localeCompare(String(b.cells[3]), 'vi'); });
       }
@@ -2245,7 +2328,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
           if (r.rec.hidden) return;
           r.rec.subs.forEach(function (x, j) { if (x.date === d && x.ca && x.ttThi !== CANCEL) out.push({ r: r, j: j, mon: x.mon, ca: x.ca }); });
         });
-        return out.sort(function (a, b) { return (CAS.indexOf(a.ca) - CAS.indexOf(b.ca)) || (a.r.i - b.r.i); });
+        return out.sort(function (a, b) { return (unitOrd(a.ca) - unitOrd(b.ca)) || (a.r.i - b.r.i); });
       }
       function validDate(t) {
         const m = String(t || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
@@ -2289,12 +2372,17 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         const fromE = lichOf(side).find(function (e) { return e.date === MV.from; });
         const exist = lichOf(side).some(function (e) { return e.date === tdate; });
         if (mode === 'new' && exist) return 'exists';
-        if (dayMode()) return MV.items.map(function (it) { return { it: it, date: tdate, ca: DAY_CA, over: false }; });
         const cap = function (ca) {
-          if (mode === 'new') { const v = fromE ? fromE.caps[CAS.indexOf(ca)] : ''; return (v === '' || v == null) ? Infinity : (parseInt(v, 10) || 0); }
+          if (mode === 'new') { const v = fromE ? fromE.caps[unitsOf(side).indexOf(ca)] : ''; return (v === '' || v == null) ? Infinity : (parseInt(v, 10) || 0); }
           return capOf(side, tdate, ca);
         };
         const used = mode === 'new' ? {} : usedCount(side);
+        if (grouped(side)) return MV.items.map(function (it) {   // buổi / ngày: giữ nguyên buổi
+          const un = unitsOf(side).indexOf(it.ca) >= 0 ? it.ca : unitsOf(side)[0];
+          const k = tdate + '|' + un;
+          used[k] = (used[k] || 0) + 1;
+          return { it: it, date: tdate, ca: un, over: used[k] > cap(un) };
+        });
         const taken = {};   // ca đã dùng của từng học viên ở ngày đích
         if (mode === 'move') (ROWS[side] || []).forEach(function (r) {
           r.rec.subs.forEach(function (x) { if (x.date === tdate && x.ca && x.ttThi !== CANCEL) (taken[r.s.key] = taken[r.s.key] || {})[x.ca] = 1; });
@@ -2325,8 +2413,8 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         }
         $('mrMVBody').innerHTML = plan.map(function (p, i) {
           const nw = MV.mode === 'cancel' ? '<span style="color:#b45309">Bỏ ca · chờ xếp lại (Dời lịch)</span>'
-            : '<b>' + esc(shortDate(p.date)) + ' ' + p.ca + '</b>' + (T[p.ca] ? ' · ' + esc(T[p.ca]) : '') + (p.ca !== p.it.ca ? ' <span class="mr-note">(đổi ca)</span>' : '') + (p.over ? ' <b style="color:#dc2626">⚠️ vượt sức chứa</b>' : '');
-          return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(p.it.r.rec.name) + '</b></td><td>' + esc(p.it.mon) + '</td><td>' + p.it.ca + '</td><td>' + nw + '</td></tr>';
+            : '<b>' + esc(shortDate(p.date)) + ' ' + (isHourCa(p.ca) ? p.ca : (UNIT_NAME[p.ca] || '').toLowerCase()) + '</b>' + (T[p.ca] ? ' · ' + esc(T[p.ca]) : '') + (p.ca !== p.it.ca ? ' <span class="mr-note">(đổi ca)</span>' : '') + (p.over ? ' <b style="color:#dc2626">⚠️ vượt sức chứa</b>' : '');
+          return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(p.it.r.rec.name) + '</b></td><td>' + esc(p.it.mon) + '</td><td>' + (isHourCa(p.it.ca) ? p.it.ca : esc(UNIT_NAME[p.it.ca] || p.it.ca)) + '</td><td>' + nw + '</td></tr>';
         }).join('') || '<tr><td colspan="5" class="mr-note">Không có môn nào đã xếp ngày này.</td></tr>';
         const nOver = plan.filter(function (p) { return p.over; }).length;
         const nSt = Object.keys(plan.reduce(function (a, p) { a[p.it.r.s.key] = 1; return a; }, {})).length;
@@ -2393,7 +2481,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         const e = lichOf(S.side).find(function (x) { return x.date === date; });
         if (!e) return;
         const u = usage(S.side);
-        RET = { date: date, side: S.side, done: false, rows: CAS.map(function (ca, k) {
+        RET = { date: date, side: S.side, done: false, rows: unitsOf(S.side).map(function (ca, k) {
           const raw = e.caps[k];
           const cap = (raw === '' || raw == null) ? null : (parseInt(raw, 10) || 0);
           const used = (u[date + '|' + ca] || []).length;
@@ -2414,7 +2502,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         const T = catCaTime();
         $('mrRBody').innerHTML = RET.rows.map(function (r, i) {
           const after = r.cap == null ? '∞' : (r.cap - r.ret);
-          return '<tr><td><b>' + r.ca + '</b></td><td>' + esc(T[r.ca] || '') + '</td><td>' + (r.cap == null ? '∞' : r.cap) + '</td><td>' + r.used + '</td><td>' + (r.cap == null ? '—' : r.free) + '</td>' +
+          return '<tr><td><b>' + (isHourCa(r.ca) ? r.ca : esc(UNIT_NAME[r.ca])) + '</b></td><td>' + esc(T[r.ca] || '') + '</td><td>' + (r.cap == null ? '∞' : r.cap) + '</td><td>' + r.used + '</td><td>' + (r.cap == null ? '—' : r.free) + '</td>' +
             '<td><input class="input" data-ri="' + i + '" value="' + (r.ret || '') + '" placeholder="0"' + (r.cap == null || RET.done ? ' disabled' : '') + '></td>' +
             '<td><b' + (r.ret > r.free ? ' style="color:#dc2626"' : '') + '>' + after + '</b></td></tr>';
         }).join('');
@@ -2469,8 +2557,13 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         const html = '<div class="rc"><div class="tt">↩ TRẢ SLOT THI MOS</div>' +
           '<div class="meta"><div class="bx"><div class="lb">NGÀY THI</div><div class="bg">' + esc(RET.date) + '</div><div class="sm">' + esc(weekday(RET.date)) + '</div></div>' +
           '<div class="bx"><div class="lb">KHU VỰC THI</div><div class="bg">' + esc(SIDES[RET.side]) + '</div><div class="sm">&nbsp;</div></div></div>' +
-          '<table><thead><tr><th>CA THI</th><th>BUỔI</th><th style="text-align:right">SLOT TRẢ LẠI</th></tr></thead><tbody>' +
-          rows.map(function (r) { const k = CAS.indexOf(r.ca); return '<tr><td><b>Ca ' + r.ca.slice(1) + '</b>' + (T[r.ca] ? ' · ' + esc(T[r.ca]) : '') + '</td><td>' + (k < 3 ? 'Sáng' : 'Chiều') + '</td><td class="n">' + r.ret + '</td></tr>'; }).join('') +
+          '<table><thead><tr><th>' + ({ ca: 'CA THI', buoi: 'BUỔI THI', ngay: 'NGÀY THI' }[modeOf(RET.side)]) + '</th><th>BUỔI</th><th style="text-align:right">SLOT TRẢ LẠI</th></tr></thead><tbody>' +
+          rows.map(function (r) {
+            const k = CAS.indexOf(r.ca);
+            const a = isHourCa(r.ca) ? '<b>Ca ' + r.ca.slice(1) + '</b>' + (T[r.ca] ? ' · ' + esc(T[r.ca]) : '') : '<b>' + esc(r.ca === DAY_CA ? RET.date : UNIT_NAME[r.ca]) + '</b>';
+            const b = isHourCa(r.ca) ? (k < 3 ? 'Sáng' : 'Chiều') : (r.ca === 'SA' ? 'Sáng' : r.ca === 'CH' ? 'Chiều' : 'Cả ngày');
+            return '<tr><td>' + a + '</td><td>' + b + '</td><td class="n">' + r.ret + '</td></tr>';
+          }).join('') +
           '<tr class="tot"><td colspan="2">Tổng</td><td class="n">' + tot + '</td></tr></tbody></table>' +
           (RET.all ? '<div class="cx">Trả toàn bộ slot · Hủy ngày thi ' + esc(RET.date) + '</div>' : '') +
           '<div class="msg">Đây là số slot chưa đăng ký.</div></div>';
@@ -2483,7 +2576,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         const list = usage(S.side)[k] || [];
         const T = catCaTime();
         const ca = k.split('|')[1];
-        $('mrSlotTitle').textContent = '📋 ' + SIDES[S.side] + ' · ' + k.split('|')[0] + (ca !== DAY_CA ? ' · ' + ca + (T[ca] ? ' (' + T[ca] + ')' : '') : '') + ' · ' + list.length + (ca !== DAY_CA ? ' người' : ' môn');
+        $('mrSlotTitle').textContent = '📋 ' + SIDES[S.side] + ' · ' + k.split('|')[0] + (ca !== DAY_CA ? ' · ' + unitLong(ca) : '') + ' · ' + list.length + (isHourCa(ca) ? ' người' : ' môn');
         $('mrSlotBody').innerHTML = list.map(function (x, i) {
           const fs = feeStatus(x.rec);
           return '<tr style="cursor:pointer" data-open="' + esc(x.s.key) + '"><td>' + (i + 1) + '</td><td><b>' + esc(x.rec.name) + '</b></td><td>' + esc(x.sub.mon) + '·' + esc(x.sub.tt) + '</td><td>' + esc(x.rec.lang) + '</td><td class="mono">' + esc(x.rec.phone) + '</td><td><span class="fee-b ' + feeClass(fs) + '">' + esc(fs) + '</span></td></tr>';
@@ -2507,22 +2600,14 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       }
       function drawLich() {
         const T = catCaTime();
-        if (dayMode()) {
-          $('mrLichHead').innerHTML = '<tr><th>Ngày</th><th>Ghi chú</th><th></th></tr>';
-          $('mrLichBody').innerHTML = LICH_EDIT.map(function (e, i) {
-            return '<tr data-i="' + i + '"><td><input class="input d" data-l="date" value="' + esc(e.date) + '" placeholder="dd/mm/yyyy"></td>' +
-              '<td><input class="input" data-l="note" value="' + esc(e.note) + '" placeholder="vd: thi tại phòng B404" style="min-width:260px"></td>' +
-              '<td><button class="btn btn-danger btn-sm" type="button" data-ldel="' + i + '">✖</button></td></tr>';
-          }).join('') || '<tr><td colspan="3" class="mr-note">Chưa có ngày nào.</td></tr>';
-          return;
-        }
-        $('mrLichHead').innerHTML = '<tr><th>Ngày</th>' + CAS.map(function (c) { return '<th>' + c + (T[c] ? '<div style="font-weight:500;text-transform:none;letter-spacing:0">' + esc(T[c]) + '</div>' : '') + '</th>'; }).join('') + '<th>Ghi chú</th><th></th></tr>';
+        const US = unitsOf(S.side);
+        $('mrLichHead').innerHTML = '<tr><th>Ngày</th>' + US.map(function (c) { return '<th>' + unitHead(c) + '</th>'; }).join('') + '<th>Ghi chú</th><th></th></tr>';
         $('mrLichBody').innerHTML = LICH_EDIT.map(function (e, i) {
           return '<tr data-i="' + i + '"><td><input class="input d" data-l="date" value="' + esc(e.date) + '" placeholder="dd/mm/yyyy"></td>' +
-            CAS.map(function (c, k) { return '<td><input class="input" style="width:64px" data-l="cap" data-k="' + k + '" value="' + esc(e.caps[k]) + '" placeholder="∞"></td>'; }).join('') +
+            US.map(function (c, k) { return '<td><input class="input" style="width:64px" data-l="cap" data-k="' + k + '" value="' + esc(e.caps[k]) + '" placeholder="∞"></td>'; }).join('') +
             '<td><input class="input" data-l="note" value="' + esc(e.note) + '" placeholder="vd: buổi sáng"></td>' +
             '<td><button class="btn btn-danger btn-sm" type="button" data-ldel="' + i + '">✖</button></td></tr>';
-        }).join('') || '<tr><td colspan="9" class="mr-note">Chưa có ngày nào.</td></tr>';
+        }).join('') || '<tr><td colspan="' + (US.length + 3) + '" class="mr-note">Chưa có ngày nào.</td></tr>';
       }
       $('mrLichBody').addEventListener('input', function (e) {
         const tr = e.target.closest('tr[data-i]'); if (!tr) return;
