@@ -39,7 +39,28 @@
     #view.leaving { opacity: 0; transform: translateY(6px); }
     #viewTitle, #viewSub { transition: opacity .2s ease; }
 
+    /* Nút thu gọn sidebar + dạng chỉ còn biểu tượng */
+    .sidebar { position: sticky; transition: padding .2s ease; }
+    .app { transition: grid-template-columns .2s ease; }
+    .sb-toggle { position: absolute; top: 14px; right: 10px; width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(255,255,255,.55); color: var(--text-soft); font-size: 15px; line-height: 1; cursor: pointer; }
+    .sb-toggle:hover { background: #fff; color: var(--primary-strong); }
+    .sidebar .brand { padding-right: 26px; }
+    .app.sb-mini { grid-template-columns: 70px 1fr; }
+    .sb-mini .sidebar { padding: 46px 8px 12px; }
+    .sb-mini .sb-toggle { left: 50%; right: auto; transform: translateX(-50%); }
+    .sb-mini .sidebar .brand { padding: 0 0 12px; justify-content: center; }
+    .sb-mini .brand-logo { width: 40px; height: 40px; }
+    .sb-mini .brand-text, .sb-mini .nav-label, .sb-mini .nav .lbl, .sb-mini .user-meta { display: none; }
+    .sb-mini .nav a { justify-content: center; padding: 12px 0; }
+    .sb-mini .nav a:hover { transform: none; }
+    .sb-mini .nav a.active::before { left: 3px; }
+    .sb-mini .sidebar-user { justify-content: center; padding: 8px 0; }
     @media (max-width: 900px) {
+      .sb-toggle { display: none; }
+      .app.sb-mini { grid-template-columns: 1fr; }
+      .sb-mini .sidebar { padding: 18px 12px 14px; }
+      .sb-mini .brand-text, .sb-mini .nav-label, .sb-mini .nav .lbl, .sb-mini .user-meta { display: block; }
+      .sb-mini .nav a { justify-content: flex-start; padding: 12px 14px 12px 18px; }
       .app { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
       .sidebar { top: 10px; bottom: 10px; left: 10px; height: auto; }
     }
@@ -91,6 +112,7 @@
   <!-- Các mục: ✏️ thêm mục mới thì thêm 1 dòng ở đây -->
   <script src="views/tong-quan.js"></script>
   <script src="views/ma-kich-hoat.js"></script>
+  <script src="views/dang-ky-thi.js"></script>
   <script src="views/tai-khoan.js"></script>
   <script>WCB_LAYOUT.start();</script>
 </body>
