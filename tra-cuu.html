@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Trang CÔNG KHAI cho học viên tra cứu thông tin đăng ký thi (không cần đăng nhập).
+       Tiêu đề và dòng mô tả sửa trên web: Đăng ký thi MOS → 🔎 Trang tra cứu cho học viên. -->
+  <title>Tra cứu thông tin thi MOS</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#46b6f1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .tc-page { max-width: 1040px; margin: 0 auto; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 16px; }
+    .tc-head { display: flex; gap: 14px; align-items: center; padding: 18px 20px; }
+    .tc-head img { width: 52px; height: 52px; flex: none; }
+    .tc-title { font-size: 22px; font-weight: 800; line-height: 1.25; margin: 0; }
+    .tc-desc { color: var(--text-soft); margin: 4px 0 0; font-size: 14.5px; }
+    .tc-form { padding: 18px 20px; display: grid; grid-template-columns: 1fr 1.3fr auto; gap: 10px; align-items: end; }
+    .tc-form label { display: block; font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+    .tc-res { display: flex; flex-direction: column; gap: 16px; }
+    .tc-item { padding: 14px; }
+    .tc-item img { width: 100%; height: auto; display: block; border-radius: 16px; }
+    .tc-item .tc-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .tc-item .tc-bar b { font-size: 15px; }
+    .tc-hint { font-size: 12.5px; color: var(--text-soft); margin-top: 8px; }
+    .tc-wait { padding: 22px; text-align: center; color: var(--text-soft); }
+    #tcEngine { position: absolute; left: -30000px; top: 0; width: 1400px; height: 0; overflow: hidden; }
+    @media (max-width: 720px) {
+      .tc-form { grid-template-columns: 1fr; }
+      .tc-title { font-size: 19px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-blobs"><span></span><span></span><span></span></div>
+
+  <main class="tc-page">
+    <header class="tc-head glass">
+      <img src="logo.svg" alt="">
+      <div>
+        <h1 class="tc-title" id="tcTitle">Tra cứu thông tin đăng ký thi MOS</h1>
+        <p class="tc-desc" id="tcDesc">Chọn khu vực thi, nhập số điện thoại hoặc Gmail bạn đã điền khi đăng ký.</p>
+      </div>
+    </header>
+
+    <form class="tc-form glass" id="tcForm" autocomplete="on">
+      <div>
+        <label for="tcArea">Khu vực thi</label>
+        <select class="input" id="tcArea" required><option value="">Đang tải...</option></select>
+      </div>
+      <div>
+        <label for="tcQ">Số điện thoại hoặc Gmail đã đăng ký</label>
+        <input class="input" id="tcQ" inputmode="email" placeholder="vd: 0987654321 hoặc ten@gmail.com" required>
+      </div>
+      <button class="btn btn-primary" id="tcBtn" type="submit">🔎 Tra cứu</button>
+    </form>
+
+    <div class="alert hidden" id="tcMsg"></div>
+    <div class="tc-res" id="tcRes"></div>
+  </main>
+
+  <!-- Bộ vẽ ảnh phiếu (dùng chung với mục Đăng ký thi MOS, ẩn khỏi màn hình) -->
+  <div id="tcEngine" aria-hidden="true"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script>
+    /* Nhận "mục" Đăng ký thi MOS để dùng lại đúng cách vẽ ảnh phiếu */
+    var TC_DEF = null;
+    function WCB_VIEW(def) { if (def.id === 'mosreg') TC_DEF = def; }
+  </script>
+  <script src="views/dang-ky-thi.js"></script>
+  <script>
+    (function () {
+      /* ✏️ Có thể sửa: câu báo khi không tìm thấy */
+      const NOT_FOUND = 'Không tìm thấy thông tin. Hãy kiểm tra lại khu vực thi và SĐT / Gmail bạn đã điền trong form đăng ký. Cần hỗ trợ, nhắn Zalo anh trợ giảng 0981577136.';
+      const AREA_KEY = 'thk_tc_area';
+
+      const $ = function (id) { return document.getElementById(id); };
+      function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+      function msg(t, type) { const m = $('tcMsg'); if (!t) { m.className = 'alert hidden'; return; } m.textContent = t; m.className = 'alert alert-' + (type || 'error'); }
+
+      // Khởi động bộ vẽ ảnh
+      let API = null;
+      if (TC_DEF) {
+        const st = document.createElement('style'); st.textContent = TC_DEF.css; document.head.appendChild(st);
+        $('tcEngine').innerHTML = TC_DEF.html;
+        try {
+          TC_DEF.mount({ user: {}, esc: esc, toast: function (t, type) { if (type === 'error') msg(t); }, setSub: function () {},
+            on: function (t, ty, fn) { t.addEventListener(ty, fn); }, expose: function (a) { API = a; } });
+        } catch (e) { console.error(e); }
+      }
+
+      // Tiêu đề + khu vực
+      (async function () {
+        try {
+          const r = await WCB.call('mregPubInfo', {});
+          if (r.title) { $('tcTitle').textContent = r.title; document.title = r.title; }
+          $('tcDesc').textContent = r.desc || '';
+          $('tcDesc').classList.toggle('hidden', !r.desc);
+          const areas = r.areas || [];
+          let last = ''; try { last = localStorage.getItem(AREA_KEY) || ''; } catch (e) { /* bỏ qua */ }
+          $('tcArea').innerHTML = areas.length
+            ? '<option value="">— Chọn khu vực thi —</option>' + areas.map(function (a) { return '<option' + (a === last ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('')
+            : '<option value="">Hiện chưa mở tra cứu</option>';
+          if (areas.length === 1) $('tcArea').value = areas[0];
+        } catch (e) { msg(e.message); $('tcArea').innerHTML = '<option value="">Không tải được</option>'; }
+      })();
+
+      $('tcForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        msg('');
+        const area = $('tcArea').value, q = $('tcQ').value.trim();
+        if (!area) { msg('Vui lòng chọn khu vực thi.'); return; }
+        if (!q) { msg('Vui lòng nhập số điện thoại hoặc Gmail.'); return; }
+        try { localStorage.setItem(AREA_KEY, area); } catch (er) { /* bỏ qua */ }
+        const btn = $('tcBtn'); btn.disabled = true; btn.textContent = 'Đang tra cứu...';
+        $('tcRes').innerHTML = '<div class="tc-wait glass">⏳ Đang tìm thông tin của bạn...</div>';
+        try {
+          const r = await WCB.call('mregPubFind', { area: area, q: q });
+          const list = r.results || [];
+          if (!list.length) { $('tcRes').innerHTML = ''; msg(NOT_FOUND, 'info'); return; }
+          if (!API) throw new Error('Trang chưa tải xong, vui lòng tải lại trang.');
+          const items = [];
+          list.forEach(function (d) { API.cards(d).forEach(function (c) { items.push(c); }); });
+          $('tcRes').innerHTML = items.map(function (c, i) {
+            return '<div class="tc-item glass"><div class="tc-bar"><b>📄 ' + esc(c.rec.name || '') + '</b>' +
+              '<a class="btn btn-ghost btn-sm hidden" data-dl="' + i + '" download="thong-tin-thi-' + i + '.png">⬇ Tải ảnh</a></div>' +
+              '<div data-img="' + i + '" class="tc-wait">⏳ Đang tạo ảnh...</div>' +
+              '<div class="tc-hint">Bấm vào ảnh để xem to. Trên điện thoại: nhấn giữ vào ảnh để lưu. Thông tin sai, vui lòng nhắn ngay để được chỉnh sửa.</div></div>';
+          }).join('');
+          for (let i = 0; i < items.length; i++) {
+            const box = document.querySelector('[data-img="' + i + '"]');
+            try {
+              const blob = await API.toBlob(items[i].html);
+              const url = URL.createObjectURL(blob);
+              box.outerHTML = '<a href="' + url + '" target="_blank" rel="noopener" title="Bấm để xem ảnh lớn"><img src="' + url + '" alt="Phiếu thông tin đăng ký thi"></a>';
+              const a = document.querySelector('[data-dl="' + i + '"]');
+              a.href = url; a.download = 'thong-tin-thi-' + String(items[i].rec.name || 'hoc-vien').replace(/\s+/g, '-') + '.png'; a.classList.remove('hidden');
+            } catch (er) {
+              box.outerHTML = '<pre style="white-space:pre-wrap;font-family:inherit;margin:0">' + esc(items[i].text) + '</pre>';
+            }
+          }
+        } catch (er) { $('tcRes').innerHTML = ''; msg(er.message); }
+        finally { btn.disabled = false; btn.textContent = '🔎 Tra cứu'; }
+      });
+    })();
+  </script>
+</body>
+</html>
