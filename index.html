@@ -106,6 +106,8 @@
        Mở web bằng địa chỉ có chữ "tracuu" (vd tracuu-mos.pages.dev hoặc tracuu.anhthetime.com)
        thì đi thẳng tới trang tra cứu cho học viên. */
     if (/tracuu|tra-cuu/i.test(location.hostname)) location.replace('tra-cuu.html');
+    // Địa chỉ có chữ "guichungchi" (vd dky-guichungchi-mos-anhthetime.pages.dev) -> trang điền thông tin nhận chứng chỉ
+    if (/guichungchi/i.test(location.hostname)) location.replace('gui-chung-chi.html');
 
     /* ---------- Đã đăng nhập rồi thì vào thẳng bên trong ---------- */
     if (WCB.getToken()) location.href = WCB_LAYOUT.landingOf(WCB.getUser());

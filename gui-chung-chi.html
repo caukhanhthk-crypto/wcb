@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Trang CÔNG KHAI cho học viên điền thông tin nhận chứng chỉ MOS (không cần đăng nhập).
+       Lời nhắn gửi học viên và file dữ liệu: sửa trên web, mục 🎓 Phát chứng chỉ. -->
+  <!-- ✏️ Có thể sửa: tiêu đề trang -->
+  <title>Điền thông tin nhận chứng chỉ MOS - Anh The Time</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#46b6f1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .gc-page { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+    .gc-head { display: flex; gap: 14px; align-items: center; padding: 18px 20px; }
+    .gc-head img { width: 52px; height: 52px; flex: none; }
+    .gc-title { font-size: 22px; font-weight: 800; line-height: 1.3; margin: 0; }
+    .gc-who { margin: 6px 0 0; font-size: 15px; color: var(--text-soft); }
+    .gc-who b { color: var(--text); }
+    .gc-card { padding: 20px; }
+    .gc-card h2 { font-size: 17px; margin: 0 0 12px; }
+    .gc-notice { white-space: pre-line; font-weight: 600; }
+    .gc-guide { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .gc-box { background: rgba(255,255,255,.55); border: 1px solid var(--glass-border); border-radius: 14px; padding: 14px; font-size: 14px; line-height: 1.55; }
+    .gc-box .t { font-weight: 800; margin-bottom: 8px; }
+    .gc-box p { margin: 0 0 8px; white-space: pre-line; overflow-wrap: anywhere; }
+    .gc-box a { color: #0369a1; }
+    .gc-q { margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px dashed var(--glass-border); }
+    .gc-q:last-of-type { border-bottom: none; }
+    .gc-q > .lab { font-weight: 800; margin-bottom: 8px; display: block; }
+    .gc-q > .lab small { font-weight: 500; color: var(--text-soft); }
+    .gc-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .gc-opt { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--glass-border);
+      background: rgba(255,255,255,.55); cursor: pointer; font-weight: 600; user-select: none; }
+    .gc-opt input { width: 18px; height: 18px; accent-color: #0284c7; margin: 0; }
+    .gc-opt:has(input:checked) { background: rgba(14,165,233,.18); border-color: rgba(3,105,161,.45); }
+    .gc-date { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; margin-top: 10px; }
+    .gc-date .dmy { display: flex; gap: 6px; }
+    .gc-date .dmy input { width: 76px; text-align: center; }
+    .gc-date .dmy input.y { width: 96px; }
+    .gc-sub { font-size: 13px; font-weight: 700; color: var(--text-soft); margin: 12px 0 6px; }
+    .gc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .gc-err { color: #be123c; font-size: 13px; font-weight: 600; margin-top: 6px; }
+    .gc-rev { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+    .gc-rev th, .gc-rev td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--glass-border); vertical-align: top; }
+    .gc-rev th { width: 38%; color: var(--text-soft); font-weight: 600; }
+    .gc-rev td { font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }
+    .gc-act { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
+    .gc-agree { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-weight: 600; cursor: pointer; }
+    .gc-agree input { width: 20px; height: 20px; margin-top: 1px; accent-color: #0284c7; flex: none; }
+    .gc-steps { display: flex; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--text-soft); flex-wrap: wrap; }
+    .gc-steps span { padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.45); }
+    .gc-steps span.on { background: #0284c7; color: #fff; }
+    @media (max-width: 640px) {
+      .gc-title { font-size: 19px; }
+      .gc-guide, .gc-grid { grid-template-columns: 1fr; }
+      .gc-date { grid-template-columns: 1fr; }
+      .gc-act .btn { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-blobs"><span></span><span></span><span></span></div>
+
+  <main class="gc-page">
+    <header class="gc-head glass">
+      <img src="logo.svg" alt="">
+      <div>
+        <!-- ✏️ Có thể sửa: tiêu đề -->
+        <h1 class="gc-title">Điền thông tin nhận chứng chỉ MOS - Anh The Time</h1>
+        <p class="gc-who hidden" id="gcWho"></p>
+      </div>
+    </header>
+
+    <div class="alert alert-info gc-notice hidden" id="gcNotice"></div>
+    <div class="gc-steps" id="gcSteps"><span data-s="1">1. Số CCCD</span><span data-s="2">2. Lưu ý</span><span data-s="3">3. Điền thông tin</span><span data-s="4">4. Xem lại & gửi</span></div>
+    <div class="alert hidden" id="gcMsg"></div>
+
+    <!-- BƯỚC 1: nhập CCCD -->
+    <form class="gc-card glass" id="gcS1" autocomplete="off">
+      <h2>Nhập số CCCD của bạn</h2>
+      <div class="field">
+        <label for="gcCccd">Số CCCD (12 chữ số) bạn đã dùng khi đi thi</label>
+        <input class="input" id="gcCccd" inputmode="numeric" maxlength="14" placeholder="vd: 012345678911" required>
+      </div>
+      <button class="btn btn-primary btn-block" id="gcFind" type="submit">Tiếp tục →</button>
+    </form>
+
+    <!-- BƯỚC 2: lời dặn -->
+    <section class="gc-card glass hidden" id="gcS2">
+      <h2>Vui lòng đọc kỹ trước khi điền</h2>
+      <div class="alert alert-error hidden" id="gcAgain"></div>
+      <div class="gc-guide">
+        <div class="gc-box" id="gcGuideA"></div>
+        <div class="gc-box" id="gcGuideB"></div>
+      </div>
+      <label class="gc-agree"><input type="checkbox" id="gcAgreeChk"> Tôi đã đọc, hiểu và đồng ý với các lưu ý trên.</label>
+      <div class="gc-act">
+        <button class="btn btn-ghost" type="button" data-back="1">← Nhập lại CCCD</button>
+        <button class="btn btn-primary" type="button" id="gcAgree" disabled>Đồng ý, điền thông tin →</button>
+      </div>
+    </section>
+
+    <!-- BƯỚC 3: thu thập -->
+    <form class="gc-card glass hidden" id="gcS3" autocomplete="on" novalidate>
+      <h2>Thông tin nhận chứng chỉ</h2>
+
+      <div class="gc-q">
+        <span class="lab">1. Số điện thoại đang dùng <small>(shipper sẽ gọi số này)</small></span>
+        <input class="input" id="gcPhone" inputmode="tel" maxlength="15" placeholder="vd: 0987654321">
+      </div>
+
+      <div class="gc-q">
+        <span class="lab">2. Số điện thoại Zalo của bạn</span>
+        <input class="input" id="gcZalo" inputmode="tel" maxlength="15" placeholder="vd: 0987654321">
+        <label class="gc-opt" style="margin-top:8px;font-weight:500;font-size:13.5px"><input type="checkbox" id="gcSameZalo"> Giống số điện thoại ở trên</label>
+      </div>
+
+      <div class="gc-q">
+        <span class="lab">3. Môn đã thi đậu khi đăng ký tại Anh The Time <small>(chọn các môn đã đậu)</small></span>
+        <div class="gc-opts" id="gcSubs"></div>
+        <div id="gcDates"></div>
+        <div class="gc-box hidden" id="gcRemind" style="margin-top:12px;background:rgba(255,251,235,.85)"></div>
+        <div class="gc-sub">Phiên bản thi</div>
+        <div class="gc-opts">
+          <label class="gc-opt"><input type="radio" name="gcVer" value="2019"> 2019</label>
+          <label class="gc-opt"><input type="radio" name="gcVer" value="365"> 365</label>
+        </div>
+      </div>
+
+      <div class="gc-q">
+        <span class="lab">4. Khu vực thi</span>
+        <div class="gc-opts" id="gcAreas"></div>
+      </div>
+
+      <div class="gc-q">
+        <span class="lab">5. Bạn đã nhận chứng chỉ nào chưa?</span>
+        <div class="gc-opts">
+          <label class="gc-opt"><input type="radio" name="gcGot" value="no"> Chưa nhận</label>
+          <label class="gc-opt"><input type="radio" name="gcGot" value="yes"> Đã nhận</label>
+        </div>
+        <div class="hidden" id="gcGotBox">
+          <div class="gc-sub">Bạn đã nhận chứng chỉ môn nào?</div>
+          <div class="gc-opts" id="gcGotSubs"></div>
+        </div>
+      </div>
+
+      <div class="gc-q">
+        <span class="lab">6. Địa chỉ nhận chứng chỉ</span>
+        <div class="gc-grid">
+          <div class="field" style="margin:0"><label for="gcAddr">Số nhà, đường / ngõ</label><input class="input" id="gcAddr" maxlength="200" placeholder="vd: Số 12, ngõ 34 Nguyễn Trãi"></div>
+          <div class="field" style="margin:0"><label for="gcThon">Thôn / xóm / tổ <small>(nếu có)</small></label><input class="input" id="gcThon" maxlength="120" placeholder="vd: Thôn Đông"></div>
+          <div class="field" style="margin:0"><label for="gcXa">Xã / phường</label><input class="input" id="gcXa" maxlength="120" placeholder="vd: Phường Thanh Xuân"></div>
+          <div class="field" style="margin:0"><label for="gcTinh">Tỉnh / thành phố</label><input class="input" id="gcTinh" maxlength="120" placeholder="vd: Hà Nội"></div>
+        </div>
+        <div class="gc-sub">Địa chỉ từ Google Maps</div>
+        <div class="gc-box" style="margin-bottom:8px">
+          <p style="margin:0">1. Mở ứng dụng Google Maps, tìm và chạm vào đúng vị trí nhà bạn.<br>2. Bấm <b>Chia sẻ</b> → <b>Sao chép đường liên kết</b> (hoặc sao chép dòng địa chỉ hiện trên Google Maps).<br>3. Dán vào ô bên dưới.</p>
+        </div>
+        <textarea class="input" id="gcMaps" rows="2" maxlength="600" placeholder="Dán link hoặc địa chỉ Google Maps vào đây"></textarea>
+      </div>
+
+      <div class="gc-q">
+        <span class="lab">7. Ghi chú <small>(không bắt buộc)</small></span>
+        <textarea class="input" id="gcNote" rows="3" maxlength="800" placeholder="Bạn muốn nhắn thêm điều gì thì ghi ở đây"></textarea>
+      </div>
+
+      <div class="gc-err hidden" id="gcFormErr"></div>
+      <div class="gc-act">
+        <button class="btn btn-ghost" type="button" data-back="2">← Quay lại</button>
+        <button class="btn btn-primary" type="submit">Xem lại thông tin →</button>
+      </div>
+    </form>
+
+    <!-- BƯỚC 4: xem lại -->
+    <section class="gc-card glass hidden" id="gcS4">
+      <h2>Kiểm tra lại thông tin trước khi gửi</h2>
+      <div class="alert alert-error hidden" id="gcAgain2"></div>
+      <table class="gc-rev"><tbody id="gcRev"></tbody></table>
+      <div class="gc-act">
+        <button class="btn btn-ghost" type="button" data-back="3">← Sửa lại</button>
+        <button class="btn btn-primary" type="button" id="gcSend">✔ Gửi thông tin</button>
+      </div>
+    </section>
+
+    <!-- BƯỚC 5: xong -->
+    <section class="gc-card glass hidden" id="gcS5" style="text-align:center">
+      <div style="font-size:48px">🎉</div>
+      <h2 id="gcDoneTitle">Đã gửi thông tin thành công!</h2>
+      <p class="gc-who" id="gcDoneText"></p>
+      <div class="gc-act" style="justify-content:center">
+        <button class="btn btn-ghost" type="button" data-back="1">Điền cho số CCCD khác</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script>
+    (function () {
+      const SUBJ = ['Word', 'Excel', 'PowerPoint'];
+      const $ = function (id) { return document.getElementById(id); };
+      function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+      function linkify(t) { return esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>'); }
+      function msg(t, type) { const m = $('gcMsg'); if (!t) { m.className = 'alert hidden'; return; } m.textContent = t; m.className = 'alert alert-' + (type || 'error'); }
+      function digits(t) { return String(t || '').replace(/\D/g, ''); }
+      function phoneOk(v) { let s = digits(v).replace(/^84/, '0'); if (s.length === 9) s = '0' + s; return /^0\d{9}$/.test(s) ? s : ''; }
+      function radio(name) { const r = document.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : ''; }
+
+      let INFO = null, WHO = null, DATA = null;
+
+      function step(n) {
+        [1, 2, 3, 4, 5].forEach(function (i) { $('gcS' + i).classList.toggle('hidden', i !== n); });
+        document.querySelectorAll('#gcSteps span').forEach(function (s) { s.classList.toggle('on', Number(s.dataset.s) === Math.min(n, 4)); });
+        $('gcSteps').classList.toggle('hidden', n === 5);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      document.querySelectorAll('[data-back]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const n = Number(b.dataset.back);
+          msg('');
+          if (n === 1) { WHO = null; $('gcWho').classList.add('hidden'); $('gcCccd').value = ''; resetForm(); }
+          step(n);
+        });
+      });
+
+      function guideBox(head, lines) {
+        return (head ? '<div class="t">' + esc(head) + '</div>' : '') + lines.map(function (l) { return '<p>' + linkify(l) + '</p>'; }).join('');
+      }
+
+      // Tải lời nhắn + lời dặn
+      (async function () {
+        try {
+          INFO = await WCB.call('certPubInfo', {});
+          if (INFO.notice) { $('gcNotice').textContent = INFO.notice; $('gcNotice').classList.remove('hidden'); }
+          if (!INFO.open) { msg('Trang đang tạm đóng. Vui lòng quay lại sau.', 'info'); $('gcFind').disabled = true; return; }
+          const g = INFO.guide || { a: [], b: [] };
+          $('gcGuideA').innerHTML = guideBox(g.headA, g.a);
+          $('gcGuideB').innerHTML = guideBox(g.headB, g.b);
+          $('gcRemind').innerHTML = '<div class="t">🔎 Chưa nhớ ngày thi đậu? Tra cứu như sau</div>' + guideBox('', g.b);
+          $('gcAreas').innerHTML = (INFO.areas || []).map(function (a) { return '<label class="gc-opt"><input type="radio" name="gcArea" value="' + esc(a) + '"> ' + esc(a) + '</label>'; }).join('');
+        } catch (e) { msg(e.message); }
+      })();
+      step(1);
+
+      // Môn thi + ô ngày
+      $('gcSubs').innerHTML = SUBJ.map(function (s) { return '<label class="gc-opt"><input type="checkbox" data-sub="' + s + '"> ' + s + '</label>'; }).join('');
+      $('gcGotSubs').innerHTML = SUBJ.map(function (s) { return '<label class="gc-opt"><input type="checkbox" data-got="' + s + '"> ' + s + '</label>'; }).join('');
+      function drawDates() {
+        const keep = {};
+        document.querySelectorAll('#gcDates [data-d]').forEach(function (i) { keep[i.dataset.d] = i.value; });
+        const on = SUBJ.filter(function (s) { return document.querySelector('[data-sub="' + s + '"]').checked; });
+        $('gcDates').innerHTML = on.map(function (s) {
+          const f = function (k, ph, cls, max) { return '<input class="input ' + (cls || '') + '" data-d="' + s + '|' + k + '" inputmode="numeric" maxlength="' + max + '" placeholder="' + ph + '" value="' + esc(keep[s + '|' + k] || '') + '">'; };
+          return '<div class="gc-date"><b>Ngày thi pass ' + s + '</b><div class="dmy">' + f('d', 'Ngày', '', 2) + f('m', 'Tháng', '', 2) + f('y', 'Năm', 'y', 4) + '</div></div>';
+        }).join('');
+        $('gcRemind').classList.toggle('hidden', !on.length);
+      }
+      $('gcSubs').addEventListener('change', drawDates);
+      document.querySelectorAll('input[name="gcGot"]').forEach(function (r) {
+        r.addEventListener('change', function () { $('gcGotBox').classList.toggle('hidden', radio('gcGot') !== 'yes'); });
+      });
+      $('gcSameZalo').addEventListener('change', function () { if (this.checked) $('gcZalo').value = $('gcPhone').value; });
+      $('gcPhone').addEventListener('input', function () { if ($('gcSameZalo').checked) $('gcZalo').value = this.value; });
+
+      function resetForm() {
+        $('gcS3').reset(); $('gcAgreeChk').checked = false; $('gcAgree').disabled = true;
+        drawDates(); $('gcGotBox').classList.add('hidden'); $('gcFormErr').classList.add('hidden');
+      }
+
+      // BƯỚC 1 -> 2
+      $('gcS1').addEventListener('submit', async function (e) {
+        e.preventDefault(); msg('');
+        const cc = digits($('gcCccd').value);
+        if (cc.length !== 12) { msg('Số CCCD gồm 12 chữ số. Vui lòng kiểm tra lại.'); return; }
+        const b = $('gcFind'); b.disabled = true; b.textContent = 'Đang kiểm tra...';
+        try {
+          WHO = await WCB.call('certPubFind', { cccd: cc });
+          $('gcWho').innerHTML = 'Họ và tên: <b>' + esc(WHO.name) + '</b> &nbsp;·&nbsp; Số CCCD: <b>' + esc(WHO.cccd) + '</b>';
+          $('gcWho').classList.remove('hidden');
+          const again = WHO.filled ? '⚠️ Bạn đã điền thông tin' + (WHO.filledAt ? ' lúc ' + WHO.filledAt : '') + '. Nếu điền và gửi lại, thông tin mới sẽ GHI ĐÈ lên thông tin cũ.' : '';
+          ['gcAgain', 'gcAgain2'].forEach(function (id) { $(id).textContent = again; $(id).classList.toggle('hidden', !again); });
+          resetForm();
+          step(2);
+        } catch (er) { msg(er.message); }
+        b.disabled = false; b.textContent = 'Tiếp tục →';
+      });
+      $('gcAgreeChk').addEventListener('change', function () { $('gcAgree').disabled = !this.checked; });
+      $('gcAgree').addEventListener('click', function () { step(3); });
+
+      // BƯỚC 3 -> 4
+      $('gcS3').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const err = function (t) { $('gcFormErr').textContent = '⚠️ ' + t; $('gcFormErr').classList.remove('hidden'); };
+        $('gcFormErr').classList.add('hidden');
+        const phone = phoneOk($('gcPhone').value), zalo = phoneOk($('gcZalo').value);
+        if (!phone) return err('Số điện thoại nhận hàng phải có 10 chữ số.');
+        if (!zalo) return err('Số điện thoại Zalo phải có 10 chữ số.');
+        const pass = {}; let bad = '';
+        SUBJ.forEach(function (s) {
+          if (!document.querySelector('[data-sub="' + s + '"]').checked) return;
+          const v = function (k) { return Number(digits((document.querySelector('[data-d="' + s + '|' + k + '"]') || {}).value)); };
+          const d = v('d'), m = v('m'), y = v('y');
+          const dt = new Date(y, m - 1, d);
+          if (!d || !m || y < 2015 || dt.getMonth() !== m - 1 || dt.getDate() !== d) bad = bad || ('Ngày thi pass môn ' + s + ' chưa đúng (ngày / tháng / năm, vd 16 / 10 / 2026).');
+          else if (dt > new Date()) bad = bad || ('Ngày thi pass môn ' + s + ' không được sau hôm nay.');
+          pass[s] = { d: d, m: m, y: y };
+        });
+        if (!Object.keys(pass).length) return err('Hãy chọn ít nhất 1 môn đã thi đậu.');
+        if (bad) return err(bad);
+        const ver = radio('gcVer'); if (!ver) return err('Hãy chọn phiên bản thi 2019 hoặc 365.');
+        const area = radio('gcArea'); if (!area) return err('Hãy chọn khu vực thi.');
+        const received = radio('gcGot'); if (!received) return err('Hãy chọn bạn đã nhận hay chưa nhận chứng chỉ.');
+        const gotSub = received === 'yes' ? SUBJ.filter(function (s) { return document.querySelector('[data-got="' + s + '"]').checked; }) : [];
+        if (received === 'yes' && !gotSub.length) return err('Hãy tích các môn bạn đã nhận chứng chỉ.');
+        const t = function (id) { return $(id).value.trim(); };
+        if (t('gcAddr').length < 2) return err('Hãy điền số nhà, đường / ngõ.');
+        if (t('gcXa').length < 2) return err('Hãy điền xã / phường.');
+        if (t('gcTinh').length < 2) return err('Hãy điền tỉnh / thành phố.');
+        if (t('gcMaps').length < 8) return err('Hãy dán địa chỉ Google Maps theo hướng dẫn.');
+        DATA = { phone: phone, zalo: zalo, pass: pass, ver: ver, area: area, received: received, gotSub: gotSub,
+          addr: t('gcAddr'), thon: t('gcThon'), xa: t('gcXa'), tinh: t('gcTinh'), maps: t('gcMaps'), note: t('gcNote') };
+        const two = function (n) { return ('0' + n).slice(-2); };
+        const rows = [
+          ['Họ và tên', WHO.name], ['Số CCCD', WHO.cccd],
+          ['SĐT nhận hàng (shipper gọi)', phone], ['SĐT Zalo', zalo],
+          ['Môn đã thi đậu', Object.keys(pass).map(function (s) { const p = pass[s]; return s + ': ' + two(p.d) + '/' + two(p.m) + '/' + p.y; }).join('\n')],
+          ['Phiên bản thi', ver], ['Khu vực thi', area],
+          ['Đã nhận chứng chỉ', received === 'yes' ? 'Đã nhận: ' + gotSub.join(', ') : 'Chưa nhận'],
+          ['Địa chỉ nhận', [DATA.addr, DATA.thon, DATA.xa, DATA.tinh].filter(String).join(', ')],
+          ['Địa chỉ Google Maps', DATA.maps], ['Ghi chú', DATA.note || '—']
+        ];
+        $('gcRev').innerHTML = rows.map(function (r) { return '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('');
+        $('gcSend').textContent = WHO.filled ? '✔ Gửi và ghi đè thông tin cũ' : '✔ Gửi thông tin';
+        step(4);
+      });
+
+      // BƯỚC 4 -> gửi
+      $('gcSend').addEventListener('click', async function () {
+        if (WHO.filled && !confirm('Bạn đã điền trước đó. Gửi lần này sẽ ghi đè thông tin cũ. Tiếp tục?')) return;
+        const b = this; b.disabled = true; const old = b.textContent; b.textContent = 'Đang gửi...';
+        msg('');
+        try {
+          const r = await WCB.call('certPubSubmit', { cccd: WHO.cccd, data: DATA });
+          $('gcDoneTitle').textContent = r.again ? 'Đã cập nhật thông tin của bạn!' : 'Đã gửi thông tin thành công!';
+          $('gcDoneText').innerHTML = 'Cảm ơn <b>' + esc(WHO.name) + '</b>. Anh The Time sẽ gửi chứng chỉ qua Viettel Post theo địa chỉ bạn đã điền.<br>Thời gian gửi: ' + esc(r.at);
+          step(5);
+        } catch (er) { msg(er.message); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        b.disabled = false; b.textContent = old;
+      });
+    })();
+  </script>
+</body>
+</html>

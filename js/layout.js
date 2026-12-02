@@ -23,6 +23,8 @@ const WCB_MENU = [
     desc: 'Cấp, thu hồi, nhập mã kích hoạt MOS và các nhóm khác' },
   { id: 'mosreg',    label: 'Đăng ký thi MOS',   icon: '📝', perm: 'mosreg', group: 'work',
     desc: 'Xem, sửa, xếp ngày & ca thi, theo dõi lệ phí học viên' },
+  { id: 'cert',      label: 'Phát chứng chỉ',    icon: '🎓', perm: 'cert', group: 'work',
+    desc: 'Học viên điền thông tin nhận chứng chỉ, xem ai đã điền' },
   { id: 'admin',     label: 'Quản lý tài khoản', icon: '👥', adminOnly: true }
 ];
 WCB_MENU.forEach(function (m) { m.href = 'app.html#' + m.id; });
