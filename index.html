@@ -102,6 +102,11 @@
     document.title = 'Đăng nhập | ' + WCB_CONFIG.APP_NAME;
     document.getElementById('year').textContent = new Date().getFullYear();
 
+    /* ---------- Địa chỉ riêng cho trang tra cứu ----------
+       Mở web bằng địa chỉ có chữ "tracuu" (vd tracuu-mos.pages.dev hoặc tracuu.anhthetime.com)
+       thì đi thẳng tới trang tra cứu cho học viên. */
+    if (/tracuu|tra-cuu/i.test(location.hostname)) location.replace('tra-cuu.html');
+
     /* ---------- Đã đăng nhập rồi thì vào thẳng bên trong ---------- */
     if (WCB.getToken()) location.href = WCB_LAYOUT.landingOf(WCB.getUser());
 
