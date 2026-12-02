@@ -1,5 +1,5 @@
 /*********************************************************
- *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 2.2)
+ *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 2.3)
  *  - Danh sách file Google Sheet đăng ký (dán link → Duyệt → lưu lại)
  *  - Mở file: chia Hà Nội / TP.HCM; xem, đánh dấu lỗi, lọc trùng, sửa học viên;
  *    ẩn hàng; đánh dấu đăng ký thi lại; xem bill ngay trong web;
@@ -303,6 +303,20 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       <input class="input" id="mrName" style="flex:1;min-width:160px" placeholder="Tên gợi nhớ (không bắt buộc)">
        <select class="input" id="mrProf" style="width:auto;max-width:230px;flex:none" title="Bảng mã thi (lệ phí, địa điểm)"></select>
       <button class="btn btn-primary" id="mrAdd" type="button">✔ Duyệt</button>
+    </div>
+  </div>
+  <div class="card glass">
+    <div class="card-title">🔎 Trang tra cứu cho học viên</div>
+    <div class="card-sub">Gửi link này cho học viên: chọn khu vực thi, nhập SĐT hoặc Gmail đã đăng ký là xem được ảnh phiếu thông tin (giống ảnh bạn sao chép). Chỉ tra được trong các file đang <b>🔎 Bật tra cứu</b> ở danh sách bên dưới.</div>
+    <div class="mr-row" style="margin-bottom:8px">
+      <input class="input" id="mrPubLink" readonly style="flex:2;min-width:240px">
+      <button class="btn btn-ghost" id="mrPubCopy" type="button">📋 Sao chép link</button>
+      <a class="btn btn-ghost" id="mrPubOpen" target="_blank" rel="noopener">↗ Mở thử</a>
+    </div>
+    <div class="mr-row">
+      <input class="input" id="mrPubTitle" style="flex:1;min-width:220px" maxlength="120" placeholder="Tiêu đề trang tra cứu">
+      <input class="input" id="mrPubDesc" style="flex:2;min-width:240px" maxlength="300" placeholder="Dòng mô tả ngắn dưới tiêu đề">
+      <button class="btn btn-primary" id="mrPubSave" type="button">✔ Lưu tiêu đề</button>
     </div>
   </div>
   <div class="card glass">
@@ -1124,7 +1138,22 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       $('mrDBillToggle').addEventListener('click', function () { billOn = !billOn; lsSet('thk_mr_bill', billOn ? '1' : '0'); renderBill(); });
 
       /* ================= DANH SÁCH FILE ================= */
+      function pubLink() { return location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + 'tra-cuu.html'; }
+      async function loadPub() {
+        $('mrPubLink').value = pubLink(); $('mrPubOpen').href = pubLink();
+        try { const r = await WCB.call('mregPubCfg', {}); $('mrPubTitle').value = r.title || ''; $('mrPubDesc').value = r.desc || ''; } catch (e) { /* Apps Script bản cũ */ }
+      }
+      $('mrPubCopy').addEventListener('click', function () {
+        navigator.clipboard.writeText(pubLink()).then(function () { toast('Đã sao chép link trang tra cứu.', 'success'); }, function () { $('mrPubLink').select(); });
+      });
+      $('mrPubSave').addEventListener('click', async function () {
+        const btn = this; busy(btn, true, 'Đang lưu...');
+        try { const r = await WCB.call('mregPubCfg', { save: true, title: $('mrPubTitle').value, desc: $('mrPubDesc').value }); $('mrPubTitle').value = r.title; toast(r.message, 'success'); }
+        catch (e) { toast(e.message, 'error'); }
+        busy(btn, false);
+      });
       function showFiles() {
+        loadPub();
         S.fileId = '';
         $('mrWork').classList.add('hidden');
         $('mrFiles').classList.remove('hidden');
@@ -1209,6 +1238,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
             '<div class="mr-row">' +
               '<button class="btn btn-primary btn-sm" type="button" data-fopen="' + esc(f.id) + '">Mở</button>' +
               '<button class="btn btn-ghost btn-sm" type="button" data-fcfg="' + esc(f.id) + '">⚙️ Cài đặt</button>' +
+              '<button class="btn ' + (f.lookup ? 'btn-ok' : 'btn-ghost') + ' btn-sm" type="button" data-flook="' + esc(f.id) + '" title="Cho học viên tra cứu file này ở trang tra cứu">' + (f.lookup ? '🔎 Đang bật tra cứu' : '🔎 Bật tra cứu') + '</button>' +
               '<button class="btn btn-ghost btn-sm" type="button" data-fren="' + esc(f.id) + '">✏️ Đổi tên</button>' +
               '<a class="btn btn-ghost btn-sm" href="' + esc(f.url) + '" target="_blank" rel="noopener">🔗 Google Sheet</a>' +
               '<button class="btn btn-danger btn-sm" type="button" data-fdel="' + esc(f.id) + '">🗑 Bỏ</button>' +
@@ -1253,6 +1283,15 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         if (!b) return;
         if (b.dataset.fopen) { openFile(b.dataset.fopen); return; }
         if (b.dataset.fcfg) { openCfg(b.dataset.fcfg); return; }
+        if (b.dataset.flook) {
+          const f0 = (CACHE.files || []).find(function (x) { return x.id === b.dataset.flook; });
+          if (!f0) return;
+          if (!f0.lookup && !confirm('Bật tra cứu cho "' + f0.name + '"?\nAi nhập đúng SĐT hoặc Gmail của học viên trong file này sẽ xem được đầy đủ thông tin của học viên đó.')) return;
+          busy(b, true);
+          try { const res = await WCB.call('mregSetLookup', { id: f0.id, on: !f0.lookup }); CACHE.files = res.files; renderFiles(); toast(res.message, 'success'); }
+          catch (err) { toast(err.message, 'error'); busy(b, false); }
+          return;
+        }
         const id = b.dataset.fren || b.dataset.fdel;
         const f = (CACHE.files || []).find(function (x) { return x.id === id; });
         if (!f) return;
@@ -1294,8 +1333,8 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
           $('mrFileName').textContent = res.file.name;
           $('mrSheetLink').href = res.file.url;
           ctx.setSub('📄 ' + res.file.name);
-          if (res.version !== '1.9') {
-            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới và Triển khai → Phiên bản mới, nếu không web chưa đọc được cài đặt từ thẻ Hạng Mục trong dtthk và bảng mã APD, môn GEN AI, khu vực và kiểu xếp ca / buổi / ngày.';
+          if (res.version !== '2.0') {
+            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới và Triển khai → Phiên bản mới, nếu không web chưa đọc được cài đặt từ thẻ Hạng Mục trong dtthk và bảng mã APD, môn GEN AI, khu vực, kiểu xếp ca / buổi / ngày và trang tra cứu cho học viên.';
             $('mrErr').classList.remove('hidden');
           }
           if (res.cat && res.cat.source === 'none') {
@@ -2641,6 +2680,21 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         } catch (err) { toast(err.message, 'error'); }
         busy(btn, false);
       });
+
+      /* ================= TRANG TRA CỨU (tra-cuu.html dùng lại đúng cách vẽ ảnh phiếu) ================= */
+      if (ctx.expose) {
+        ctx.expose({
+          // d = 1 kết quả tra cứu (giống dữ liệu mregOpen nhưng chỉ có 1 học viên)
+          cards: function (d) {
+            D = d; applySides(); buildRows();
+            const out = [];
+            sideIds().forEach(function (sd) { (ROWS[sd] || []).forEach(function (r) { out.push({ s: r.s, rec: r.rec, html: cardHtml(r.s, r.rec), text: msgText(r.s, r.rec) }); }); });
+            return out;
+          },
+          toBlob: htmlToBlob
+        });
+        return;
+      }
 
       /* ================= KHỞI ĐỘNG ================= */
       if (S.fileId) openFile(S.fileId); else showFiles();
