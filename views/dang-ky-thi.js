@@ -1,5 +1,5 @@
 /*********************************************************
- *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 2.4)
+ *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 2.5)
  *  - Danh sách file Google Sheet đăng ký (dán link → Duyệt → lưu lại)
  *  - Mở file: chia Hà Nội / TP.HCM; xem, đánh dấu lỗi, lọc trùng, sửa học viên;
  *    ẩn hàng; đánh dấu đăng ký thi lại; xem bill ngay trong web;
@@ -316,10 +316,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
     <div class="mr-row">
       <input class="input" id="mrPubTitle" style="flex:1;min-width:220px" maxlength="120" placeholder="Tiêu đề trang tra cứu">
       <input class="input" id="mrPubDesc" style="flex:2;min-width:240px" maxlength="300" placeholder="Dòng mô tả ngắn dưới tiêu đề">
-    </div>
-    <div class="mr-row" style="margin-top:8px">
-      <input class="input" id="mrPubUrl" style="flex:2;min-width:240px" maxlength="120" placeholder="Link riêng (nếu có), vd https://tracuu-mos.pages.dev — để trống = dùng link của web này">
-      <button class="btn btn-primary" id="mrPubSave" type="button">✔ Lưu</button>
+      <button class="btn btn-primary" id="mrPubSave" type="button">✔ Lưu tiêu đề</button>
     </div>
   </div>
   <div class="card glass">
@@ -1141,14 +1138,16 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       $('mrDBillToggle').addEventListener('click', function () { billOn = !billOn; lsSet('thk_mr_bill', billOn ? '1' : '0'); renderBill(); });
 
       /* ================= DANH SÁCH FILE ================= */
-      let PUB_URL = '';   // link riêng của trang tra cứu (lưu trên web); trống = dùng link của web này
+      /* ✏️ Có thể sửa: link trang tra cứu gửi cho học viên */
+      let PUB_URL = 'https://tracuu-mos-anhthetime.pages.dev';
       function pubLink() { return PUB_URL || (location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + 'tra-cuu.html'); }
       async function loadPub() {
         $('mrPubLink').value = pubLink(); $('mrPubOpen').href = pubLink();
         try {
           const r = await WCB.call('mregPubCfg', {});
           $('mrPubTitle').value = r.title || ''; $('mrPubDesc').value = r.desc || '';
-          PUB_URL = r.url || ''; $('mrPubUrl').value = PUB_URL; $('mrPubLink').value = pubLink(); $('mrPubOpen').href = pubLink();
+          if (r.url) PUB_URL = r.url;
+          $('mrPubLink').value = pubLink(); $('mrPubOpen').href = pubLink();
         } catch (e) { /* Apps Script bản cũ */ }
       }
       $('mrPubCopy').addEventListener('click', function () {
@@ -1157,8 +1156,8 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       $('mrPubSave').addEventListener('click', async function () {
         const btn = this; busy(btn, true, 'Đang lưu...');
         try {
-          const r = await WCB.call('mregPubCfg', { save: true, title: $('mrPubTitle').value, desc: $('mrPubDesc').value, url: $('mrPubUrl').value });
-          $('mrPubTitle').value = r.title; PUB_URL = r.url || ''; $('mrPubLink').value = pubLink(); $('mrPubOpen').href = pubLink();
+          const r = await WCB.call('mregPubCfg', { save: true, title: $('mrPubTitle').value, desc: $('mrPubDesc').value });
+          $('mrPubTitle').value = r.title;
           toast(r.message, 'success');
         }
         catch (e) { toast(e.message, 'error'); }
