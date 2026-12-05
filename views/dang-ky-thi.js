@@ -1,5 +1,5 @@
 /*********************************************************
- *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 2.5)
+ *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 2.6)
  *  - Danh sách file Google Sheet đăng ký (dán link → Duyệt → lưu lại)
  *  - Mở file: chia Hà Nội / TP.HCM; xem, đánh dấu lỗi, lọc trùng, sửa học viên;
  *    ẩn hàng; đánh dấu đăng ký thi lại; xem bill ngay trong web;
@@ -62,7 +62,7 @@
   };
   // Khu vực của file đang mở (lấy theo bảng mã của file: Chung = Hà Nội / TP.HCM, APD = APD)
   const SIDES = { HN: 'Hà Nội', HCM: 'TP. Hồ Chí Minh' };
-  const SIDE_ICON = { HN: '🏙', HCM: '🌆', APD: '🏫' };
+  const SIDE_ICON = { HN: '🏙', HCM: '🌆', DN: '🌉', HP: '⚓', APD: '🏫' };
   const SMODE = {};   // kiểu xếp của từng khu vực trong file đang mở
   // Tên ngắn trên tab: "Trường … (APD)" -> "APD"
   function shortArea(t) { const m = String(t || '').match(/\(([^)]{2,12})\)\s*$/); return m ? m[1] : String(t || ''); }
@@ -517,10 +517,13 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
 <div class="modal-backdrop hidden" id="mrMCfg">
   <div class="modal glass mr-wide">
     <h3 id="mrCfgTitle">⚙️ Cài đặt file</h3>
-    <div class="mr-note" style="margin-bottom:10px">Chọn <b>bảng mã</b> (lệ phí, môn, nơi thi), rồi với từng khối cột trong thẻ <b>Mos đky</b>: khối đó là <b>khu vực nào</b> và <b>xếp theo ca, buổi hay ngày</b>. Web đã đoán sẵn theo chữ học viên điền (lịch thi, địa điểm) — kiểm tra lại rồi bấm Lưu. Khu vực lấy từ bảng "Nơi thi" trong Hạng Mục (dtthk).</div>
-    <div class="mr-row" style="margin-bottom:10px"><b>Bảng mã:</b> <select class="input" id="mrCfgProf" style="width:auto;flex:none"></select></div>
+    <div class="mr-note" style="margin-bottom:10px"><b>1.</b> Chọn bên: <b>Trường APD</b> hoặc <b>Chung</b> (Hà Nội, Hồ Chí Minh, Đà Nẵng, Hải Phòng). <b>2.</b> Chọn kiểu xếp. Bên Chung: web tự tìm các khu vực trong thẻ <b>Mos đky</b> (theo địa điểm ghi trên form) và đề xuất kiểu xếp cho từng khu vực — kiểm tra lại rồi bấm Lưu.</div>
+    <div class="mr-row" style="margin-bottom:10px;gap:14px;flex-wrap:wrap">
+      <span><b>1. Bên:</b> <select class="input" id="mrCfgProf" style="width:auto;flex:none"></select></span>
+      <span id="mrCfgAllBox"><b>Kiểu xếp cho tất cả:</b> <select class="input" id="mrCfgAll" style="width:auto;flex:none"></select></span>
+    </div>
     <div class="table-wrap"><table class="rt-tbl">
-      <thead><tr><th>Khối</th><th>Học viên</th><th style="text-align:left">Chữ mẫu (lịch đăng ký)</th><th>Khu vực</th><th>Kiểu xếp</th></tr></thead>
+      <thead id="mrCfgHead"></thead>
       <tbody id="mrCfgBody"></tbody>
     </table></div>
     <div class="mr-note" style="margin-top:8px">🕐 Theo ca: 6 ca có giờ, báo giờ cho học viên · 🌓 Theo buổi: Sáng / Chiều · 📅 Theo ngày. Buổi và ngày vẫn có giới hạn slot nhưng <b>không báo giờ</b> (giờ thi thông báo sau trên nhóm Zalo thi). Đổi kiểu xếp thì nhập lại slot ở tab 🗓 Ngày thi.</div>
@@ -1180,9 +1183,9 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
           renderFiles();
         } catch (e) { $('mrFileList').innerHTML = '<div class="alert alert-error" style="margin:0">' + esc(e.message) + '</div>'; }
       }
-      function profShort(id) { return id === 'APD' ? 'APD' : (id === 'CHUNG' ? 'Chung (HN, TP.HCM…)' : profName(id)); }
+      function profShort(id) { return id === 'APD' ? 'Trường APD' : (id === 'CHUNG' ? 'Chung (HN, HCM, ĐN, HP)' : profName(id)); }
       function profName(id) { const p = PROFILES.find(function (x) { return x.id === id; }); return p ? p.name : id; }
-      function profOpts(sel) { return PROFILES.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === sel ? ' selected' : '') + '>Bảng mã: ' + esc(profShort(p.id)) + '</option>'; }).join(''); }
+      function profOpts(sel) { return PROFILES.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === sel ? ' selected' : '') + '>Bên: ' + esc(profShort(p.id)) + '</option>'; }).join(''); }
       // "📍 Hà Nội · 🕐 Theo ca thi | 📍 TP.HCM · 🌓 Theo buổi thi"
       function fileAreas(f) {
         const ids = Object.keys(f.regions || {});
@@ -1206,16 +1209,31 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
       }
       function drawCfg() {
         const d = CFG.data;
+        const apd = d.profile === 'APD';
+        const modeOpts = function (sel) { return Object.keys(MODE_NAME).map(function (m) { return '<option value="' + m + '"' + (m === sel ? ' selected' : '') + '>' + MODE_NAME[m] + '</option>'; }).join(''); };
+        $('mrCfgAll').innerHTML = '<option value="">— giữ như đề xuất —</option>' + modeOpts('');
+        $('mrCfgAllBox').classList.toggle('hidden', apd || d.blocks.length < 2);
+        $('mrCfgHead').innerHTML = apd
+          ? '<tr><th>Khu vực</th><th>Học viên</th><th>2. Kiểu xếp</th></tr>'
+          : '<tr><th>Khối cột</th><th>Học viên</th><th style="text-align:left">Địa điểm trên form</th><th>Khu vực</th><th>2. Kiểu xếp (đề xuất)</th></tr>';
         $('mrCfgBody').innerHTML = d.blocks.map(function (b) {
+          if (apd) {
+            return '<tr data-b="' + esc(b.id) + '"><td><b>🏫 ' + esc(shortArea(b.region || 'APD')) + '</b><input type="hidden" data-c="region" value="' + esc(b.region && b.region !== '-' ? b.region : (d.places[0] || 'APD')) + '"></td>' +
+              '<td>' + b.count + '</td><td><select class="input" data-c="mode" style="width:auto">' + modeOpts(b.mode) + '</select></td></tr>';
+          }
           const pl = d.places.slice();
           if (b.region && b.region !== '-' && pl.indexOf(b.region) < 0) pl.push(b.region);
           return '<tr data-b="' + esc(b.id) + '"><td><b>Cột ' + esc(b.cols) + '</b></td><td>' + b.count + '</td>' +
-            '<td style="text-align:left;max-width:320px;white-space:normal;font-size:12px;color:var(--text-soft)">' + esc(b.sample || '—') + '</td>' +
+            '<td style="text-align:left;max-width:320px;white-space:normal;font-size:12px;color:var(--text-soft)">' + esc(b.hint || b.sample || '—') + '</td>' +
             '<td><select class="input" data-c="region" style="width:auto">' + pl.map(function (n) { return '<option value="' + esc(n) + '"' + (n === b.region ? ' selected' : '') + '>' + esc(n) + (n === b.guess ? ' (web đoán)' : '') + '</option>'; }).join('') +
               '<option value="-"' + (b.region === '-' ? ' selected' : '') + '>— Không dùng khối này</option></select></td>' +
-            '<td><select class="input" data-c="mode" style="width:auto">' + Object.keys(MODE_NAME).map(function (m) { return '<option value="' + m + '"' + (m === b.mode ? ' selected' : '') + '>' + MODE_NAME[m] + '</option>'; }).join('') + '</select></td></tr>';
+            '<td><select class="input" data-c="mode" style="width:auto">' + modeOpts(b.mode) + '</select></td></tr>';
         }).join('');
       }
+      $('mrCfgAll').addEventListener('change', function () {
+        const v = this.value;
+        if (v) document.querySelectorAll('#mrCfgBody [data-c="mode"]').forEach(function (s) { s.value = v; });
+      });
       $('mrCfgProf').addEventListener('change', function () { openCfg(CFG.id, this.value, CFG.open); });
       $('mrCfgSave').addEventListener('click', async function () {
         const regions = {}, modes = {};
@@ -1244,7 +1262,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
         if (!CACHE.files.length) { box.innerHTML = '<div class="mr-note">Chưa có file nào. Dán link ở khung trên rồi bấm Duyệt.</div>'; return; }
         box.innerHTML = CACHE.files.map(function (f) {
           return '<div class="mr-file"><div style="min-width:0"><div class="nm">📄 ' + esc(f.name) + '</div>' +
-            '<div class="meta">Thêm lúc ' + esc(f.added) + (f.by ? ' · bởi @' + esc(f.by) : '') + ' · <b>Bảng mã ' + esc(profShort(f.profile || 'CHUNG')) + '</b></div>' +
+            '<div class="meta">Thêm lúc ' + esc(f.added) + (f.by ? ' · bởi @' + esc(f.by) : '') + ' · <b>Bên ' + esc(profShort(f.profile || 'CHUNG')) + '</b></div>' +
             '<div class="meta">' + fileAreas(f) + '</div></div>' +
             '<div class="mr-row">' +
               '<button class="btn btn-primary btn-sm" type="button" data-fopen="' + esc(f.id) + '">Mở</button>' +
@@ -1344,7 +1362,7 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
           $('mrFileName').textContent = res.file.name;
           $('mrSheetLink').href = res.file.url;
           ctx.setSub('📄 ' + res.file.name);
-          if (res.version !== '2.0') {
+          if (res.version !== '2.1') {
             $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới và Triển khai → Phiên bản mới, nếu không web chưa đọc được cài đặt từ thẻ Hạng Mục trong dtthk và bảng mã APD, môn GEN AI, khu vực, kiểu xếp ca / buổi / ngày và trang tra cứu cho học viên.';
             $('mrErr').classList.remove('hidden');
           }
