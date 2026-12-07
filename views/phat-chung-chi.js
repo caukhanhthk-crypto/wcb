@@ -1,5 +1,6 @@
 /*********************************************************
- *  thk | MỤC: 🎓 PHÁT CHỨNG CHỈ  (bản 2.1)
+ *  thk | MỤC: 🎓 PHÁT CHỨNG CHỈ  (bản 2.2)
+ *  - 2 phần (nút trên thanh tiêu đề): 📝 Thu thập học viên · 📦 Đóng gói
  *  - 📦 Đóng gói: chọn học viên đã điền → soạn, tích "Đã soạn", bảo lưu, ghi chú
  *  - 🚚 Danh sách Viettel Post từ những học viên đã soạn
  *  - Link trang cho học viên điền thông tin nhận chứng chỉ
@@ -16,6 +17,9 @@
     id: 'cert',
     title: 'Phát chứng chỉ',
     sub: 'Học viên điền thông tin nhận chứng chỉ MOS',
+    // 2 phần, đặt ngay trên thanh tiêu đề
+    actions: '<div class="cc-tabs"><button class="cc-tab" type="button" data-cctab="collect">📝 Thu thập học viên</button>' +
+             '<button class="cc-tab" type="button" data-cctab="pack">📦 Đóng gói <span class="n" id="ccTabPackN"></span></button></div>',
 
     css: `
 .cc-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -40,6 +44,13 @@
 .cc-guide { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .cc-guide textarea { min-height: 320px; font-size: 13.5px; line-height: 1.5; }
 @media (max-width: 760px) { .cc-guide { grid-template-columns: 1fr; } }
+.cc-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,.45); border: 1px solid var(--glass-border); margin-left: auto; }
+.cc-tab { border: 0; background: transparent; padding: 8px 16px; border-radius: 10px; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; color: var(--text); }
+.cc-tab:hover { background: rgba(255,255,255,.6); }
+.cc-tab.on { background: #0284c7; color: #fff; box-shadow: 0 4px 12px rgba(2,132,199,.3); }
+.cc-tab .n { font-weight: 600; opacity: .85; }
+.cc-pane { display: flex; flex-direction: column; gap: 12px; }
+.cc-pane.hidden { display: none; }
 .cc-tbl input[type=checkbox] { width: 18px; height: 18px; accent-color: #b45309; cursor: pointer; }
 .cc-packed { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px; background: #e0f2fe; color: #075985; font-size: 11.5px; font-weight: 700; }
 .pk-tbl tr.done td { background: rgba(244, 196, 48, .8); }   /* ✏️ màu vàng nghệ "Đã soạn" */
@@ -51,6 +62,7 @@
 `,
 
     html: `
+<div class="cc-pane" data-pane="collect">
 <div class="card glass">
   <div class="card-title">🔗 Link gửi học viên</div>
   <div class="card-sub">Học viên nhập số CCCD → web tìm trong <b>tất cả file, tất cả thẻ</b> đã duyệt → đọc lưu ý (thẻ <b>Hạng Mục</b> của file đó) → điền → xem lại → gửi. Có tên ở nhiều danh sách thì học viên chọn danh sách để điền; thông tin ghi vào <b>đúng hàng ở thẻ đó</b>.</div>
@@ -98,6 +110,9 @@
   </table></div>
 </div>
 
+</div>
+
+<div class="cc-pane hidden" data-pane="pack">
 <div class="card glass">
   <div class="card-title">📦 Đóng gói</div>
   <div class="card-sub">Xếp theo khu vực thi <b>Đà Nẵng → Hà Nội → Hồ Chí Minh</b>, rồi theo ngày thi đậu <b>từ xa tới gần</b> (học viên có nhiều môn: lấy ngày sớm nhất). Tích <b>✔ Soạn xong</b> để tô vàng; <b>⏸ Bảo lưu</b> để giữ lại chưa gửi. Mọi thay đổi tự lưu vào Google Sheet "thk - Đóng gói chứng chỉ".</div>
@@ -127,6 +142,8 @@
   </table></div>
 </div>
 
+</div>
+
 <div class="modal-backdrop hidden" id="ccMGuide">
   <div class="modal glass cc-wide">
     <h3 id="ccGTitle">✏️ Thẻ Hạng Mục</h3>
@@ -154,6 +171,17 @@
       function closeModal() { $('ccMGuide').classList.add('hidden'); }
       document.querySelectorAll('[data-cc-close]').forEach(function (b) { b.addEventListener('click', closeModal); });
       $('ccMGuide').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
+
+      /* ---------- 2 phần: Thu thập học viên / Đóng gói ---------- */
+      function showPane(name) {
+        document.querySelectorAll('.cc-pane').forEach(function (p) { p.classList.toggle('hidden', p.dataset.pane !== name); });
+        document.querySelectorAll('[data-cctab]').forEach(function (b) { b.classList.toggle('on', b.dataset.cctab === name); });
+        try { localStorage.setItem('thk_cc_tab', name); } catch (e) { /* bỏ qua */ }
+      }
+      document.querySelectorAll('[data-cctab]').forEach(function (b) { b.addEventListener('click', function () { showPane(b.dataset.cctab); }); });
+      let firstPane = 'collect';
+      try { firstPane = localStorage.getItem('thk_cc_tab') || 'collect'; } catch (e) { /* bỏ qua */ }
+      showPane(firstPane === 'pack' ? 'pack' : 'collect');
 
       $('ccLink').value = FORM_URL; $('ccOpen').href = FORM_URL;
       $('ccCopy').addEventListener('click', function () {
@@ -305,8 +333,8 @@
         try {
           const r = await WCB.call('certPackAdd', { keys: keys });
           keys.forEach(function (k) { delete PICK[k]; });
-          toast(r.message, 'success');
-          loadList(); loadPack();
+          toast(r.message + ' Đang mở phần 📦 Đóng gói.', 'success');
+          loadList(); loadPack(); showPane('pack');
         } catch (e) { toast(e.message, 'error'); }
         busy(b, false); pickCount();
       });
@@ -329,6 +357,7 @@
         const st = [['all', 'Tất cả', all.length], ['todo', '⏳ Chưa soạn', all.length - nd - nh], ['done', '✔ Đã soạn', nd], ['hold', '⏸ Bảo lưu', nh]];
         $('pkStats').innerHTML = st.map(function (s) { return '<div class="cc-stat' + (PK_FILTER === s[0] ? ' on' : '') + '" data-pf="' + s[0] + '">' + s[2] + '<small>' + s[1] + '</small></div>'; }).join('');
         $('pkVtp').textContent = '🚚 Chuyển danh sách Viettel Post (' + nd + ' đã soạn)';
+        if ($('ccTabPackN')) $('ccTabPackN').textContent = all.length ? '(' + all.length + ')' : '';
         const q = $('pkSearch').value.trim().toLowerCase();
         const rows = all.filter(function (x) {
           if (PK_FILTER === 'todo' && (x.done || x.hold)) return false;
