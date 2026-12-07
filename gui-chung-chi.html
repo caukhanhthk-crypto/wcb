@@ -96,6 +96,17 @@
       <button class="btn btn-primary btn-block" id="gcFind" type="submit">Tiếp tục →</button>
     </form>
 
+    <!-- BƯỚC 1b: có tên ở nhiều danh sách -> chọn danh sách -->
+    <section class="gc-card glass hidden" id="gcSP">
+      <h2>Bạn có tên trong nhiều danh sách nhận chứng chỉ</h2>
+      <p class="gc-who" style="margin:0 0 12px">Chọn danh sách bạn muốn điền thông tin. Điền xong 1 danh sách, bạn có thể quay lại điền tiếp danh sách khác.</p>
+      <div class="gc-opts" id="gcPickList" style="flex-direction:column;align-items:stretch"></div>
+      <div class="gc-act">
+        <button class="btn btn-ghost" type="button" data-back="1">← Nhập lại CCCD</button>
+        <button class="btn btn-primary" type="button" id="gcPickGo">Điền cho danh sách này →</button>
+      </div>
+    </section>
+
     <!-- BƯỚC 2: lời dặn -->
     <section class="gc-card glass hidden" id="gcS2">
       <h2>Vui lòng đọc kỹ trước khi điền</h2>
@@ -199,6 +210,7 @@
       <h2 id="gcDoneTitle">Đã gửi thông tin thành công!</h2>
       <p class="gc-who" id="gcDoneText"></p>
       <div class="gc-act" style="justify-content:center">
+        <button class="btn btn-primary hidden" type="button" id="gcMore">Điền tiếp cho danh sách khác</button>
         <button class="btn btn-ghost" type="button" data-back="1">Điền cho số CCCD khác</button>
       </div>
     </section>
@@ -217,11 +229,13 @@
       function phoneOk(v) { let s = digits(v).replace(/^84/, '0'); if (s.length === 9) s = '0' + s; return /^0\d{9}$/.test(s) ? s : ''; }
       function radio(name) { const r = document.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : ''; }
 
-      let INFO = null, WHO = null, DATA = null;
+      let INFO = null, WHO = null, DATA = null, FOUND = null;
 
+      // n: 1..5, hoặc 'P' = chọn danh sách
       function step(n) {
-        [1, 2, 3, 4, 5].forEach(function (i) { $('gcS' + i).classList.toggle('hidden', i !== n); });
-        document.querySelectorAll('#gcSteps span').forEach(function (s) { s.classList.toggle('on', Number(s.dataset.s) === Math.min(n, 4)); });
+        [1, 'P', 2, 3, 4, 5].forEach(function (i) { $('gcS' + i).classList.toggle('hidden', i !== n); });
+        const sn = n === 'P' ? 1 : n;
+        document.querySelectorAll('#gcSteps span').forEach(function (s) { s.classList.toggle('on', Number(s.dataset.s) === Math.min(sn, 4)); });
         $('gcSteps').classList.toggle('hidden', n === 5);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -229,7 +243,7 @@
         b.addEventListener('click', function () {
           const n = Number(b.dataset.back);
           msg('');
-          if (n === 1) { WHO = null; $('gcWho').classList.add('hidden'); $('gcCccd').value = ''; resetForm(); }
+          if (n === 1) { WHO = null; FOUND = null; $('gcWho').classList.add('hidden'); $('gcCccd').value = ''; resetForm(); }
           step(n);
         });
       });
@@ -244,10 +258,6 @@
           INFO = await WCB.call('certPubInfo', {});
           if (INFO.notice) { $('gcNotice').textContent = INFO.notice; $('gcNotice').classList.remove('hidden'); }
           if (!INFO.open) { msg('Trang đang tạm đóng. Vui lòng quay lại sau.', 'info'); $('gcFind').disabled = true; return; }
-          const g = INFO.guide || { a: [], b: [] };
-          $('gcGuideA').innerHTML = guideBox(g.headA, g.a);
-          $('gcGuideB').innerHTML = guideBox(g.headB, g.b);
-          $('gcRemind').innerHTML = '<div class="t">🔎 Chưa nhớ ngày thi đậu? Tra cứu như sau</div>' + guideBox('', g.b);
           $('gcAreas').innerHTML = (INFO.areas || []).map(function (a) { return '<label class="gc-opt"><input type="radio" name="gcArea" value="' + esc(a) + '"> ' + esc(a) + '</label>'; }).join('');
         } catch (e) { msg(e.message); }
       })();
@@ -285,16 +295,41 @@
         if (cc.length !== 12) { msg('Số CCCD gồm 12 chữ số. Vui lòng kiểm tra lại.'); return; }
         const b = $('gcFind'); b.disabled = true; b.textContent = 'Đang kiểm tra...';
         try {
-          WHO = await WCB.call('certPubFind', { cccd: cc });
-          $('gcWho').innerHTML = 'Họ và tên: <b>' + esc(WHO.name) + '</b> &nbsp;·&nbsp; Số CCCD: <b>' + esc(WHO.cccd) + '</b>';
+          FOUND = await WCB.call('certPubFind', { cccd: cc });
+          const es = FOUND.entries || [];
+          $('gcWho').innerHTML = 'Họ và tên: <b>' + esc(es[0].name) + '</b> &nbsp;·&nbsp; Số CCCD: <b>' + esc(es[0].cccd) + '</b>';
           $('gcWho').classList.remove('hidden');
-          const again = WHO.filled ? '⚠️ Bạn đã điền thông tin' + (WHO.filledAt ? ' lúc ' + WHO.filledAt : '') + '. Nếu điền và gửi lại, thông tin mới sẽ GHI ĐÈ lên thông tin cũ.' : '';
-          ['gcAgain', 'gcAgain2'].forEach(function (id) { $(id).textContent = again; $(id).classList.toggle('hidden', !again); });
-          resetForm();
-          step(2);
+          if (es.length === 1) choose(es[0]); else showPick();
         } catch (er) { msg(er.message); }
         b.disabled = false; b.textContent = 'Tiếp tục →';
       });
+      function entryLabel(e) { return e.sheet + (e.month && e.month !== e.sheet ? ' · ' + e.month : ''); }
+      // Có tên ở nhiều danh sách: cho học viên chọn
+      function showPick() {
+        const es = FOUND.entries;
+        const first = es.find(function (e) { return !e.filled; }) || es[0];
+        $('gcPickList').innerHTML = es.map(function (e, i) {
+          return '<label class="gc-opt"><input type="radio" name="gcPick" value="' + i + '"' + (e === first ? ' checked' : '') + '> <span><b>' + esc(entryLabel(e)) + '</b>' +
+            '<br><small style="font-weight:500">' + (e.filled ? '✅ Đã điền' + (e.filledAt ? ' lúc ' + esc(e.filledAt) : '') + ' (điền lại sẽ ghi đè)' : '⏳ Chưa điền') + '</small></span></label>';
+        }).join('');
+        step('P');
+      }
+      $('gcPickGo').addEventListener('click', function () { const i = Number(radio('gcPick')); if (FOUND.entries[i]) choose(FOUND.entries[i]); });
+      // Bắt đầu điền cho 1 danh sách: hiện lời dặn của file chứa danh sách đó
+      function choose(e) {
+        WHO = e;
+        const multi = FOUND.entries.length > 1;
+        $('gcWho').innerHTML = 'Họ và tên: <b>' + esc(e.name) + '</b> &nbsp;·&nbsp; Số CCCD: <b>' + esc(e.cccd) + '</b>' + (multi ? '<br>Danh sách: <b>' + esc(entryLabel(e)) + '</b>' : '');
+        const g = (FOUND.guides || {})[e.file] || { a: [], b: [] };
+        $('gcGuideA').innerHTML = guideBox(g.headA, g.a || []);
+        $('gcGuideB').innerHTML = guideBox(g.headB, g.b || []);
+        $('gcRemind').innerHTML = '<div class="t">🔎 Chưa nhớ ngày thi đậu? Tra cứu như sau</div>' + guideBox('', g.b || []);
+        const again = e.filled ? '⚠️ Bạn đã điền thông tin' + (multi ? ' cho danh sách này' : '') + (e.filledAt ? ' lúc ' + e.filledAt : '') + '. Nếu điền và gửi lại, thông tin mới sẽ GHI ĐÈ lên thông tin cũ.' : '';
+        ['gcAgain', 'gcAgain2'].forEach(function (id) { $(id).textContent = again; $(id).classList.toggle('hidden', !again); });
+        resetForm();
+        step(2);
+      }
+      $('gcMore').addEventListener('click', showPick);
       $('gcAgreeChk').addEventListener('change', function () { $('gcAgree').disabled = !this.checked; });
       $('gcAgree').addEventListener('click', function () { step(3); });
 
@@ -351,7 +386,11 @@
         const b = this; b.disabled = true; const old = b.textContent; b.textContent = 'Đang gửi...';
         msg('');
         try {
-          const r = await WCB.call('certPubSubmit', { cccd: WHO.cccd, data: DATA });
+          const r = await WCB.call('certPubSubmit', { cccd: WHO.cccd, key: WHO.key, data: DATA });
+          WHO.filled = true; WHO.filledAt = r.at;
+          const left = FOUND.entries.filter(function (x) { return !x.filled; }).length;
+          $('gcMore').classList.toggle('hidden', FOUND.entries.length < 2);
+          $('gcMore').textContent = left ? 'Điền tiếp cho danh sách khác (còn ' + left + ')' : 'Xem / sửa danh sách khác';
           $('gcDoneTitle').textContent = r.again ? 'Đã cập nhật thông tin của bạn!' : 'Đã gửi thông tin thành công!';
           $('gcDoneText').innerHTML = 'Cảm ơn <b>' + esc(WHO.name) + '</b>. Anh The Time sẽ gửi chứng chỉ qua Viettel Post theo địa chỉ bạn đã điền.<br>Thời gian gửi: ' + esc(r.at);
           step(5);
