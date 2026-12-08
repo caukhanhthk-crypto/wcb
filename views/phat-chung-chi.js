@@ -1,5 +1,5 @@
 /*********************************************************
- *  thk | MỤC: 🎓 PHÁT CHỨNG CHỈ  (bản 3.1)
+ *  thk | MỤC: 🎓 PHÁT CHỨNG CHỈ  (bản 3.2)
  *  - 📝 Thu thập học viên: link, file dữ liệu (Hạng Mục), lời nhắn, danh sách ai đã điền
  *  - 📦 Đóng gói: 📤 Xuất đóng gói → Chờ đóng gói → (tích Đã đóng gói) 🚚 Vận chuyển
  *    → (Chốt) ✅ Đã gửi · ⏸ Bảo lưu · 🔍 Xem lại (trùng / điền lại). Sửa tay mọi ô, tự lưu.
@@ -224,7 +224,7 @@
       async function loadCfg() {
         try {
           const r = await WCB.call('certCfg', {});
-          if (r.version !== '3.1') toast('Apps Script chưa cập nhật CertForm.gs bản mới (3.1).', 'error');
+          if (r.version !== '3.2') toast('Apps Script chưa cập nhật CertForm.gs bản mới (3.2).', 'error');
           CACHE.files = r.files || []; $('ccNotice').value = r.notice || '';
           drawFiles(); loadList(); loadPack();
         } catch (e) { $('ccFiles').innerHTML = '<div class="cc-no">' + esc(e.message) + '</div>'; }
@@ -381,7 +381,7 @@
         const hit = function (x) { return !q || [x.who, x.vName, x.phone, x.zalo, x.cccd].join(' ').toLowerCase().indexOf(q) >= 0; };
         if (PK_TAB === 'rv') { cols([3, 18, 12, 14, 8, 8, 10, 14, 7, 12]); return drawReview(rv.filter(hit)); }
         const rows = all.filter(function (x) { return stOf(x) === PK_TAB && hit(x); });
-        if (PK_TAB === 'sent') rows.sort(function (a, b) { return String(b.sentAt).localeCompare(String(a.sentAt)); });
+        // Thứ tự lấy đúng như Google Sheet (Apps Script sắp xếp chung), # = cột STT trong Sheet
         if (PK_TAB === 'ship' || PK_TAB === 'sent') return drawShip(rows);
         // Chờ đóng gói / Bảo lưu
         $('pkHead').innerHTML = '<tr><th>#</th>' + (PK_TAB === 'wait' ? '<th title="Đã đóng gói">✔</th>' : '') + '<th>Họ tên - CCCD</th><th>Môn đăng ký</th><th>SĐT người nhận</th><th>SĐT Zalo</th>' +
@@ -396,7 +396,7 @@
             html += '<tr class="grp"><td colspan="' + nc + '">📍 ' + esc(area) + ' · ' + rows.filter(function (y) { return areaOf(y) === area; }).length + ' gói</td></tr>';
           }
           const dn = PK_TAB === 'wait' && x.done === '1';
-          html += '<tr class="' + (dn ? 'is-done' : (x.color ? 'c-' + x.color : '')) + '" data-k="' + esc(x.key) + '"><td>' + (++n) + '</td>' +
+          html += '<tr class="' + (dn ? 'is-done' : (x.color ? 'c-' + x.color : '')) + '" data-k="' + esc(x.key) + '"><td>' + esc(x.stt || ++n) + '</td>' +
             (PK_TAB === 'wait' ? '<td class="c"><input type="checkbox" data-done' + (dn ? ' checked' : '') + ' title="Đã đóng gói xong"></td>' : '') +
             '<td>' + ed(x, 'who') + '<div class="cc-note">' + esc(x.list) + '</div>' + (dn ? '<span class="pk-donetag">✔ ĐÃ ĐÓNG GÓI</span>' : '') + '</td>' +
             '<td>' + ed(x, 'subs', 'nw') + '</td><td>' + ed(x, 'phone', 'nw') + '</td><td>' + ed(x, 'zalo', 'nw') + '</td>' +
@@ -416,7 +416,7 @@
         $('pkHead').innerHTML = '<tr>' + (ship ? '<th></th>' : '') + '<th>#</th><th>Tên người nhận</th><th>Số điện thoại</th><th>Địa chỉ</th><th>Nội dung</th><th>Số lượng</th><th>Khối lượng</th><th>Ghi chú</th><th>Màu</th><th>' + (ship ? 'Đóng gói lúc' : 'Gửi lúc') + '</th><th></th></tr>';
         $('pkBody').innerHTML = rows.map(function (x, i) {
           return '<tr class="' + (x.color ? 'c-' + x.color : '') + '" data-k="' + esc(x.key) + '">' +
-            (ship ? '<td class="c"><input type="checkbox" data-sel' + (SEL[x.key] ? ' checked' : '') + '></td>' : '') + '<td>' + (i + 1) + '</td>' +
+            (ship ? '<td class="c"><input type="checkbox" data-sel' + (SEL[x.key] ? ' checked' : '') + '></td>' : '') + '<td>' + esc(x.stt || i + 1) + '</td>' +
             '<td>' + ed(x, 'vName') + '</td><td>' + ed(x, 'vPhone', 'nw') + '</td><td>' + ed(x, 'vAddr') + '</td><td>' + ed(x, 'vItem') + '</td>' +
             '<td>' + ed(x, 'vQty', 's') + '</td><td>' + ed(x, 'vWeight', 's') + '</td><td>' + ed(x, 'myNote') + '</td><td>' + colorSel(x) + '</td>' +
             '<td class="cc-note">' + esc(ship ? x.packAt : x.sentAt) + '</td>' +
@@ -446,7 +446,11 @@
         const tr = d.closest('tr[data-k]'); const x = (CACHE.pack || []).find(function (y) { return y.key === tr.dataset.k; });
         const f = d.dataset.ed, fields = {}; fields[f] = v;
         d.classList.add('saving');
-        try { await WCB.call('certPackSet', { key: tr.dataset.k, fields: fields }); if (x) x[f] = v; d.classList.remove('saving'); d.classList.add('saved'); setTimeout(function () { d.classList.remove('saved'); }, 900); }
+        try {
+          const r = await WCB.call('certPackSet', { key: tr.dataset.k, fields: fields });
+          if (x) x[f] = v; d.classList.remove('saving'); d.classList.add('saved'); setTimeout(function () { d.classList.remove('saved'); }, 900);
+          if (r.resort) loadPack();   // đổi khu vực / ngày -> thứ tự thay đổi (web và Sheet cùng đổi)
+        }
         catch (er) { d.classList.remove('saving'); d.innerText = d.dataset.old || ''; toast(er.message, 'error'); }
       });
       $('pkBody').addEventListener('keydown', function (e) { if (e.key === 'Escape' && e.target.dataset && e.target.dataset.ed) { e.target.innerText = e.target.dataset.old || ''; e.target.blur(); } });
