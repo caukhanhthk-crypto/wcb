@@ -1,5 +1,5 @@
 /*********************************************************
- *  thk | MỤC: 🎓 PHÁT CHỨNG CHỈ  (bản 3.0)
+ *  thk | MỤC: 🎓 PHÁT CHỨNG CHỈ  (bản 3.1)
  *  - 📝 Thu thập học viên: link, file dữ liệu (Hạng Mục), lời nhắn, danh sách ai đã điền
  *  - 📦 Đóng gói: 📤 Xuất đóng gói → Chờ đóng gói → (tích Đã đóng gói) 🚚 Vận chuyển
  *    → (Chốt) ✅ Đã gửi · ⏸ Bảo lưu · 🔍 Xem lại (trùng / điền lại). Sửa tay mọi ô, tự lưu.
@@ -56,11 +56,25 @@
 .pk-tbl tr.c-xanh td { background: #b6d7a8; } .pk-tbl tr.c-do td { background: #f4cccc; }
 .pk-tbl tr.c-tim td { background: #d9d2e9; } .pk-tbl tr.c-vang td { background: #ffe599; }
 .pk-tbl tr.done-rv td { opacity: .55; }
-.pk-ed { min-width: 90px; padding: 4px 6px; border-radius: 6px; border: 1px dashed transparent; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; }
+.pk-ed { min-width: 0; padding: 3px 5px; border-radius: 6px; border: 1px dashed transparent; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; }
 .pk-ed:hover { border-color: rgba(2,132,199,.35); background: rgba(255,255,255,.45); }
 .pk-ed:focus { border-color: #0284c7; background: #fff; }
 .pk-ed.saving { border-color: #f59e0b; } .pk-ed.saved { border-color: #16a34a; }
-.pk-ed.w { min-width: 200px; } .pk-ed.s { min-width: 50px; text-align: center; }
+.pk-ed.s { text-align: center; }
+.pk-ed.nw { white-space: pre; overflow-wrap: normal; }
+.pk-ed.xs { font-size: 11.5px; color: var(--text-soft); }
+.pk-tbl .cc-note { white-space: normal; overflow-wrap: anywhere; }
+/* Đóng gói: luôn vừa đủ chiều rộng, không kéo ngang */
+.pk-wrap { overflow-x: visible !important; }
+.pk-tbl { width: 100%; table-layout: fixed; }
+.pk-tbl th, .pk-tbl td { padding: 6px 5px !important; font-size: 13px !important; overflow-wrap: anywhere; word-break: normal; }
+.pk-tbl th { white-space: normal; line-height: 1.25; }
+.pk-color { width: 100%; }
+.pk-tbl .btn-sm { padding: 4px 6px; font-size: 12px; white-space: nowrap; }
+/* ✏️ Màu dòng đã tích "Đã đóng gói" (chưa duyệt) */
+.pk-tbl tr.is-done td { background: #7fd8be !important; }
+.pk-tbl tr.is-done td:first-child { box-shadow: inset 4px 0 0 #0f766e; }
+.pk-donetag { display: inline-block; margin-top: 2px; padding: 0 6px; border-radius: 999px; background: #0f766e; color: #fff; font-size: 11px; font-weight: 700; }
 .pk-color { padding: 3px 4px; font-size: 12.5px; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(255,255,255,.7); }
 .pk-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .pk-tabs .cc-stat { min-width: 120px; }
@@ -96,7 +110,11 @@
 </div>
 
 <div class="card glass">
-  <div class="card-title">📋 Danh sách học viên</div>
+  <div class="cc-row" style="justify-content:space-between">
+    <div class="card-title" style="margin:0">📋 Danh sách học viên</div>
+    <button class="btn btn-ghost btn-sm" id="ccToggleList" type="button">👁 Hiện danh sách</button>
+  </div>
+  <div class="hidden" id="ccListBox" style="margin-top:10px">
   <div class="cc-stats" id="ccStats"></div>
   <div class="cc-row" style="margin-bottom:10px">
     <select class="input" id="ccWhere" style="flex:none;width:auto;max-width:360px"></select>
@@ -107,6 +125,7 @@
     <thead><tr><th>#</th><th>Học viên</th><th>Danh sách</th><th>Chứng chỉ</th><th>Trạng thái</th><th>Liên hệ</th><th>Thi (tự khai)</th><th>Địa chỉ nhận</th></tr></thead>
     <tbody id="ccBody"><tr><td colspan="8" class="cc-note">Đang tải...</td></tr></tbody>
   </table></div>
+  </div>
 </div>
 
 </div>
@@ -129,7 +148,12 @@
     <button class="btn btn-primary btn-sm" id="pkSend" type="button">✅ Chốt đã gửi (0)</button>
     <span class="cc-note">Chốt rồi sẽ chuyển sang ✅ Đã gửi, không hiện ở đây nữa.</span>
   </div>
-  <div class="table-wrap"><table class="cc-tbl pk-tbl">
+  <div class="cc-row hidden" id="pkWaitBar" style="margin-bottom:10px">
+    <button class="btn btn-primary btn-sm" id="pkApprove" type="button">✅ Duyệt chuyển sang Vận chuyển (0)</button>
+    <span class="cc-note">Tích ✔ khi đóng gói xong (dòng đổi màu xanh ngọc). Xong hết thì bấm Duyệt để chuyển các dòng đã tích sang 🚚 Vận chuyển.</span>
+  </div>
+  <div class="table-wrap pk-wrap"><table class="cc-tbl pk-tbl">
+    <colgroup id="pkCols"></colgroup>
     <thead id="pkHead"></thead>
     <tbody id="pkBody"><tr><td class="cc-note">Đang tải...</td></tr></tbody>
   </table></div>
@@ -200,7 +224,7 @@
       async function loadCfg() {
         try {
           const r = await WCB.call('certCfg', {});
-          if (r.version !== '3.0') toast('Apps Script chưa cập nhật CertForm.gs bản mới (3.0).', 'error');
+          if (r.version !== '3.1') toast('Apps Script chưa cập nhật CertForm.gs bản mới (3.1).', 'error');
           CACHE.files = r.files || []; $('ccNotice').value = r.notice || '';
           drawFiles(); loadList(); loadPack();
         } catch (e) { $('ccFiles').innerHTML = '<div class="cc-no">' + esc(e.message) + '</div>'; }
@@ -263,7 +287,16 @@
       });
 
       /* ---------- Danh sách học viên ---------- */
+      // Danh sách học viên: mặc định ẩn, bấm "Hiện danh sách" mới tải
+      let LIST_ON = false;
+      $('ccToggleList').addEventListener('click', function () {
+        LIST_ON = !LIST_ON;
+        $('ccListBox').classList.toggle('hidden', !LIST_ON);
+        this.textContent = LIST_ON ? '🙈 Ẩn danh sách' : '👁 Hiện danh sách';
+        if (LIST_ON) { if (CACHE.list) draw(); loadList(); }
+      });
       async function loadList() {
+        if (!LIST_ON) return;
         if (!(CACHE.files || []).length) { CACHE.list = []; draw(); return; }
         $('ccBody').innerHTML = '<tr><td colspan="8" class="cc-note">Đang tải...</td></tr>';
         try { const r = await WCB.call('certList', {}); CACHE.list = r.list || []; draw(); }
@@ -309,7 +342,7 @@
       /* ================= 📦 ĐÓNG GÓI ================= */
       const ST = { wait: 'Chờ đóng gói', hold: 'Bảo lưu', ship: 'Vận chuyển', sent: 'Đã gửi' };
       const TABS = [['wait', '📦 Chờ đóng gói'], ['ship', '🚚 Vận chuyển'], ['sent', '✅ Đã gửi'], ['hold', '⏸ Bảo lưu'], ['rv', '🔍 Xem lại']];
-      const COLORS = [['', '— Màu'], ['xanh', '🟩 Xanh'], ['do', '🟥 Đỏ'], ['tim', '🟪 Tím'], ['vang', '🟨 Vàng']];
+      const COLORS = [['', '—'], ['xanh', '🟩 Xanh'], ['do', '🟥 Đỏ'], ['tim', '🟪 Tím'], ['vang', '🟨 Vàng']];
       const AREA_ORDER = ['Đà Nẵng', 'Hà Nội', 'Hồ Chí Minh'];   // ✏️ thứ tự khu vực
       let PK_TAB = 'wait';
       const SEL = {};
@@ -318,7 +351,10 @@
       async function loadPack() {
         try {
           const r = await WCB.call('certPackList', {});
-          CACHE.pack = r.rows || []; CACHE.rv = r.review || [];
+          // Viết tắt tên môn: Word → W, Excel → E, PowerPoint → PPT (cho gọn)
+          const ab = function (t) { return String(t || '').replace(/PowerPoint/g, 'PPT').replace(/\bWord\b/g, 'W').replace(/\bExcel\b/g, 'E'); };
+          CACHE.pack = (r.rows || []).map(function (x) { x.subs = ab(x.subs); x.dates = ab(x.dates); x.gotSub = ab(x.gotSub); return x; });
+          CACHE.rv = (r.review || []).map(function (v) { v.subs = ab(v.subs); v.dates = ab(v.dates); return v; });
           if (r.url) { $('pkOpen').href = r.url; $('pkOpen').classList.remove('hidden'); }
           drawPack();
         } catch (e) { $('pkBody').innerHTML = '<tr><td class="cc-no">' + esc(e.message) + '</td></tr>'; }
@@ -328,6 +364,7 @@
       function ed(x, f, cls) { return '<div class="pk-ed ' + (cls || '') + '" contenteditable="true" spellcheck="false" data-ed="' + f + '">' + esc(x[f]) + '</div>'; }
       function colorSel(x) { return '<select class="pk-color" data-color title="Màu dòng">' + COLORS.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === (x.color || '') ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>'; }
       function mapsLink(m) { return m ? '<div class="cc-note">' + (/^https?:\/\//.test(m) ? '<a href="' + esc(m) + '" target="_blank" rel="noopener">📍 Google Maps</a>' : '📍 ' + esc(m)) + '</div>' : ''; }
+      function cols(ws) { const t = ws.reduce(function (a, b) { return a + b; }, 0); $('pkCols').innerHTML = ws.map(function (w) { return '<col style="width:' + (w * 100 / t).toFixed(2) + '%">'; }).join(''); }
       function areaOf(x) { return AREA_ORDER.indexOf(x.area) >= 0 ? x.area : (x.area || 'Chưa rõ khu vực'); }
 
       function drawPack() {
@@ -337,31 +374,37 @@
         $('pkTabs').innerHTML = TABS.map(function (t) { return '<div class="cc-stat' + (PK_TAB === t[0] ? ' on' : '') + '" data-pt="' + t[0] + '">' + cnt[t[0]] + '<small>' + t[1] + '</small></div>'; }).join('');
         if ($('ccTabPackN')) $('ccTabPackN').textContent = cnt.wait + cnt.ship ? '(' + (cnt.wait + cnt.ship) + ')' : '';
         $('pkShipBar').classList.toggle('hidden', PK_TAB !== 'ship');
+        $('pkWaitBar').classList.toggle('hidden', PK_TAB !== 'wait');
+        const nDone = all.filter(function (x) { return stOf(x) === 'wait' && x.done === '1'; }).length;
+        $('pkApprove').textContent = '✅ Duyệt chuyển sang Vận chuyển (' + nDone + ')';
         const q = $('pkSearch').value.trim().toLowerCase();
         const hit = function (x) { return !q || [x.who, x.vName, x.phone, x.zalo, x.cccd].join(' ').toLowerCase().indexOf(q) >= 0; };
-        if (PK_TAB === 'rv') return drawReview(rv.filter(hit));
+        if (PK_TAB === 'rv') { cols([3, 18, 12, 14, 8, 8, 10, 14, 7, 12]); return drawReview(rv.filter(hit)); }
         const rows = all.filter(function (x) { return stOf(x) === PK_TAB && hit(x); });
         if (PK_TAB === 'sent') rows.sort(function (a, b) { return String(b.sentAt).localeCompare(String(a.sentAt)); });
         if (PK_TAB === 'ship' || PK_TAB === 'sent') return drawShip(rows);
         // Chờ đóng gói / Bảo lưu
-        $('pkHead').innerHTML = '<tr><th>#</th>' + (PK_TAB === 'wait' ? '<th>✔ Đã đóng gói</th>' : '') + '<th>Họ tên - CCCD</th><th>Môn đăng ký</th><th>SĐT người nhận</th><th>SĐT Zalo</th>' +
+        $('pkHead').innerHTML = '<tr><th>#</th>' + (PK_TAB === 'wait' ? '<th title="Đã đóng gói">✔</th>' : '') + '<th>Họ tên - CCCD</th><th>Môn đăng ký</th><th>SĐT người nhận</th><th>SĐT Zalo</th>' +
           '<th>Ngày đậu đã điền</th><th>Môn đã nhận</th><th>Số CC</th><th>Địa chỉ</th><th>Khu vực thi</th><th>Ghi chú</th><th>Màu</th><th></th></tr>';
         const nc = PK_TAB === 'wait' ? 14 : 13;
+        // Độ rộng cột (%): rộng cho cột nhiều chữ
+        cols((PK_TAB === 'wait' ? [2.5, 3] : [2.5]).concat([11.5, 9.5, 8.5, 8.5, 10, 5, 3.5, 15.5, 6, 8, 5.5, PK_TAB === 'wait' ? 6 : 9]));
         let html = '', area = null, n = 0;
         rows.forEach(function (x) {
           if (areaOf(x) !== area) {
             area = areaOf(x);
             html += '<tr class="grp"><td colspan="' + nc + '">📍 ' + esc(area) + ' · ' + rows.filter(function (y) { return areaOf(y) === area; }).length + ' gói</td></tr>';
           }
-          html += '<tr class="' + (x.color ? 'c-' + x.color : '') + '" data-k="' + esc(x.key) + '"><td>' + (++n) + '</td>' +
-            (PK_TAB === 'wait' ? '<td class="c"><input type="checkbox" data-pack title="Đã đóng gói xong → chuyển sang Vận chuyển"></td>' : '') +
-            '<td>' + ed(x, 'who', 'w') + '<div class="cc-note">' + esc(x.list) + '</div></td>' +
-            '<td>' + ed(x, 'subs') + '</td><td>' + ed(x, 'phone') + '</td><td>' + ed(x, 'zalo') + '</td>' +
-            '<td>' + ed(x, 'dates', 'w') + '</td><td>' + ed(x, 'gotSub') + '</td><td>' + ed(x, 'qty', 's') + '</td>' +
-            '<td>' + ed(x, 'addr', 'w') + '<div class="cc-note" style="margin-top:4px">Google Maps:</div>' + ed(x, 'maps') + mapsLink(x.maps) + '</td>' +
-            '<td>' + ed(x, 'area') + '</td><td>' + ed(x, 'myNote', 'w') + '</td><td>' + colorSel(x) + '</td>' +
+          const dn = PK_TAB === 'wait' && x.done === '1';
+          html += '<tr class="' + (dn ? 'is-done' : (x.color ? 'c-' + x.color : '')) + '" data-k="' + esc(x.key) + '"><td>' + (++n) + '</td>' +
+            (PK_TAB === 'wait' ? '<td class="c"><input type="checkbox" data-done' + (dn ? ' checked' : '') + ' title="Đã đóng gói xong"></td>' : '') +
+            '<td>' + ed(x, 'who') + '<div class="cc-note">' + esc(x.list) + '</div>' + (dn ? '<span class="pk-donetag">✔ ĐÃ ĐÓNG GÓI</span>' : '') + '</td>' +
+            '<td>' + ed(x, 'subs', 'nw') + '</td><td>' + ed(x, 'phone', 'nw') + '</td><td>' + ed(x, 'zalo', 'nw') + '</td>' +
+            '<td>' + ed(x, 'dates', 'nw') + '</td><td>' + ed(x, 'gotSub') + '</td><td>' + ed(x, 'qty', 's') + '</td>' +
+            '<td>' + ed(x, 'addr') + '<div class="cc-note" style="margin-top:4px">Google Maps:</div>' + ed(x, 'maps', 'xs') + mapsLink(x.maps) + '</td>' +
+            '<td>' + ed(x, 'area') + '</td><td>' + ed(x, 'myNote') + '</td><td>' + colorSel(x) + '</td>' +
             '<td>' + (PK_TAB === 'wait' ? '<button class="btn btn-ghost btn-sm" type="button" data-to="hold" title="Bảo lưu: chưa đóng chứng chỉ học viên này">⏸ Bảo lưu</button>'
-              : '<button class="btn btn-primary btn-sm" type="button" data-to="wait">➕ Thêm vào danh sách đóng gói</button>') + '</td></tr>';
+              : '<button class="btn btn-primary btn-sm" type="button" data-to="wait" title="Thêm vào danh sách đóng gói">➕ Đóng gói</button>') + '</td></tr>';
         });
         $('pkBody').innerHTML = html || '<tr><td colspan="' + nc + '" class="cc-note">' + (PK_TAB === 'wait' ? 'Chưa có gói nào. Bấm 📤 Xuất đóng gói để lấy học viên đã điền.' : 'Không có học viên bảo lưu.') + '</td></tr>';
       }
@@ -369,16 +412,17 @@
       function drawShip(rows) {
         const ship = PK_TAB === 'ship';
         Object.keys(SEL).forEach(function (k) { if (!rows.some(function (x) { return x.key === k; })) delete SEL[k]; });
+        cols((ship ? [3] : []).concat([3, 17, 9, 25, 11, 6, 7, 11, 7, 8, ship ? 4 : 8]));
         $('pkHead').innerHTML = '<tr>' + (ship ? '<th></th>' : '') + '<th>#</th><th>Tên người nhận</th><th>Số điện thoại</th><th>Địa chỉ</th><th>Nội dung</th><th>Số lượng</th><th>Khối lượng</th><th>Ghi chú</th><th>Màu</th><th>' + (ship ? 'Đóng gói lúc' : 'Gửi lúc') + '</th><th></th></tr>';
         $('pkBody').innerHTML = rows.map(function (x, i) {
           return '<tr class="' + (x.color ? 'c-' + x.color : '') + '" data-k="' + esc(x.key) + '">' +
             (ship ? '<td class="c"><input type="checkbox" data-sel' + (SEL[x.key] ? ' checked' : '') + '></td>' : '') + '<td>' + (i + 1) + '</td>' +
-            '<td>' + ed(x, 'vName', 'w') + '</td><td>' + ed(x, 'vPhone') + '</td><td>' + ed(x, 'vAddr', 'w') + '</td><td>' + ed(x, 'vItem') + '</td>' +
-            '<td>' + ed(x, 'vQty', 's') + '</td><td>' + ed(x, 'vWeight', 's') + '</td><td>' + ed(x, 'myNote', 'w') + '</td><td>' + colorSel(x) + '</td>' +
+            '<td>' + ed(x, 'vName') + '</td><td>' + ed(x, 'vPhone', 'nw') + '</td><td>' + ed(x, 'vAddr') + '</td><td>' + ed(x, 'vItem') + '</td>' +
+            '<td>' + ed(x, 'vQty', 's') + '</td><td>' + ed(x, 'vWeight', 's') + '</td><td>' + ed(x, 'myNote') + '</td><td>' + colorSel(x) + '</td>' +
             '<td class="cc-note">' + esc(ship ? x.packAt : x.sentAt) + '</td>' +
             '<td>' + (ship ? '<button class="btn btn-ghost btn-sm" type="button" data-to="wait" title="Bỏ dấu đã đóng gói, trả về Chờ đóng gói">↩</button>'
               : '<button class="btn btn-ghost btn-sm" type="button" data-to="ship" title="Hoàn tác: trả về Vận chuyển">↩ Hoàn tác</button>') + '</td></tr>';
-        }).join('') || '<tr><td colspan="12" class="cc-note">' + (ship ? 'Chưa có gói nào. Ở 📦 Chờ đóng gói, tích ✔ Đã đóng gói để chuyển sang đây.' : 'Chưa gửi gói nào.') + '</td></tr>';
+        }).join('') || '<tr><td colspan="12" class="cc-note">' + (ship ? 'Chưa có gói nào. Ở 📦 Chờ đóng gói, tích ✔ Đã đóng rồi bấm ✅ Duyệt để chuyển sang đây.' : 'Chưa gửi gói nào.') + '</td></tr>';
         $('pkSend').textContent = '✅ Chốt đã gửi (' + Object.keys(SEL).length + ')';
       }
       function drawReview(rows) {
@@ -416,11 +460,16 @@
         if (e.target.matches('[data-color]')) {
           const x = (CACHE.pack || []).find(function (y) { return y.key === tr.dataset.k; });
           const c = e.target.value;
-          tr.className = c ? 'c-' + c : '';
+          if (!tr.classList.contains('is-done')) tr.className = c ? 'c-' + c : '';
           try { await WCB.call('certPackSet', { key: tr.dataset.k, fields: { color: c } }); if (x) x.color = c; }
           catch (er) { toast(er.message, 'error'); }
-        } else if (e.target.matches('[data-pack]')) {
-          setStatus([tr.dataset.k], 'ship');
+        } else if (e.target.matches('[data-done]')) {
+          // Tích "Đã đóng": chỉ đổi màu dòng, chưa chuyển sang Vận chuyển
+          const x = (CACHE.pack || []).find(function (y) { return y.key === tr.dataset.k; });
+          const v = e.target.checked ? '1' : '';
+          if (x) x.done = v; drawPack();
+          try { await WCB.call('certPackSet', { key: tr.dataset.k, fields: { done: v } }); }
+          catch (er) { if (x) x.done = v ? '' : '1'; drawPack(); toast(er.message, 'error'); }
         } else if (e.target.matches('[data-sel]')) {
           if (e.target.checked) SEL[tr.dataset.k] = 1; else delete SEL[tr.dataset.k];
           $('pkSend').textContent = '✅ Chốt đã gửi (' + Object.keys(SEL).length + ')';
@@ -457,6 +506,12 @@
           await loadPack(); loadList();
         } catch (e) { toast(e.message, 'error'); }
         busy(b, false);
+      });
+      $('pkApprove').addEventListener('click', function () {
+        const keys = (CACHE.pack || []).filter(function (x) { return stOf(x) === 'wait' && x.done === '1'; }).map(function (x) { return x.key; });
+        if (!keys.length) { toast('Chưa tích ✔ Đã đóng dòng nào.', 'error'); return; }
+        if (!confirm('Duyệt ' + keys.length + ' gói đã đóng, chuyển sang 🚚 Vận chuyển?')) return;
+        setStatus(keys, 'ship', this);
       });
       // 🚚 Vận chuyển: chọn, sao chép, chốt đã gửi
       function shipRows() {
