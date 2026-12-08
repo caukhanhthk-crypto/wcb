@@ -1,12 +1,9 @@
 /*********************************************************
- *  thk | MỤC: 🎓 PHÁT CHỨNG CHỈ  (bản 2.2)
- *  - 2 phần (nút trên thanh tiêu đề): 📝 Thu thập học viên · 📦 Đóng gói
- *  - 📦 Đóng gói: chọn học viên đã điền → soạn, tích "Đã soạn", bảo lưu, ghi chú
- *  - 🚚 Danh sách Viettel Post từ những học viên đã soạn
- *  - Link trang cho học viên điền thông tin nhận chứng chỉ
- *  - Nhiều file Google Sheet: dán link → Duyệt (web xét từng thẻ)
- *  - Sửa thẻ "Hạng Mục" của từng file: Những điều lưu ý / Cách tra chứng chỉ
- *  - Lời nhắn gửi học viên, danh sách ai đã điền / chưa điền
+ *  thk | MỤC: 🎓 PHÁT CHỨNG CHỈ  (bản 3.0)
+ *  - 📝 Thu thập học viên: link, file dữ liệu (Hạng Mục), lời nhắn, danh sách ai đã điền
+ *  - 📦 Đóng gói: 📤 Xuất đóng gói → Chờ đóng gói → (tích Đã đóng gói) 🚚 Vận chuyển
+ *    → (Chốt) ✅ Đã gửi · ⏸ Bảo lưu · 🔍 Xem lại (trùng / điền lại). Sửa tay mọi ô, tự lưu.
+ *  Dữ liệu đóng gói lưu ở Google Sheet riêng "thk - Đóng gói chứng chỉ".
  *********************************************************/
 (function () {
   /* ✏️ Có thể sửa: link trang điền thông tin gửi cho học viên */
@@ -51,14 +48,22 @@
 .cc-tab .n { font-weight: 600; opacity: .85; }
 .cc-pane { display: flex; flex-direction: column; gap: 12px; }
 .cc-pane.hidden { display: none; }
-.cc-tbl input[type=checkbox] { width: 18px; height: 18px; accent-color: #b45309; cursor: pointer; }
+.cc-tbl input[type=checkbox] { width: 18px; height: 18px; accent-color: #0284c7; cursor: pointer; }
 .cc-packed { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px; background: #e0f2fe; color: #075985; font-size: 11.5px; font-weight: 700; }
-.pk-tbl tr.done td { background: rgba(244, 196, 48, .8); }   /* ✏️ màu vàng nghệ "Đã soạn" */
-.pk-tbl tr.hold td { background: rgba(148, 163, 184, .28); color: var(--text-soft); }
-.pk-tbl tr.grp td { background: rgba(2, 132, 199, .12); font-weight: 800; font-size: 14px; }
-.pk-tbl .note { width: 100%; min-width: 150px; padding: 6px 8px; font-size: 13px; }
 .pk-tbl td.c { text-align: center; }
-.vtp-tbl td, .vtp-tbl th { padding: 7px 10px; font-size: 13.5px; border-bottom: 1px solid var(--glass-border); }
+.pk-tbl tr.grp td { background: rgba(2, 132, 199, .12); font-weight: 800; font-size: 14px; }
+/* ✏️ Màu dòng (giống màu trong Google Sheet) */
+.pk-tbl tr.c-xanh td { background: #b6d7a8; } .pk-tbl tr.c-do td { background: #f4cccc; }
+.pk-tbl tr.c-tim td { background: #d9d2e9; } .pk-tbl tr.c-vang td { background: #ffe599; }
+.pk-tbl tr.done-rv td { opacity: .55; }
+.pk-ed { min-width: 90px; padding: 4px 6px; border-radius: 6px; border: 1px dashed transparent; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; }
+.pk-ed:hover { border-color: rgba(2,132,199,.35); background: rgba(255,255,255,.45); }
+.pk-ed:focus { border-color: #0284c7; background: #fff; }
+.pk-ed.saving { border-color: #f59e0b; } .pk-ed.saved { border-color: #16a34a; }
+.pk-ed.w { min-width: 200px; } .pk-ed.s { min-width: 50px; text-align: center; }
+.pk-color { padding: 3px 4px; font-size: 12.5px; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(255,255,255,.7); }
+.pk-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.pk-tabs .cc-stat { min-width: 120px; }
 `,
 
     html: `
@@ -98,15 +103,9 @@
     <input class="input" id="ccSearch" placeholder="Tìm tên, CCCD, SĐT...">
     <button class="btn btn-ghost" id="ccReload" type="button">↻ Tải lại</button>
   </div>
-  <div class="cc-row" style="margin-bottom:10px">
-    <button class="btn btn-ghost btn-sm" id="ccPickAll" type="button">☑ Chọn hết học viên đã điền (đang hiện)</button>
-    <button class="btn btn-ghost btn-sm" id="ccPickNone" type="button">☐ Bỏ chọn</button>
-    <button class="btn btn-primary btn-sm" id="ccToPack" type="button">📦 Chuyển sang đóng gói (0)</button>
-    <span class="cc-note">Chỉ chọn được học viên đã điền. Học viên đã chuyển có nhãn 📦; chuyển lại sẽ cập nhật thông tin mới nhất.</span>
-  </div>
   <div class="table-wrap"><table class="cc-tbl">
-    <thead><tr><th></th><th>#</th><th>Học viên</th><th>Danh sách</th><th>Chứng chỉ</th><th>Trạng thái</th><th>Liên hệ</th><th>Thi (tự khai)</th><th>Địa chỉ nhận</th></tr></thead>
-    <tbody id="ccBody"><tr><td colspan="9" class="cc-note">Đang tải...</td></tr></tbody>
+    <thead><tr><th>#</th><th>Học viên</th><th>Danh sách</th><th>Chứng chỉ</th><th>Trạng thái</th><th>Liên hệ</th><th>Thi (tự khai)</th><th>Địa chỉ nhận</th></tr></thead>
+    <tbody id="ccBody"><tr><td colspan="8" class="cc-note">Đang tải...</td></tr></tbody>
   </table></div>
 </div>
 
@@ -115,33 +114,26 @@
 <div class="cc-pane hidden" data-pane="pack">
 <div class="card glass">
   <div class="card-title">📦 Đóng gói</div>
-  <div class="card-sub">Xếp theo khu vực thi <b>Đà Nẵng → Hà Nội → Hồ Chí Minh</b>, rồi theo ngày thi đậu <b>từ xa tới gần</b> (học viên có nhiều môn: lấy ngày sớm nhất). Tích <b>✔ Soạn xong</b> để tô vàng; <b>⏸ Bảo lưu</b> để giữ lại chưa gửi. Mọi thay đổi tự lưu vào Google Sheet "thk - Đóng gói chứng chỉ".</div>
-  <div class="cc-stats" id="pkStats"></div>
-  <div class="cc-row" style="margin-bottom:10px">
-    <input class="input" id="pkSearch" placeholder="Tìm tên, CCCD, SĐT...">
+  <div class="card-sub"><b>📤 Xuất đóng gói</b> lấy học viên <b>đã điền</b> mà chưa từng xuất (đã xuất thì không xuất lại). Cùng CCCD ở danh sách khác với chứng chỉ khác → gói riêng; <b>trùng chứng chỉ</b> hoặc <b>điền lại sau khi đã xuất / đã gửi</b> → đưa vào 🔍 Xem lại. Bấm vào ô để <b>sửa tay</b>, tự lưu. Lưu ở Google Sheet "thk - Đóng gói chứng chỉ".</div>
+  <div class="cc-row" style="margin-bottom:12px">
+    <button class="btn btn-primary" id="pkExport" type="button">📤 Xuất đóng gói</button>
     <button class="btn btn-ghost" id="pkReload" type="button">↻ Tải lại</button>
     <a class="btn btn-ghost hidden" id="pkOpen" target="_blank" rel="noopener">🔗 Mở Google Sheet</a>
-    <button class="btn btn-primary" id="pkVtp" type="button">🚚 Chuyển danh sách Viettel Post</button>
+    <input class="input" id="pkSearch" placeholder="Tìm tên, CCCD, SĐT...">
+  </div>
+  <div class="pk-tabs" id="pkTabs"></div>
+  <div class="cc-row hidden" id="pkShipBar" style="margin-bottom:10px">
+    <button class="btn btn-ghost btn-sm" id="pkPickAll" type="button">☑ Chọn hết</button>
+    <button class="btn btn-ghost btn-sm" id="pkPickNone" type="button">☐ Bỏ chọn</button>
+    <button class="btn btn-ghost btn-sm" id="pkCopy" type="button">📋 Sao chép bảng (dán Excel / Viettel Post)</button>
+    <button class="btn btn-primary btn-sm" id="pkSend" type="button">✅ Chốt đã gửi (0)</button>
+    <span class="cc-note">Chốt rồi sẽ chuyển sang ✅ Đã gửi, không hiện ở đây nữa.</span>
   </div>
   <div class="table-wrap"><table class="cc-tbl pk-tbl">
-    <thead><tr><th>#</th><th>✔ Soạn xong</th><th>Học viên</th><th>Chứng chỉ</th><th>Liên hệ</th><th>Thi (tự khai)</th><th>Địa chỉ nhận</th><th>Ghi chú</th><th>⏸ Bảo lưu</th><th></th></tr></thead>
-    <tbody id="pkBody"><tr><td colspan="10" class="cc-note">Đang tải...</td></tr></tbody>
+    <thead id="pkHead"></thead>
+    <tbody id="pkBody"><tr><td class="cc-note">Đang tải...</td></tr></tbody>
   </table></div>
 </div>
-
-<div class="card glass hidden" id="vtpCard">
-  <div class="card-title">🚚 Danh sách Viettel Post</div>
-  <div class="card-sub" id="vtpInfo"></div>
-  <div class="cc-row" style="margin-bottom:10px">
-    <button class="btn btn-primary" id="vtpCopy" type="button">📋 Sao chép cả bảng (dán vào Excel / Google Sheet)</button>
-    <a class="btn btn-ghost" id="vtpOpen" target="_blank" rel="noopener">🔗 Mở thẻ Viettel Post</a>
-  </div>
-  <div class="table-wrap"><table class="vtp-tbl">
-    <thead><tr><th>#</th><th>Tên người nhận</th><th>Số điện thoại</th><th>Địa chỉ</th><th></th><th></th><th></th></tr></thead>
-    <tbody id="vtpBody"></tbody>
-  </table></div>
-</div>
-
 </div>
 
 <div class="modal-backdrop hidden" id="ccMGuide">
@@ -208,7 +200,7 @@
       async function loadCfg() {
         try {
           const r = await WCB.call('certCfg', {});
-          if (r.version !== '2.1') toast('Apps Script chưa cập nhật CertForm.gs bản mới (2.1).', 'error');
+          if (r.version !== '3.0') toast('Apps Script chưa cập nhật CertForm.gs bản mới (3.0).', 'error');
           CACHE.files = r.files || []; $('ccNotice').value = r.notice || '';
           drawFiles(); loadList(); loadPack();
         } catch (e) { $('ccFiles').innerHTML = '<div class="cc-no">' + esc(e.message) + '</div>'; }
@@ -273,9 +265,9 @@
       /* ---------- Danh sách học viên ---------- */
       async function loadList() {
         if (!(CACHE.files || []).length) { CACHE.list = []; draw(); return; }
-        $('ccBody').innerHTML = '<tr><td colspan="9" class="cc-note">Đang tải...</td></tr>';
+        $('ccBody').innerHTML = '<tr><td colspan="8" class="cc-note">Đang tải...</td></tr>';
         try { const r = await WCB.call('certList', {}); CACHE.list = r.list || []; draw(); }
-        catch (e) { $('ccBody').innerHTML = '<tr><td colspan="9" class="cc-no">' + esc(e.message) + '</td></tr>'; }
+        catch (e) { $('ccBody').innerHTML = '<tr><td colspan="8" class="cc-no">' + esc(e.message) + '</td></tr>'; }
       }
       function digits(t) { return String(t || '').replace(/\D/g, '').replace(/^0+/, ''); }
       function draw() {
@@ -293,7 +285,7 @@
         const st = [['all', 'Tất cả', list.length], ['yes', '✅ Đã điền', nf], ['no', '⏳ Chưa điền', list.length - nf]];
         $('ccStats').innerHTML = st.map(function (s) { return '<div class="cc-stat' + (FILTER === s[0] ? ' on' : '') + '" data-f="' + s[0] + '">' + s[2] + '<small>' + s[1] + '</small></div>'; }).join('');
         const q = $('ccSearch').value.trim().toLowerCase();
-        const rows = SHOWN = list.filter(function (x) {
+        const rows = list.filter(function (x) {
           if (FILTER === 'yes' && !x.filled) return false;
           if (FILTER === 'no' && x.filled) return false;
           return !q || [x.name, x.cccd, x.phone, x.zalo].join(' ').toLowerCase().indexOf(q) >= 0;
@@ -301,8 +293,8 @@
         const subs = function (a, b, c) { return [['Word', a], ['Excel', b], ['PPT', c]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join('<br>'); };
         $('ccBody').innerHTML = rows.map(function (x, i) {
           const dup = cnt[digits(x.cccd)] > 1;
-          return '<tr><td>' + (x.filled ? '<input type="checkbox" data-pick="' + esc(x.key) + '"' + (PICK[x.key] ? ' checked' : '') + '>' : '') + '</td><td>' + (i + 1) + '</td>' +
-            '<td><b>' + esc(x.name) + '</b><div class="cc-note">' + esc(x.cccd) + '</div>' + (x.packed ? '<span class="cc-packed">📦 Đã chuyển đóng gói</span> ' : '') + (dup ? '<span class="cc-dup" title="CCCD này có ở ' + cnt[digits(x.cccd)] + ' danh sách — học viên chọn danh sách khi điền">⚠ Có ở ' + cnt[digits(x.cccd)] + ' danh sách</span>' : '') + '</td>' +
+          return '<tr><td>' + (i + 1) + '</td>' +
+            '<td><b>' + esc(x.name) + '</b><div class="cc-note">' + esc(x.cccd) + '</div>' + (x.packed ? '<span class="cc-packed">📦 Đã xuất đóng gói</span> ' : '') + (dup ? '<span class="cc-dup" title="CCCD này có ở ' + cnt[digits(x.cccd)] + ' danh sách — học viên chọn danh sách khi điền">⚠ Có ở ' + cnt[digits(x.cccd)] + ' danh sách</span>' : '') + '</td>' +
             '<td>' + esc(x.sheet) + '<div class="cc-note">' + esc(x.fileName) + '</div><div class="cc-note">' + esc(x.month) + '</div></td>' +
             '<td>' + esc(x.count) + ' CC' + (x.ver ? ' · ' + esc(x.ver) : '') + '<div class="cc-note">' + subs(esc(x.w), esc(x.e), esc(x.p)) + '</div></td>' +
             '<td>' + (x.filled ? '<span class="cc-ok">✅ Đã điền</span><div class="cc-note">' + esc(x.at) + (Number(x.times) > 1 ? ' · lần ' + esc(x.times) : '') + '</div>' +
@@ -311,133 +303,181 @@
             '<td>' + (x.filled ? esc(x.area) + ' · ' + esc(x.fver) + '<div class="cc-note">' + subs(esc(x.fw), esc(x.fe), esc(x.fp)) + '</div>' : '') + '</td>' +
             '<td class="w">' + esc(x.addr) + (x.maps ? '<div class="cc-note">' + (/^https?:\/\//.test(x.maps) ? '<a href="' + esc(x.maps) + '" target="_blank" rel="noopener">📍 Google Maps</a>' : '📍 ' + esc(x.maps)) + '</div>' : '') +
               (x.note ? '<div class="cc-note">📝 ' + esc(x.note) + '</div>' : '') + '</td></tr>';
-        }).join('') || '<tr><td colspan="9" class="cc-note">Không có học viên phù hợp.</td></tr>';
-        pickCount();
+        }).join('') || '<tr><td colspan="8" class="cc-note">Không có học viên phù hợp.</td></tr>';
       }
 
-      /* ---------- Chọn học viên → đóng gói ---------- */
-      let SHOWN = [];
-      const PICK = {};
-      function pickCount() { $('ccToPack').textContent = '📦 Chuyển sang đóng gói (' + Object.keys(PICK).length + ')'; }
-      $('ccBody').addEventListener('change', function (e) {
-        const k = e.target.dataset && e.target.dataset.pick; if (!k) return;
-        if (e.target.checked) PICK[k] = 1; else delete PICK[k];
-        pickCount();
-      });
-      $('ccPickAll').addEventListener('click', function () { SHOWN.forEach(function (x) { if (x.filled) PICK[x.key] = 1; }); draw(); });
-      $('ccPickNone').addEventListener('click', function () { Object.keys(PICK).forEach(function (k) { delete PICK[k]; }); draw(); });
-      $('ccToPack').addEventListener('click', async function () {
-        const keys = Object.keys(PICK);
-        if (!keys.length) { toast('Chưa chọn học viên nào. Tích ô ở đầu dòng hoặc bấm "Chọn hết học viên đã điền".', 'error'); return; }
-        const b = this; busy(b, true, 'Đang chuyển...');
-        try {
-          const r = await WCB.call('certPackAdd', { keys: keys });
-          keys.forEach(function (k) { delete PICK[k]; });
-          toast(r.message + ' Đang mở phần 📦 Đóng gói.', 'success');
-          loadList(); loadPack(); showPane('pack');
-        } catch (e) { toast(e.message, 'error'); }
-        busy(b, false); pickCount();
-      });
-
-      /* ---------- 📦 Đóng gói ---------- */
-      let PK_FILTER = 'all';
+      /* ================= 📦 ĐÓNG GÓI ================= */
+      const ST = { wait: 'Chờ đóng gói', hold: 'Bảo lưu', ship: 'Vận chuyển', sent: 'Đã gửi' };
+      const TABS = [['wait', '📦 Chờ đóng gói'], ['ship', '🚚 Vận chuyển'], ['sent', '✅ Đã gửi'], ['hold', '⏸ Bảo lưu'], ['rv', '🔍 Xem lại']];
+      const COLORS = [['', '— Màu'], ['xanh', '🟩 Xanh'], ['do', '🟥 Đỏ'], ['tim', '🟪 Tím'], ['vang', '🟨 Vàng']];
       const AREA_ORDER = ['Đà Nẵng', 'Hà Nội', 'Hồ Chí Minh'];   // ✏️ thứ tự khu vực
-      function dnum(t) { const m = String(t || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? Number(m[3]) * 10000 + Number(m[2]) * 100 + Number(m[1]) : 99999999; }
+      let PK_TAB = 'wait';
+      const SEL = {};
+      try { PK_TAB = localStorage.getItem('thk_pk_tab') || 'wait'; } catch (e) { /* bỏ qua */ }
+
       async function loadPack() {
         try {
           const r = await WCB.call('certPackList', {});
-          CACHE.pack = r.rows || [];
+          CACHE.pack = r.rows || []; CACHE.rv = r.review || [];
           if (r.url) { $('pkOpen').href = r.url; $('pkOpen').classList.remove('hidden'); }
           drawPack();
-        } catch (e) { $('pkBody').innerHTML = '<tr><td colspan="10" class="cc-no">' + esc(e.message) + '</td></tr>'; }
+        } catch (e) { $('pkBody').innerHTML = '<tr><td class="cc-no">' + esc(e.message) + '</td></tr>'; }
       }
+      function stOf(x) { return Object.keys(ST).find(function (k) { return ST[k] === x.st; }) || 'wait'; }
+      // Ô sửa tay: bấm vào để sửa, rời ô là tự lưu
+      function ed(x, f, cls) { return '<div class="pk-ed ' + (cls || '') + '" contenteditable="true" spellcheck="false" data-ed="' + f + '">' + esc(x[f]) + '</div>'; }
+      function colorSel(x) { return '<select class="pk-color" data-color title="Màu dòng">' + COLORS.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === (x.color || '') ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>'; }
+      function mapsLink(m) { return m ? '<div class="cc-note">' + (/^https?:\/\//.test(m) ? '<a href="' + esc(m) + '" target="_blank" rel="noopener">📍 Google Maps</a>' : '📍 ' + esc(m)) + '</div>' : ''; }
+      function areaOf(x) { return AREA_ORDER.indexOf(x.area) >= 0 ? x.area : (x.area || 'Chưa rõ khu vực'); }
+
       function drawPack() {
-        const all = CACHE.pack || [];
-        const nd = all.filter(function (x) { return x.done && !x.hold; }).length, nh = all.filter(function (x) { return x.hold; }).length;
-        const st = [['all', 'Tất cả', all.length], ['todo', '⏳ Chưa soạn', all.length - nd - nh], ['done', '✔ Đã soạn', nd], ['hold', '⏸ Bảo lưu', nh]];
-        $('pkStats').innerHTML = st.map(function (s) { return '<div class="cc-stat' + (PK_FILTER === s[0] ? ' on' : '') + '" data-pf="' + s[0] + '">' + s[2] + '<small>' + s[1] + '</small></div>'; }).join('');
-        $('pkVtp').textContent = '🚚 Chuyển danh sách Viettel Post (' + nd + ' đã soạn)';
-        if ($('ccTabPackN')) $('ccTabPackN').textContent = all.length ? '(' + all.length + ')' : '';
+        const all = CACHE.pack || [], rv = CACHE.rv || [];
+        const cnt = { wait: 0, hold: 0, ship: 0, sent: 0, rv: rv.filter(function (v) { return v.state === 'Chưa xử lý'; }).length };
+        all.forEach(function (x) { cnt[stOf(x)]++; });
+        $('pkTabs').innerHTML = TABS.map(function (t) { return '<div class="cc-stat' + (PK_TAB === t[0] ? ' on' : '') + '" data-pt="' + t[0] + '">' + cnt[t[0]] + '<small>' + t[1] + '</small></div>'; }).join('');
+        if ($('ccTabPackN')) $('ccTabPackN').textContent = cnt.wait + cnt.ship ? '(' + (cnt.wait + cnt.ship) + ')' : '';
+        $('pkShipBar').classList.toggle('hidden', PK_TAB !== 'ship');
         const q = $('pkSearch').value.trim().toLowerCase();
-        const rows = all.filter(function (x) {
-          if (PK_FILTER === 'todo' && (x.done || x.hold)) return false;
-          if (PK_FILTER === 'done' && !(x.done && !x.hold)) return false;
-          if (PK_FILTER === 'hold' && !x.hold) return false;
-          return !q || [x.name, x.cccd, x.phone, x.zalo].join(' ').toLowerCase().indexOf(q) >= 0;
-        });
+        const hit = function (x) { return !q || [x.who, x.vName, x.phone, x.zalo, x.cccd].join(' ').toLowerCase().indexOf(q) >= 0; };
+        if (PK_TAB === 'rv') return drawReview(rv.filter(hit));
+        const rows = all.filter(function (x) { return stOf(x) === PK_TAB && hit(x); });
+        if (PK_TAB === 'sent') rows.sort(function (a, b) { return String(b.sentAt).localeCompare(String(a.sentAt)); });
+        if (PK_TAB === 'ship' || PK_TAB === 'sent') return drawShip(rows);
+        // Chờ đóng gói / Bảo lưu
+        $('pkHead').innerHTML = '<tr><th>#</th>' + (PK_TAB === 'wait' ? '<th>✔ Đã đóng gói</th>' : '') + '<th>Họ tên - CCCD</th><th>Môn đăng ký</th><th>SĐT người nhận</th><th>SĐT Zalo</th>' +
+          '<th>Ngày đậu đã điền</th><th>Môn đã nhận</th><th>Số CC</th><th>Địa chỉ</th><th>Khu vực thi</th><th>Ghi chú</th><th>Màu</th><th></th></tr>';
+        const nc = PK_TAB === 'wait' ? 14 : 13;
         let html = '', area = null, n = 0;
         rows.forEach(function (x) {
-          const a = AREA_ORDER.indexOf(x.area) >= 0 ? x.area : (x.area || 'Chưa rõ khu vực');
-          if (a !== area) {
-            area = a;
-            const cnt = rows.filter(function (y) { return (AREA_ORDER.indexOf(y.area) >= 0 ? y.area : (y.area || 'Chưa rõ khu vực')) === a; }).length;
-            html += '<tr class="grp"><td colspan="10">📍 ' + esc(a) + ' · ' + cnt + ' học viên</td></tr>';
+          if (areaOf(x) !== area) {
+            area = areaOf(x);
+            html += '<tr class="grp"><td colspan="' + nc + '">📍 ' + esc(area) + ' · ' + rows.filter(function (y) { return areaOf(y) === area; }).length + ' gói</td></tr>';
           }
-          n++;
-          // Ngày thi (tự khai) xếp từ xa tới gần
-          const ds = [['Word', x.fw], ['Excel', x.fe], ['PPT', x.fp]].filter(function (d) { return d[1]; }).sort(function (p, q2) { return dnum(p[1]) - dnum(q2[1]); });
-          const off = [['Word', x.w], ['Excel', x.e], ['PPT', x.p]].filter(function (d) { return d[1]; }).map(function (d) { return d[0] + ' ' + esc(d[1]); }).join('<br>');
-          html += '<tr class="' + (x.hold ? 'hold' : (x.done ? 'done' : '')) + '" data-k="' + esc(x.key) + '">' +
-            '<td>' + n + '</td>' +
-            '<td class="c"><input type="checkbox" data-f="done"' + (x.done ? ' checked' : '') + ' title="Đã soạn xong"></td>' +
-            '<td><b>' + esc(x.name) + '</b><div class="cc-note">' + esc(x.cccd) + '</div><div class="cc-note">' + esc(x.list) + '</div></td>' +
-            '<td>' + esc(x.count) + ' CC' + (x.ver ? ' · ' + esc(x.ver) : '') + '<div class="cc-note">' + off + '</div></td>' +
-            '<td>📞 ' + esc(x.phone) + '<div class="cc-note">Zalo ' + esc(x.zalo) + '</div></td>' +
-            '<td>' + esc(x.area) + (x.fver ? ' · ' + esc(x.fver) : '') + '<div class="cc-note">' + ds.map(function (d) { return d[0] + ' ' + esc(d[1]); }).join('<br>') + '</div>' +
-              (x.got ? '<div class="cc-note">' + esc(x.got) + (x.gotSub ? ': ' + esc(x.gotSub) : '') + '</div>' : '') + '</td>' +
-            '<td class="w">' + esc(x.addr) + (x.maps ? '<div class="cc-note">' + (/^https?:\/\//.test(x.maps) ? '<a href="' + esc(x.maps) + '" target="_blank" rel="noopener">📍 Google Maps</a>' : '📍 ' + esc(x.maps)) + '</div>' : '') +
-              (x.note ? '<div class="cc-note">📝 HV: ' + esc(x.note) + '</div>' : '') + '</td>' +
-            '<td><input class="input note" data-f="myNote" value="' + esc(x.myNote) + '" placeholder="Ghi chú..."></td>' +
-            '<td class="c"><input type="checkbox" data-f="hold"' + (x.hold ? ' checked' : '') + ' title="Bảo lưu (chưa gửi)"></td>' +
-            '<td><button class="btn btn-ghost btn-sm" type="button" data-rm="1" title="Bỏ khỏi danh sách đóng gói">✖</button></td></tr>';
+          html += '<tr class="' + (x.color ? 'c-' + x.color : '') + '" data-k="' + esc(x.key) + '"><td>' + (++n) + '</td>' +
+            (PK_TAB === 'wait' ? '<td class="c"><input type="checkbox" data-pack title="Đã đóng gói xong → chuyển sang Vận chuyển"></td>' : '') +
+            '<td>' + ed(x, 'who', 'w') + '<div class="cc-note">' + esc(x.list) + '</div></td>' +
+            '<td>' + ed(x, 'subs') + '</td><td>' + ed(x, 'phone') + '</td><td>' + ed(x, 'zalo') + '</td>' +
+            '<td>' + ed(x, 'dates', 'w') + '</td><td>' + ed(x, 'gotSub') + '</td><td>' + ed(x, 'qty', 's') + '</td>' +
+            '<td>' + ed(x, 'addr', 'w') + '<div class="cc-note" style="margin-top:4px">Google Maps:</div>' + ed(x, 'maps') + mapsLink(x.maps) + '</td>' +
+            '<td>' + ed(x, 'area') + '</td><td>' + ed(x, 'myNote', 'w') + '</td><td>' + colorSel(x) + '</td>' +
+            '<td>' + (PK_TAB === 'wait' ? '<button class="btn btn-ghost btn-sm" type="button" data-to="hold" title="Bảo lưu: chưa đóng chứng chỉ học viên này">⏸ Bảo lưu</button>'
+              : '<button class="btn btn-primary btn-sm" type="button" data-to="wait">➕ Thêm vào danh sách đóng gói</button>') + '</td></tr>';
         });
-        $('pkBody').innerHTML = html || '<tr><td colspan="10" class="cc-note">Chưa có học viên. Ở bảng trên, chọn học viên đã điền rồi bấm 📦 Chuyển sang đóng gói.</td></tr>';
+        $('pkBody').innerHTML = html || '<tr><td colspan="' + nc + '" class="cc-note">' + (PK_TAB === 'wait' ? 'Chưa có gói nào. Bấm 📤 Xuất đóng gói để lấy học viên đã điền.' : 'Không có học viên bảo lưu.') + '</td></tr>';
       }
-      async function setPack(key, field, value) {
-        const x = (CACHE.pack || []).find(function (y) { return y.key === key; });
-        if (!x) return;
-        const old = x[field];
-        x[field] = value; drawPack();
-        try { await WCB.call('certPackSet', { key: key, field: field, value: value }); }
-        catch (e) { x[field] = old; drawPack(); toast(e.message, 'error'); }
+      // Vận chuyển / Đã gửi: 6 cột như danh sách Viettel Post
+      function drawShip(rows) {
+        const ship = PK_TAB === 'ship';
+        Object.keys(SEL).forEach(function (k) { if (!rows.some(function (x) { return x.key === k; })) delete SEL[k]; });
+        $('pkHead').innerHTML = '<tr>' + (ship ? '<th></th>' : '') + '<th>#</th><th>Tên người nhận</th><th>Số điện thoại</th><th>Địa chỉ</th><th>Nội dung</th><th>Số lượng</th><th>Khối lượng</th><th>Ghi chú</th><th>Màu</th><th>' + (ship ? 'Đóng gói lúc' : 'Gửi lúc') + '</th><th></th></tr>';
+        $('pkBody').innerHTML = rows.map(function (x, i) {
+          return '<tr class="' + (x.color ? 'c-' + x.color : '') + '" data-k="' + esc(x.key) + '">' +
+            (ship ? '<td class="c"><input type="checkbox" data-sel' + (SEL[x.key] ? ' checked' : '') + '></td>' : '') + '<td>' + (i + 1) + '</td>' +
+            '<td>' + ed(x, 'vName', 'w') + '</td><td>' + ed(x, 'vPhone') + '</td><td>' + ed(x, 'vAddr', 'w') + '</td><td>' + ed(x, 'vItem') + '</td>' +
+            '<td>' + ed(x, 'vQty', 's') + '</td><td>' + ed(x, 'vWeight', 's') + '</td><td>' + ed(x, 'myNote', 'w') + '</td><td>' + colorSel(x) + '</td>' +
+            '<td class="cc-note">' + esc(ship ? x.packAt : x.sentAt) + '</td>' +
+            '<td>' + (ship ? '<button class="btn btn-ghost btn-sm" type="button" data-to="wait" title="Bỏ dấu đã đóng gói, trả về Chờ đóng gói">↩</button>'
+              : '<button class="btn btn-ghost btn-sm" type="button" data-to="ship" title="Hoàn tác: trả về Vận chuyển">↩ Hoàn tác</button>') + '</td></tr>';
+        }).join('') || '<tr><td colspan="12" class="cc-note">' + (ship ? 'Chưa có gói nào. Ở 📦 Chờ đóng gói, tích ✔ Đã đóng gói để chuyển sang đây.' : 'Chưa gửi gói nào.') + '</td></tr>';
+        $('pkSend').textContent = '✅ Chốt đã gửi (' + Object.keys(SEL).length + ')';
       }
-      $('pkBody').addEventListener('change', function (e) {
-        const tr = e.target.closest('tr[data-k]'); const f = e.target.dataset.f;
-        if (!tr || !f) return;
-        if (f === 'myNote') setPack(tr.dataset.k, 'myNote', e.target.value.trim());
-        else setPack(tr.dataset.k, f, e.target.checked);
+      function drawReview(rows) {
+        $('pkHead').innerHTML = '<tr><th>#</th><th>Lý do</th><th>Danh sách</th><th>Họ tên - CCCD</th><th>Môn đăng ký</th><th>SĐT</th><th>Ngày đậu đã điền</th><th>Địa chỉ</th><th>Điền lúc</th><th>Xử lý</th></tr>';
+        $('pkBody').innerHTML = rows.map(function (v, i) {
+          const todo = v.state === 'Chưa xử lý';
+          return '<tr class="' + (todo ? '' : 'done-rv') + '" data-rk="' + esc(v.rk) + '"><td>' + (i + 1) + '</td><td><b>' + esc(v.reason) + '</b><div class="cc-note">Phát hiện ' + esc(v.at) + '</div></td>' +
+            '<td>' + esc(v.list) + '</td><td>' + esc(v.who) + '</td><td>' + esc(v.subs) + '</td><td>' + esc(v.phone) + '</td><td>' + esc(v.dates) + '</td><td class="w">' + esc(v.addr) + '</td><td>' + esc(v.fillAt) + '</td>' +
+            '<td>' + (todo ? '<div class="cc-row"><button class="btn btn-primary btn-sm" type="button" data-rv="add">➕ Thêm vào danh sách đóng gói</button>' +
+              (/điền lại/i.test(v.reason) && !/Đã gửi/.test(v.reason) ? '<button class="btn btn-ghost btn-sm" type="button" data-rv="update">🔄 Cập nhật gói cũ</button>' : '') +
+              '<button class="btn btn-ghost btn-sm" type="button" data-rv="skip">✖ Bỏ qua</button></div>' : '<span class="cc-note">' + esc(v.state) + '</span>') + '</td></tr>';
+        }).join('') || '<tr><td colspan="10" class="cc-note">Không có trường hợp nào cần xem lại.</td></tr>';
+      }
+
+      // Sửa tay: lưu khi rời ô
+      $('pkBody').addEventListener('focusin', function (e) { const d = e.target.closest('[data-ed]'); if (d) d.dataset.old = d.innerText; });
+      $('pkBody').addEventListener('focusout', async function (e) {
+        const d = e.target.closest('[data-ed]'); if (!d) return;
+        const v = d.innerText.replace(/ /g, ' ').trim();
+        if (v === (d.dataset.old || '').trim()) return;
+        const tr = d.closest('tr[data-k]'); const x = (CACHE.pack || []).find(function (y) { return y.key === tr.dataset.k; });
+        const f = d.dataset.ed, fields = {}; fields[f] = v;
+        d.classList.add('saving');
+        try { await WCB.call('certPackSet', { key: tr.dataset.k, fields: fields }); if (x) x[f] = v; d.classList.remove('saving'); d.classList.add('saved'); setTimeout(function () { d.classList.remove('saved'); }, 900); }
+        catch (er) { d.classList.remove('saving'); d.innerText = d.dataset.old || ''; toast(er.message, 'error'); }
+      });
+      $('pkBody').addEventListener('keydown', function (e) { if (e.key === 'Escape' && e.target.dataset && e.target.dataset.ed) { e.target.innerText = e.target.dataset.old || ''; e.target.blur(); } });
+      async function setStatus(keys, to, btn) {
+        if (btn) busy(btn, true);
+        try { const r = await WCB.call('certPackStatus', { keys: keys, to: to }); toast(r.message, 'success'); await loadPack(); loadList(); }
+        catch (e) { toast(e.message, 'error'); if (btn) busy(btn, false); }
+      }
+      $('pkBody').addEventListener('change', async function (e) {
+        const tr = e.target.closest('tr[data-k]'); if (!tr) return;
+        if (e.target.matches('[data-color]')) {
+          const x = (CACHE.pack || []).find(function (y) { return y.key === tr.dataset.k; });
+          const c = e.target.value;
+          tr.className = c ? 'c-' + c : '';
+          try { await WCB.call('certPackSet', { key: tr.dataset.k, fields: { color: c } }); if (x) x.color = c; }
+          catch (er) { toast(er.message, 'error'); }
+        } else if (e.target.matches('[data-pack]')) {
+          setStatus([tr.dataset.k], 'ship');
+        } else if (e.target.matches('[data-sel]')) {
+          if (e.target.checked) SEL[tr.dataset.k] = 1; else delete SEL[tr.dataset.k];
+          $('pkSend').textContent = '✅ Chốt đã gửi (' + Object.keys(SEL).length + ')';
+        }
       });
       $('pkBody').addEventListener('click', async function (e) {
-        const b = e.target.closest('[data-rm]'); if (!b) return;
-        const tr = b.closest('tr[data-k]');
-        const x = (CACHE.pack || []).find(function (y) { return y.key === tr.dataset.k; });
-        if (!confirm('Bỏ "' + (x ? x.name : '') + '" khỏi danh sách đóng gói?')) return;
-        try { const r = await WCB.call('certPackRemove', { keys: [tr.dataset.k] }); toast(r.message, 'success'); loadPack(); loadList(); }
-        catch (er) { toast(er.message, 'error'); }
+        const b = e.target.closest('button'); if (!b) return;
+        const tr = b.closest('tr');
+        if (b.dataset.to) {
+          const x = (CACHE.pack || []).find(function (y) { return y.key === tr.dataset.k; });
+          const msg = { hold: 'Bảo lưu "' + (x ? x.who : '') + '"? Gói này sẽ rời danh sách đóng gói.', wait: '', ship: 'Hoàn tác: đưa gói này về 🚚 Vận chuyển?' }[b.dataset.to];
+          if (msg && !confirm(msg)) return;
+          setStatus([tr.dataset.k], b.dataset.to, b);
+        } else if (b.dataset.rv) {
+          if (b.dataset.rv === 'add' && !confirm('Thêm trường hợp này thành 1 gói mới trong 📦 Chờ đóng gói?')) return;
+          busy(b, true);
+          try { const r = await WCB.call('certReviewAct', { rk: tr.dataset.rk, act: b.dataset.rv }); toast(r.message, 'success'); await loadPack(); }
+          catch (er) { toast(er.message, 'error'); busy(b, false); }
+        }
       });
-      $('pkStats').addEventListener('click', function (e) { const s = e.target.closest('[data-pf]'); if (s) { PK_FILTER = s.dataset.pf; drawPack(); } });
+      $('pkTabs').addEventListener('click', function (e) {
+        const t = e.target.closest('[data-pt]'); if (!t) return;
+        PK_TAB = t.dataset.pt; try { localStorage.setItem('thk_pk_tab', PK_TAB); } catch (er) { /* bỏ qua */ }
+        drawPack();
+      });
       $('pkSearch').addEventListener('input', drawPack);
       $('pkReload').addEventListener('click', loadPack);
-
-      /* ---------- 🚚 Viettel Post ---------- */
-      let VTP = [];
-      $('pkVtp').addEventListener('click', async function () {
-        const b = this; busy(b, true, 'Đang tạo...');
+      $('pkExport').addEventListener('click', async function () {
+        const b = this; busy(b, true, 'Đang xuất...');
         try {
-          const r = await WCB.call('certVtp', {});
-          VTP = r.rows || [];
-          $('vtpInfo').innerHTML = 'Gồm <b>' + VTP.length + '</b> học viên đã tích ✔ Soạn xong (không tính bảo lưu), xếp như bảng Đóng gói. Đã ghi vào thẻ <b>Viettel Post</b> lúc ' + esc(r.at) + '. 3 cột cuối để bạn tự điền.';
-          $('vtpOpen').href = r.url;
-          $('vtpBody').innerHTML = VTP.map(function (v, i) { return '<tr><td>' + (i + 1) + '</td>' + v.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('');
-          $('vtpCard').classList.remove('hidden');
-          $('vtpCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const r = await WCB.call('certPackExport', {});
+          toast(r.message, r.added || r.review ? 'success' : 'info');
+          PK_TAB = r.added ? 'wait' : (r.review ? 'rv' : PK_TAB);
+          await loadPack(); loadList();
         } catch (e) { toast(e.message, 'error'); }
-        busy(b, false); drawPack();
+        busy(b, false);
       });
-      $('vtpCopy').addEventListener('click', function () {
-        const tsv = [['Tên người nhận', 'Số điện thoại', 'Địa chỉ', '', '', '']].concat(VTP).map(function (r) { return r.map(function (c) { return String(c || '').replace(/[\t\n]+/g, ' '); }).join('\t'); }).join('\n');
-        navigator.clipboard.writeText(tsv).then(function () { toast('Đã sao chép ' + VTP.length + ' dòng. Dán vào Excel / Google Sheet.', 'success'); }, function () { toast('Không sao chép được, hãy mở thẻ Viettel Post.', 'error'); });
+      // 🚚 Vận chuyển: chọn, sao chép, chốt đã gửi
+      function shipRows() {
+        const q = $('pkSearch').value.trim().toLowerCase();
+        return (CACHE.pack || []).filter(function (x) { return stOf(x) === 'ship' && (!q || [x.who, x.vName, x.phone].join(' ').toLowerCase().indexOf(q) >= 0); });
+      }
+      $('pkPickAll').addEventListener('click', function () { shipRows().forEach(function (x) { SEL[x.key] = 1; }); drawPack(); });
+      $('pkPickNone').addEventListener('click', function () { Object.keys(SEL).forEach(function (k) { delete SEL[k]; }); drawPack(); });
+      $('pkCopy').addEventListener('click', function () {
+        const rows = shipRows().filter(function (x) { return !Object.keys(SEL).length || SEL[x.key]; });
+        const tsv = rows.map(function (x) { return [x.vName, x.vPhone, x.vAddr, x.vItem, x.vQty, x.vWeight].map(function (c) { return String(c || '').replace(/[\t\n]+/g, ' '); }).join('\t'); }).join('\n');
+        navigator.clipboard.writeText(tsv).then(function () { toast('Đã sao chép ' + rows.length + ' dòng' + (Object.keys(SEL).length ? ' đã chọn' : '') + '. Dán vào Excel / file Viettel Post.', 'success'); }, function () { toast('Không sao chép được.', 'error'); });
       });
+      $('pkSend').addEventListener('click', function () {
+        const keys = Object.keys(SEL);
+        if (!keys.length) { toast('Tích chọn các gói đã gửi hàng trước.', 'error'); return; }
+        if (!confirm('Chốt ' + keys.length + ' gói là ĐÃ GỬI? Các gói này chuyển sang ✅ Đã gửi.')) return;
+        keys.forEach(function (k) { delete SEL[k]; });
+        setStatus(keys, 'sent', this);
+      });
+
       $('ccStats').addEventListener('click', function (e) { const s = e.target.closest('[data-f]'); if (s) { FILTER = s.dataset.f; draw(); } });
       $('ccWhere').addEventListener('change', draw);
       $('ccSearch').addEventListener('input', draw);
