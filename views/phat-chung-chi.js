@@ -1,5 +1,5 @@
 /*********************************************************
- *  thk | MỤC: 🎓 PHÁT CHỨNG CHỈ  (bản 3.2)
+ *  thk | MỤC: 🎓 PHÁT CHỨNG CHỈ  (bản 3.3)
  *  - 📝 Thu thập học viên: link, file dữ liệu (Hạng Mục), lời nhắn, danh sách ai đã điền
  *  - 📦 Đóng gói: 📤 Xuất đóng gói → Chờ đóng gói → (tích Đã đóng gói) 🚚 Vận chuyển
  *    → (Chốt) ✅ Đã gửi · ⏸ Bảo lưu · 🔍 Xem lại (trùng / điền lại). Sửa tay mọi ô, tự lưu.
@@ -224,7 +224,7 @@
       async function loadCfg() {
         try {
           const r = await WCB.call('certCfg', {});
-          if (r.version !== '3.2') toast('Apps Script chưa cập nhật CertForm.gs bản mới (3.2).', 'error');
+          if (r.version !== '3.3') toast('Apps Script chưa cập nhật CertForm.gs bản mới (3.3).', 'error');
           CACHE.files = r.files || []; $('ccNotice').value = r.notice || '';
           drawFiles(); loadList(); loadPack();
         } catch (e) { $('ccFiles').innerHTML = '<div class="cc-no">' + esc(e.message) + '</div>'; }
