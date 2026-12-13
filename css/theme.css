@@ -1,0 +1,195 @@
+/*********************************************************
+ *  thk | GIAO DIỆN "NẮNG VÀNG" – khung vàng nắng, nội dung trắng
+ *  Bố cục theo mẫu CRM dashboard: thanh bên trên nền vàng + tấm bảng trắng lớn,
+ *  mục đang chọn là viên trắng NỐI LIỀN vào tấm bảng (góc bo lõm),
+ *  khung chờ (skeleton) khi chuyển mục, viên chọn mục trượt.
+ *  Chữ kiểu Times New Roman (phông Tinos, hiển thị tiếng Việt chuẩn).
+ *  File này nạp SAU css/style.css (trong app.html và index.html).
+ *  Những chỗ có ✏️ là chỗ bạn có thể tự sửa.
+ *********************************************************/
+
+/* ================== 1. BẢNG MÀU ================== */
+:root {
+  /* ✏️ Khung ngoài vàng nắng (trên sáng, dưới đậm hơn một chút) */
+  --k-bg1: #f9d55e;
+  --k-bg2: #f1b72c;
+  /* ✏️ Chữ trên nền vàng (nâu đậm để dễ đọc) */
+  --k-on-sun: #3d2c04;
+  --k-on-sun2: #6a4f0f;
+  /* ✏️ Màu nhấn: nút chính vàng nắng, chữ/đường nhấn vàng đậm */
+  --k-gold: #a86b00;
+  --k-gold2: #e0a21a;
+  --k-gold-soft: #fff4d6;
+  --k-gold-ink: #7a4f00;
+  /* ✏️ Phông chữ kiểu Times New Roman */
+  --k-font: 'Tinos', 'Times New Roman', Times, serif;
+  /* Tấm bảng trắng và đường viền */
+  --k-panel: #ffffff;
+  --k-card: #fbfaf7;
+  --k-edge: #ece7de;
+  --k-edge2: #f3efe8;
+
+  /* ✏️ Màu chữ: chính / phụ / mờ (đã làm đậm cho dễ đọc với phông Times) */
+  --text: #1c1915;
+  --text-soft: #3f3a33;
+  --text-faint: #6a6358;
+  --link: #8a5600;
+  --primary: #a86b00;
+  --primary-strong: #7a4f00;
+  --sunny: #f1b72c;
+  --sunny-light: #ffe8a3;
+  --sunny-ink: #3d2c04;
+
+  --glass: #ffffff;
+  --glass-hover: #f7f4ee;
+  --glass-strong: #ffffff;
+  --glass-border: #e8e3d9;
+  --glass-solid: #ffffff;
+  --field: #ffffff;
+  --field-border: #e2dbcf;
+  --line: #f1ede6;
+  --shadow: 0 1px 2px rgba(60, 48, 25, 0.05);
+  --shadow-lift: 0 10px 26px rgba(60, 48, 25, 0.12);
+
+  --ok: #2f7d4f;
+  --warn: #b45309;
+  --danger: #b4232f;
+}
+
+/* ================== 2. NỀN ================== */
+body {
+  background: radial-gradient(900px 500px at 0% 0%, rgba(255, 246, 200, 0.55), transparent 60%),
+              linear-gradient(165deg, var(--k-bg1) 0%, var(--k-bg2) 100%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--k-font);
+}
+body, button, input, select, textarea { font-family: var(--k-font); }
+.bg-blobs { display: none; }
+::selection { background: rgba(201, 162, 74, 0.3); color: var(--text); }
+:focus-visible { outline-color: var(--k-gold2); }
+
+/* ================== 3. NÚT, Ô NHẬP ================== */
+.glass { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.btn { border-radius: 999px; }
+.btn-primary { background: linear-gradient(135deg, #fbd157, #f1b72c); color: #2e2103; border-color: #e3a51c; box-shadow: 0 4px 12px rgba(200, 140, 10, 0.28); font-weight: 700; }
+.btn-primary:hover { filter: brightness(1.04); box-shadow: 0 6px 16px rgba(200, 140, 10, 0.36); }
+.btn-ghost { background: #fff; border-color: var(--field-border); color: var(--text); }
+.btn-ghost:hover { background: #f7f4ee; }
+.btn-ok { background: #eef7f1; border-color: #cfe6d7; color: var(--ok); }
+.btn-warn { background: #fdf3e7; border-color: #f2d9b8; color: var(--warn); }
+.btn-danger { background: #fdf0f0; border-color: #f2cfd2; color: var(--danger); }
+.input, select.input { border-radius: 12px; }
+.input:hover { border-color: #c9c0b1; }
+.input:focus { background: #fff; border-color: var(--k-gold2); box-shadow: 0 0 0 3px rgba(179, 144, 67, 0.18); }
+input[type=checkbox], input[type=radio] { accent-color: var(--k-gold); }
+.spinner { border-color: rgba(140, 109, 42, 0.2); border-top-color: var(--k-gold); }
+.btn-primary .spinner { border-color: rgba(46, 33, 3, .25); border-top-color: #2e2103; }
+
+/* ================== 4. ĐĂNG NHẬP ================== */
+.auth-card { background: var(--k-panel); border: 1px solid #f0d78a; box-shadow: 0 24px 60px rgba(120, 80, 0, 0.18); }
+.tabs { background: #f3f0ea; border-color: var(--k-edge); }
+.tab:hover { background: #fff; }
+.tab.active { background: #fff; color: var(--text); box-shadow: 0 2px 8px rgba(60, 48, 25, 0.10); }
+
+/* ================== 5. KHUNG ỨNG DỤNG ================== */
+/* Thanh bên: nằm thẳng trên nền vàng, chữ nâu đậm */
+body .app { gap: 0; }
+.sidebar.glass { background: transparent; border-color: transparent; box-shadow: none; z-index: 2; }
+.sidebar .brand { border-bottom-color: rgba(61, 44, 4, 0.14); }
+.sidebar .brand-name { color: var(--k-on-sun); }
+.sidebar .brand-sub, .nav-label, .user-role { color: var(--k-on-sun2) !important; }
+.user-name { color: var(--k-on-sun); }
+.nav { position: relative; }
+.nav a { position: relative; z-index: 1; color: var(--k-on-sun); font-weight: 500; }
+.nav a:hover { background: rgba(255, 255, 255, 0.35); color: var(--k-on-sun); }
+.nav a.active { background: transparent; border-color: transparent; box-shadow: none; color: var(--text); font-weight: 700; }
+.nav a.active::before { background: var(--k-gold2); box-shadow: none; }
+/* Viên trắng trượt theo mục đang chọn và NỐI LIỀN vào tấm bảng trắng (như ảnh mẫu).
+   js/layout.js tự đặt vị trí. Hai góc lõm phía phải làm bằng ::before / ::after. */
+.nav-pill { position: absolute; left: 0; right: 0; top: 0; height: 0; z-index: 0; border-radius: 16px; background: #fff; transition: transform .35s cubic-bezier(.22, .8, .24, 1), height .35s cubic-bezier(.22, .8, .24, 1), opacity .2s; pointer-events: none; opacity: 0; }
+.nav-pill.on { opacity: 1; }
+@media (min-width: 901px) {
+  .sidebar { overflow: visible !important; padding-right: 0 !important; }
+  .nav-pill { right: -2px; border-radius: 16px 0 0 16px; }   /* chạm sang tấm bảng, đè lên viền */
+  .nav-pill::before, .nav-pill::after { content: ''; position: absolute; right: 0; width: 18px; height: 18px; }
+  .nav-pill::before { top: -18px; background: radial-gradient(circle at 0 0, transparent 17.5px, #fff 18px); }
+  .nav-pill::after { bottom: -18px; background: radial-gradient(circle at 0 100%, transparent 17.5px, #fff 18px); }
+  .sb-toggle { right: 12px !important; }
+  .sidebar-user { margin-right: 12px; }
+  .sidebar .brand { margin-right: 12px; }
+}
+.sidebar-user { background: rgba(255, 255, 255, 0.5); border-color: rgba(255, 255, 255, 0.7); }
+.avatar { background: linear-gradient(135deg, #fff3c4, #f1b72c); color: var(--k-on-sun); box-shadow: 0 0 0 2px #fff; }
+.sb-toggle { background: rgba(255, 255, 255, 0.6) !important; border-color: rgba(255, 255, 255, 0.8) !important; color: var(--k-on-sun) !important; }
+.sb-toggle:hover { background: #fff !important; }
+
+/* Phần bên phải là 1 tấm bảng trắng lớn (giống mẫu) */
+.main { position: relative; z-index: 1; background: var(--k-panel); border: 1px solid #f3d27a; border-radius: 26px; padding: 6px 18px 4px; box-shadow: 0 22px 56px rgba(120, 80, 0, 0.16); min-height: calc(100vh - 28px); }
+.topbar.glass { background: transparent; border: 0; border-bottom: 1px solid var(--k-edge2); border-radius: 0; box-shadow: none; padding: 12px 2px !important; }
+.topbar h1 { font-size: 22px !important; letter-spacing: -.02em; }
+.footer.glass { background: transparent; border: 0; border-top: 1px solid var(--k-edge2); border-radius: 0; box-shadow: none; padding: 10px 2px !important; }
+/* Thẻ bên trong tấm bảng */
+#view .card.glass, #view .stat.glass { background: var(--k-card); border: 1px solid var(--k-edge); border-radius: 18px; box-shadow: none; }
+.stat:hover { background: #fff; transform: translateY(-4px); box-shadow: var(--shadow-lift); }
+.stat-value { color: var(--text); }
+.empty .big { filter: none; }
+
+/* ================== 6. BẢNG, CỬA SỔ ================== */
+.table-wrap { background: #fff; border-color: var(--k-edge); }
+th { background: #f7f5f1; color: var(--text-faint); }
+tbody tr:hover { background: #faf8f3; }
+.modal.glass { background: #fff; border: 1px solid var(--k-edge); box-shadow: 0 24px 60px rgba(40, 32, 20, 0.2); }
+.modal-backdrop { background: rgba(40, 32, 20, 0.25); }
+.sidebar-overlay { background: rgba(40, 32, 20, 0.25); }
+.sidebar::-webkit-scrollbar-thumb, .table-wrap::-webkit-scrollbar-thumb, .modal::-webkit-scrollbar-thumb { background: #d9d2c5; }
+
+/* ================== 7. HIỆU ỨNG CHUYỂN MỤC ================== */
+/* Khung chờ (skeleton): các khối xám nhấp nháy trong lúc mở mục */
+.sk { display: flex; flex-direction: column; gap: 14px; }
+.sk-line, .sk-box { border-radius: 14px; background: linear-gradient(90deg, #f1eee8 0%, #faf8f4 40%, #f1eee8 80%); background-size: 200% 100%; animation: skShine 1.1s linear infinite; }
+.sk-line { height: 16px; }
+.sk-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@keyframes skShine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+/* Nội dung mới hiện dần từ mờ sang rõ */
+#view.entering > * { animation: kReveal .45s cubic-bezier(.22, .8, .24, 1) backwards; }
+#view.entering > *:nth-child(2) { animation-delay: .05s; }
+#view.entering > *:nth-child(3) { animation-delay: .1s; }
+#view.entering > *:nth-child(4) { animation-delay: .15s; }
+@keyframes kReveal { from { opacity: 0; filter: blur(6px); transform: translateY(8px); } to { opacity: 1; filter: none; transform: none; } }
+
+/* ================== 8. RIÊNG TỪNG MỤC ================== */
+/* Tổng quan */
+body .tile { background: #fff !important; border: 1px solid var(--k-edge) !important; }
+body a.tile:hover { background: #fff !important; transform: translateY(-4px); box-shadow: var(--shadow-lift); border-color: #dccfae !important; }
+body .tile-ico { background: linear-gradient(135deg, #faf3e3, #efe1bf) !important; }
+body .tile.soon { background: transparent !important; border-style: dashed !important; }
+body .tile.soon .tile-ico { background: #f3f0ea !important; }
+/* Mã kích hoạt */
+body .cat.active { background: #fff; color: var(--text); box-shadow: 0 2px 8px rgba(60, 48, 25, 0.10); }
+body .pick { background: #fff; }
+body .pick.checked { background: var(--k-gold-soft); border-color: var(--k-gold2); box-shadow: none; }
+body .part, body .empty-group { background: #fff; }
+/* Phát chứng chỉ */
+body .cc-stat, body .cc-file { background: #fff; }
+body .cc-stat.on { background: var(--k-gold); border-color: var(--k-gold); color: #fff; }
+body .cc-tabs { background: #f3f0ea; border-color: var(--k-edge); }
+body .cc-tab:hover { background: #fff; }
+body .cc-tab.on { background: var(--k-gold); color: #fff; box-shadow: 0 4px 12px rgba(140, 109, 42, 0.25); }
+body .pk-ed:hover { background: #fff; border-color: #dccfae; }
+body .pk-ed:focus { border-color: var(--k-gold2); }
+body .pk-color { background: #fff; }
+body .cc-packed { background: var(--k-gold-soft); color: var(--k-gold-ink); }
+body .cc-tbl input[type=checkbox] { accent-color: var(--k-gold); }
+/* Quản lý tài khoản */
+body .perm-item { background: #fff; }
+
+/* ================== 9. ĐIỆN THOẠI ================== */
+@media (max-width: 900px) {
+  .sidebar.glass { background: #fff; border: 1px solid var(--k-edge); box-shadow: 0 20px 50px rgba(40, 32, 20, 0.2); }
+  .main { border-radius: 20px; padding: 4px 12px; min-height: 0; }
+  .sk-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-pill, #view.entering > *, .sk-line, .sk-box { animation: none !important; transition: none !important; }
+}

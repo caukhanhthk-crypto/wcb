@@ -36,15 +36,22 @@ a.tile:hover { transform: translateY(-3px); background: rgba(255, 255, 255, .75)
 .tile-note.bad { color: var(--danger); }
 .tile.soon { border-style: dashed; color: var(--text-faint); background: rgba(255, 255, 255, .25); }
 .tile.soon .tile-ico { background: rgba(255, 255, 255, .5); }
+/* Lời chào lớn (giống mẫu CRM) */
+.hello { padding: 6px 2px 2px; }
+.hello .eb { font-size: 12px; font-weight: 600; color: var(--text-faint); display: flex; align-items: center; gap: 6px; }
+.hello .eb::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--sunny, #c9a24a); }
+.hello h2 { font-size: 30px; line-height: 1.15; letter-spacing: -.02em; font-weight: 700; margin: 6px 0 4px; }
+.hello p { color: var(--text-soft); font-size: 14px; }
 `,
 
     // Nội dung mục
     html: `
 <!-- Lời chào -->
-<div class="card glass" style="padding:16px 20px">
-  <div class="card-title">Xin chào, <span id="helloName"></span> 👋</div>
+<div class="hello">
+  <div class="eb" id="helloDate"></div>
+  <h2><span id="helloTime">Xin chào</span>, <span id="helloName"></span></h2>
   <!-- ✏️ Có thể sửa: câu giới thiệu -->
-  <div class="card-sub" style="margin-bottom:0">Chọn công việc bên dưới để bắt đầu.</div>
+  <p>Chọn công cụ bên dưới để bắt đầu làm việc.</p>
 </div>
 
 <!-- 💼 Công việc của tôi -->
@@ -105,9 +112,12 @@ a.tile:hover { transform: translateY(-3px); background: rgba(255, 255, 255, .75)
         const user = ctx.user;
 
         document.getElementById('helloName').textContent = user.fullname;
-        ctx.setSub(new Date().toLocaleDateString('vi-VN', {
-          weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric'
-        }));
+        const now = new Date(), h = now.getHours();
+        // ✏️ Có thể sửa: câu chào theo giờ
+        document.getElementById('helloTime').textContent = h < 11 ? 'Chào buổi sáng' : h < 14 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
+        const dateText = now.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+        document.getElementById('helloDate').textContent = dateText.charAt(0).toUpperCase() + dateText.slice(1);
+        ctx.setSub('Các công cụ bạn được dùng');
 
         const isAdmin = user.role === 'admin';
         const mine = WCB_LAYOUT.featuresOf(user);

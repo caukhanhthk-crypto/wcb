@@ -99,7 +99,7 @@ const WCB_LAYOUT = (function () {
         '<div class="brand-sub">' + esc(WCB_CONFIG.APP_FULLNAME) + '</div></div>' +
       '</div>' +
       '<button class="sb-toggle" id="sbToggle" type="button" title="Thu gọn / mở rộng thanh bên">«</button>' +
-      '<nav class="nav"><div class="nav-label">Menu</div>' + items + '</nav>' +
+      '<nav class="nav"><span class="nav-pill" id="navPill"></span><div class="nav-label">Menu</div>' + items + '</nav>' +
       '<div class="sidebar-user" title="' + esc(USER.fullname) + ' (@' + esc(USER.username) + ')">' +
         '<div class="avatar">' + esc(initial(USER.fullname)) + '</div>' +
         '<div class="user-meta">' +
@@ -114,13 +114,26 @@ const WCB_LAYOUT = (function () {
       a.classList.toggle('active', on);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+    movePill(id);
   }
+  // Viên trắng trượt tới mục đang chọn (hiệu ứng theo mẫu)
+  function movePill(id) {
+    const pill = document.getElementById('navPill');
+    const a = document.querySelector('#sidebar [data-nav="' + id + '"]');
+    if (!pill) return;
+    if (!a) { pill.classList.remove('on'); return; }
+    pill.style.transform = 'translateY(' + a.offsetTop + 'px)';
+    pill.style.height = a.offsetHeight + 'px';
+    pill.classList.add('on');
+  }
+  window.addEventListener('resize', function () { if (current) movePill(current.id); });
 
   // Thu gọn sidebar thành biểu tượng (máy tính). Trình duyệt nhớ lựa chọn.
   function applyMini(on) {
     document.getElementById('app').classList.toggle('sb-mini', on);
     const b = document.getElementById('sbToggle');
     if (b) b.textContent = on ? '»' : '«';
+    setTimeout(function () { if (current) movePill(current.id); }, 230);
   }
   function bindMiniToggle() {
     let on = false;
@@ -161,6 +174,9 @@ const WCB_LAYOUT = (function () {
   }
 
   function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  const SKELETON = '<div class="sk" aria-hidden="true"><div class="sk-line" style="width:26%;height:22px"></div><div class="sk-line" style="width:44%"></div>' +
+    '<div class="sk-row"><div class="sk-box" style="height:92px"></div><div class="sk-box" style="height:92px"></div><div class="sk-box" style="height:92px"></div><div class="sk-box" style="height:92px"></div></div>' +
+    '<div class="sk-box" style="height:280px"></div></div>';
 
   // Đổi sang mục id (không tải lại trang)
   async function show(id) {
@@ -181,6 +197,15 @@ const WCB_LAYOUT = (function () {
       if (current.def.unmount) { try { current.def.unmount(); } catch (e) { /* bỏ qua */ } }
       await wait(160);
     }
+
+    // Khung chờ (skeleton) giống mẫu: khối xám nhấp nháy rồi nội dung hiện dần từ mờ sang rõ
+    view.classList.remove('leaving', 'entering');
+    view.innerHTML = SKELETON;
+    markActive(id);
+    document.getElementById('viewTitle').textContent = def.title || meta.label;
+    document.getElementById('viewSub').textContent = '';
+    document.getElementById('viewActions').innerHTML = '';
+    await wait(220);   // ✏️ thời gian hiện khung chờ (mili giây)
 
     // Vào mục mới
     ensureCss(def);

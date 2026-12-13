@@ -6,13 +6,15 @@
   <title>Khánh Đẹp Trai</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <meta name="theme-color" content="#46b6f1">
+  <meta name="theme-color" content="#f3f1ec">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Tinos:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/style.css">
+  <!-- Giao diện "Kim": ngọc trai & vàng champagne (nạp sau style.css). Muốn quay về giao diện cũ: xóa dòng dưới -->
+  <link rel="stylesheet" href="css/theme.css">
 
   <!-- Khung ứng dụng: gọn, ít phải kéo + hiệu ứng chuyển mục -->
   <style>
@@ -62,7 +64,7 @@
       .sb-mini .brand-text, .sb-mini .nav-label, .sb-mini .nav .lbl, .sb-mini .user-meta { display: block; }
       .sb-mini .nav a { justify-content: flex-start; padding: 12px 14px 12px 18px; }
       .app { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
-      .sidebar { top: 10px; bottom: 10px; left: 10px; height: auto; }
+      .sidebar { position: fixed; top: 10px; bottom: 10px; left: 10px; height: auto; }   /* điện thoại: menu trượt ra, không chiếm chỗ trên đầu trang */
     }
   </style>
 </head>
