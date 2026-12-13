@@ -1,5 +1,8 @@
 /*********************************************************
- *  thk | MỤC: 🔑 MÃ KÍCH HOẠT
+ *  thk | MỤC: 🔑 MÃ KÍCH HOẠT  (bản 2.0 — "Quầy cấp mã")
+ *  - 1 tab Cấp mã gộp Mã MOS + Nhóm khác (lọc bằng nút), mỗi môn hiện số mã còn lại
+ *  - Phiếu cấp mã đứng cố định bên phải: môn đã chọn, Cấp cho, Cấp mã, tin nhắn gửi học viên
+ *  - Cấp gần đây (thu hồi nhanh), Tồn kho dạng bảng, Lịch sử cấp
  *  File này được khung app.html nạp sẵn. Khi bấm mục trên sidebar,
  *  nội dung bên dưới được đưa vào trang mà KHÔNG tải lại trang.
  *********************************************************/
@@ -20,127 +23,88 @@
 
     // Giao diện riêng của mục
     css: `
-/* ----- Thanh mục ----- */
-.cat-bar { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; align-self: flex-start; border-radius: 14px; }
-.cat {
-  padding: 7px 14px; border: 1px solid transparent; border-radius: 10px;
-  background: transparent; color: var(--text-soft);
-  font: inherit; font-weight: 600; font-size: 13.5px; cursor: pointer;
-  transition: background var(--fast), color var(--fast);
-}
-.cat:hover { background: rgba(255, 255, 255, .35); color: var(--text); }
-.cat.active { background: #fff; color: var(--primary-strong); box-shadow: 0 3px 10px rgba(22, 92, 160, .14); }
-.cat .dot {
-  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px;
-  border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700;
-}
+/* ----- Tab gạch chân ----- */
+.mk-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); padding: 0 2px; }
+.mk-tab { padding: 10px 0 11px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--text-soft); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.mk-tab:hover { color: var(--text); }
+.mk-tab.active { color: var(--text); font-weight: 700; border-bottom-color: var(--sunny, #e0a21a); }
+.mk-pill { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.mk-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.mk-pill.r { color: #b4232f; background: #fdf0f0; } .mk-pill.g { color: #2f7d4f; background: #eef7f1; } .mk-pill.a { color: #a86b00; background: #fff4d6; }
 
-/* ----- Cảnh báo sắp hết mã (đỏ) ----- */
-.low-alert {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
-  padding: 8px 14px; border-radius: 12px;
-  background: rgba(255, 228, 230, .92); border: 1px solid rgba(190, 18, 60, .35);
-  color: #9f1239; font-size: 13px; font-weight: 600;
-}
-.low-alert b { font-weight: 800; }
+/* ----- Quầy cấp mã: trái chọn môn, phải phiếu cấp ----- */
+.mk-grid { display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: 18px; align-items: start; }
+.mk-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.mk-tools .input { width: 340px; max-width: 100%; }
+.mk-chip { height: 32px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--field-border); background: #fff; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer; }
+.mk-chip.on { background: #fff4d6; border-color: #e0a21a; color: #7a4f00; }
+.mk-gh { display: flex; align-items: center; gap: 10px; margin: 6px 0 8px; }
+.mk-gh b { font-size: 15.5px; } .mk-gh .sub { color: var(--text-faint); font-size: 13px; }
+.mk-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.pick { display: block; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; user-select: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.pick:hover { border-color: #dccfae; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(60,48,25,.08); }
+.pick.checked { border-color: #e0a21a; background: #fffaf0; box-shadow: 0 0 0 2px #fde7a8; }
+.pick.disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+.pick .top { display: flex; gap: 9px; align-items: center; }
+.pick input { width: 17px; height: 17px; flex: none; }
+.pick .name { font-weight: 700; font-size: 14.5px; min-width: 0; }
+.pick .st { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+.mk-bar { flex: 1; height: 5px; border-radius: 9px; background: #f1ede6; overflow: hidden; min-width: 60px; }
+.mk-bar i { display: block; height: 100%; border-radius: 9px; }
+.pick .left { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.ok-c { color: #2f7d4f; } .ok-b { background: #2f7d4f; } .low-c { color: #b4232f; } .low-b { background: #b4232f; }
+.empty-group { padding: 18px; text-align: center; font-size: 13.5px; color: var(--text-soft); background: #fff; border-radius: 12px; border: 1px dashed var(--field-border); }
 
-/* ----- Bố cục 2 nửa: trái cấp mã, phải tin nhắn ----- */
-.issue-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-.msg-panel { position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow-y: auto; }
-
-/* Chọn môn: S1 một cột, S2 một cột */
-.pick-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.pick-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.col-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  padding: 4px 4px 4px 10px; border-radius: 10px;
-  background: rgba(11, 143, 214, .12); color: var(--primary-strong);
-  font-size: 13px; font-weight: 800; letter-spacing: .03em;
-}
-.col-head.s2 { background: rgba(245, 180, 11, .18); color: #92400e; }
-.pick-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.pick-col .pick-list { grid-template-columns: 1fr; }   /* S1, S2: mỗi bên 1 cột dọc */
-.pick-tools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-.pick {
-  display: flex; align-items: center; gap: 8px;
-  padding: 8px 10px; border-radius: 11px;
-  background: rgba(255, 255, 255, .42); border: 1px solid var(--glass-border);
-  cursor: pointer; user-select: none; font-size: 13.5px;
-  transition: background var(--fast), border-color var(--fast), box-shadow var(--fast);
-}
-.pick:hover { background: rgba(255, 255, 255, .65); }
-.pick input { width: 16px; height: 16px; accent-color: var(--primary); flex-shrink: 0; }
-.pick.checked { background: #fff; border-color: var(--primary); box-shadow: 0 3px 10px rgba(11, 143, 214, .18); }
-.pick.low { border-color: rgba(190, 18, 60, .45); }
-.pick.disabled { opacity: .55; cursor: not-allowed; }
-.pick .name { font-weight: 600; min-width: 0; }
-.pick .tag { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--danger); white-space: nowrap; }
-.issue-row { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-.empty-group { padding: 18px; text-align: center; font-size: 13px; color: var(--text-soft); background: rgba(255, 255, 255, .35); border-radius: 12px; border: 1px dashed rgba(11, 42, 74, .2); }
-
-/* Khung tin nhắn */
-.part { background: rgba(255, 255, 255, .62); border: 1px solid var(--glass-border); border-radius: 13px; padding: 10px 12px; margin-top: 10px; }
-.part-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
-.part-title { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-faint); }
+/* Phiếu cấp mã (bên phải, đứng yên khi cuộn) */
+.ticket { position: sticky; top: 12px; background: #fff !important; padding: 16px 18px !important; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 30px rgba(120,80,0,.08) !important; max-height: calc(100vh - 24px); overflow-y: auto; }
+.tk-head { display: flex; align-items: center; gap: 8px; }
+.tk-head b { font-size: 17px; }
+.sel-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: #faf8f3; border: 1px solid var(--line); margin-bottom: 6px; font-weight: 600; font-size: 14px; }
+.sel-row button { margin-left: auto; border: 0; background: none; cursor: pointer; color: var(--text-faint); font-size: 15px; }
+.sel-row button:hover { color: #b4232f; }
+.sel-empty { font-size: 13.5px; color: var(--text-faint); padding: 4px 2px; }
+#issueBtn { height: 46px; font-size: 16px; justify-content: center; }
+.tk-sep { border-top: 1px solid var(--line); padding-top: 12px; display: flex; align-items: center; gap: 8px; }
+.part-title { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-faint); display: block; margin-bottom: 6px; }
 .msg-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.placeholder { font-size: 13px; color: var(--text-faint); padding: 6px 0; }
-.code-block { padding: 8px 0; border-top: 1px dashed rgba(11, 42, 74, .18); display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
-.code-block:first-of-type { border-top: none; padding-top: 2px; }
-.code-subject { font-weight: 700; font-size: 13.5px; }
-.code-value {
-  display: inline-block; margin: 4px 0 2px;
-  padding: 3px 10px; border-radius: 8px;
-  background: #fef3c7; border: 1px solid #f1c232; color: #7c4a03;
-  font-family: ui-monospace, Consolas, 'Courier New', monospace;
-  font-size: 18px; font-weight: 800; letter-spacing: .04em;
-  user-select: all; word-break: break-all;
-}
-.code-link { font-size: 12px; word-break: break-all; }
-.code-block.revoked .code-value { text-decoration: line-through; opacity: .5; }
-.code-block.revoked .code-subject::after { content: ' · đã thu hồi'; color: var(--danger); font-weight: 600; font-size: 11px; }
-.guide-text { white-space: pre-wrap; font-size: 13px; line-height: 1.6; word-break: break-word; }
-.search-part { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(11, 42, 74, .2); white-space: pre-wrap; font-size: 13px; line-height: 1.6; }
-.search-part .subj { font-weight: 700; color: var(--primary-strong); }
+.placeholder { font-size: 13.5px; color: var(--text-faint); padding: 2px 0; }
+.code-block { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px dashed #e0a21a; margin-bottom: 6px; }
+.code-subject { font-weight: 700; font-size: 14px; }
+.code-value { display: inline-block; margin-top: 3px; padding: 1px 9px; border-radius: 7px; background: #fff4d6; color: #5c3d00; font-family: ui-monospace, Consolas, 'Courier New', monospace; font-size: 17px; font-weight: 800; letter-spacing: .04em; user-select: all; word-break: break-all; }
+.code-link { font-size: 12.5px; word-break: break-all; margin-top: 2px; }
+.code-block.revoked { opacity: .55; border-style: solid; border-color: var(--line); }
+.code-block.revoked .code-value { text-decoration: line-through; }
+.code-block.revoked .code-subject::after { content: ' · đã thu hồi'; color: #b4232f; font-weight: 600; font-size: 11.5px; }
+.guide-text { white-space: pre-wrap; font-size: 13.5px; line-height: 1.6; word-break: break-word; }
+.search-part { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--field-border); white-space: pre-wrap; font-size: 13.5px; line-height: 1.6; }
+.search-part .subj { font-weight: 700; color: #7a4f00; }
 
-/* ----- Tồn kho ----- */
-.stock-group { margin-top: 6px; }
-.stock-group h3 { font-size: 13px; font-weight: 800; color: var(--text-soft); margin: 8px 0 8px; }
-.stock { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
-.stock .stat { padding: 12px 14px; }
-.stock .stat-label { font-size: 13px; font-weight: 700; color: var(--text); }
-.stock .stat-value { font-size: 24px; margin-top: 2px; }
-.stock .stat-sub { font-size: 12px; color: var(--text-faint); }
-.stock .stat.low { background: rgba(255, 228, 230, .75); border-color: rgba(190, 18, 60, .45); }
-.stock .stat.low .stat-value { color: var(--danger); }
-.stock .warn-tag { margin-top: 4px; font-size: 11.5px; font-weight: 700; color: var(--danger); }
-
-/* ----- Lịch sử ----- */
-.toolbar { margin-bottom: 10px; gap: 8px; }
+/* Cấp gần đây + Lịch sử + Tồn kho */
+.mk-recent { padding: 12px 14px !important; }
+.mk-recent .hd { display: flex; align-items: center; margin-bottom: 8px; }
+.mk-link { color: #a86b00; font-weight: 700; font-size: 13.5px; cursor: pointer; background: none; border: 0; font-family: inherit; }
+.mk-link:hover { text-decoration: underline; }
 .mono { font-family: ui-monospace, Consolas, 'Courier New', monospace; font-weight: 700; }
-td.wrap { white-space: normal; min-width: 140px; max-width: 260px; }
+td.wrap { white-space: normal; min-width: 140px; max-width: 280px; }
 .more-row { text-align: center; margin-top: 10px; }
+.stock-tbl td { vertical-align: middle; }
+.stock-tbl .mk-bar { width: 160px; flex: none; }
+.toolbar { margin-bottom: 10px; gap: 8px; }
 
 /* ----- Cửa sổ ----- */
 .set-group { font-size: 13px; font-weight: 800; color: var(--text-soft); margin: 12px 0 8px; }
-.set-row { display: grid; grid-template-columns: 180px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
-.set-row label { font-size: 13px; font-weight: 600; }
+.set-row { display: grid; grid-template-columns: 200px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+.set-row label { font-size: 13.5px; font-weight: 600; }
 textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-size: 13.5px; }
 .modal { padding: 20px; }
 .modal.wide { max-width: 760px; }
 .field { margin-bottom: 12px; }
-.new-box { padding: 10px 12px; margin-bottom: 12px; border-radius: 12px; background: rgba(240, 249, 255, .9); border: 1px dashed rgba(3, 105, 161, .35); }
+.new-box { padding: 10px 12px; margin-bottom: 12px; border-radius: 12px; background: #fffaf0; border: 1px dashed #e0a21a; }
 
 /* ----- Màn hẹp ----- */
-@media (max-width: 1100px) {
-  .issue-layout { grid-template-columns: 1fr; }
-  .msg-panel { position: static; max-height: none; }
-}
-@media (max-width: 1400px) {
-  .pick-list { grid-template-columns: 1fr; }
-}
-@media (max-width: 600px) {
-  .set-row { grid-template-columns: 1fr; gap: 4px; }
-}
+@media (max-width: 1300px) { .mk-grid { grid-template-columns: minmax(0, 1fr) 420px; } }
+@media (max-width: 1000px) { .mk-grid { grid-template-columns: 1fr; } .ticket { position: static; max-height: none; } }
+@media (max-width: 600px) { .set-row { grid-template-columns: 1fr; gap: 4px; } .mk-tabs { gap: 14px; overflow-x: auto; } }
 
 /* ----- Khung dựng ảnh tin nhắn mẫu (ẩn ngoài màn hình) ----- */
 #shareCard {
@@ -153,61 +117,57 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
 
     // Nội dung mục
     html: `
-<!-- Thanh mục -->
-<div class="cat-bar glass" role="tablist">
-  <button class="cat active" type="button" data-view="issue" data-group="MOS">🔑 Mã MOS</button>
-  <button class="cat" type="button" data-view="issue" data-group="Khác">🗂 Nhóm khác</button>
-  <button class="cat" type="button" data-view="stock">📦 Tồn kho<span class="dot hidden" id="lowDot"></span></button>
-  <button class="cat" type="button" data-view="history">🕘 Lịch sử cấp</button>
+<!-- 3 tab -->
+<div class="mk-tabs" role="tablist">
+  <button class="mk-tab active" type="button" data-view="issue">🔑 Cấp mã</button>
+  <button class="mk-tab" type="button" data-view="stock">📦 Tồn kho <span class="mk-pill r hidden" id="lowDot"></span></button>
+  <button class="mk-tab" type="button" data-view="history">🕘 Lịch sử cấp</button>
 </div>
 
 <!-- Báo khi Apps Script chưa cập nhật bản mới -->
 <div class="alert alert-error hidden" id="verAlert" style="margin:0">
   ⚠️ <b>Apps Script chưa chạy bản mới.</b> Vào Apps Script → dán file <b>MaMos.gs</b> mới → Ctrl + S →
   <b>Triển khai → Quản lý tác vụ triển khai → ✏️ → Phiên bản mới → Triển khai</b>, rồi tải lại trang này.
-  Trong lúc chờ, trang vẫn cấp mã MOS được nhưng chưa dùng được Nhóm khác.
 </div>
+<div class="hidden" id="lowAlert"></div>
 
-<!-- Cảnh báo đỏ: môn còn ít mã -->
-<div class="low-alert hidden" id="lowAlert"></div>
-
-<!-- ===== CẤP MÃ (trái) + TIN NHẮN (phải) — dùng chung cho Mã MOS và Nhóm khác ===== -->
-<div class="issue-layout" id="vIssue">
-
-  <!-- Nửa trái: chọn môn và cấp -->
-  <div class="card glass">
-    <div class="card-title" id="issueTitle">Cấp mã MOS</div>
-    <div class="card-sub">Tick một hoặc nhiều môn. Mỗi môn cấp 1 mã chưa dùng nằm trên cùng.</div>
+<!-- ===== CẤP MÃ: trái chọn môn, phải phiếu cấp ===== -->
+<div class="mk-grid" id="vIssue">
+  <div style="min-width:0">
+    <div class="mk-tools">
+      <input class="input" id="pkQ" placeholder="🔍 Tìm môn...">
+      <button class="mk-chip on" type="button" data-gf="">Tất cả</button>
+      <button class="mk-chip" type="button" data-gf="MOS">🔑 MOS</button>
+      <button class="mk-chip" type="button" data-gf="Khác">🗂 Nhóm khác</button>
+      <span style="flex:1"></span>
+      <button class="btn btn-ghost btn-sm" type="button" data-pick-none>Bỏ chọn tất cả</button>
+    </div>
     <div id="pickArea"></div>
-    <div class="issue-row">
-      <input class="input" id="issueTo" maxlength="300" placeholder="Cấp cho: tên, số điện thoại, ghi chú... (nhập tự do)">
-      <button class="btn btn-primary" id="issueBtn" type="button">🔑 Cấp mã</button>
+    <div class="card glass mk-recent">
+      <div class="hd"><b>Cấp gần đây</b><span style="flex:1"></span><button class="mk-link" type="button" data-view-go="history">Xem tất cả lịch sử →</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Mã</th><th>Môn</th><th>Cấp cho</th><th>Thời gian</th><th>Người cấp</th><th>Thao tác</th></tr></thead>
+        <tbody id="recentBody"><tr><td colspan="6" style="text-align:center;padding:16px;color:var(--text-soft)">Đang tải...</td></tr></tbody>
+      </table></div>
     </div>
   </div>
 
-  <!-- Nửa phải: tin nhắn gửi học viên (luôn hiện) -->
-  <div class="card glass msg-panel">
-    <div class="part-head">
-      <div class="card-title" style="margin:0">💬 Tin nhắn gửi học viên</div>
-      <button class="btn btn-primary btn-sm" id="copyAllBtn" type="button">📋 Sao chép tất cả</button>
-    </div>
-    <div class="part">
-      <div class="part-head">
-        <span class="part-title">Phần mã</span>
-        <button class="btn btn-ghost btn-sm" id="copyCodeBtn" type="button">📋 Sao chép phần mã</button>
-      </div>
-      <div id="resultCodes"></div>
-    </div>
-    <div class="part">
-      <div class="part-head">
-        <span class="part-title">Tin nhắn mẫu</span>
-        <div class="msg-actions">
-          <button class="btn btn-ghost btn-sm" id="copyGuideBtn" type="button">📋 Sao chép chữ</button>
-          <button class="btn btn-ghost btn-sm" id="copyImgBtn" type="button">🖼 Sao chép ảnh</button>
-        </div>
-      </div>
+  <!-- Phiếu cấp mã -->
+  <div class="card glass ticket">
+    <div class="tk-head"><b>Phiếu cấp mã</b><span style="flex:1"></span><span class="mk-pill a" id="selCount">0 môn</span></div>
+    <div id="selList"><div class="sel-empty">Tick môn bên trái để chọn.</div></div>
+    <input class="input" id="issueTo" maxlength="300" placeholder="Cấp cho: tên, số điện thoại, ghi chú... (nhập tự do)">
+    <button class="btn btn-primary" id="issueBtn" type="button">🔑 Cấp mã</button>
+    <div class="tk-sep"><b>💬 Tin nhắn gửi học viên</b><span style="flex:1"></span><button class="btn btn-primary btn-sm" id="copyAllBtn" type="button">📋 Sao chép tất cả</button></div>
+    <div><span class="part-title">Phần mã</span><div id="resultCodes"></div></div>
+    <div><span class="part-title">Tin nhắn mẫu</span>
       <div class="guide-text" id="resultGuide">Đang tải...</div>
       <div class="search-part" id="resultSearch"></div>
+    </div>
+    <div class="msg-actions">
+      <button class="btn btn-ghost btn-sm" id="copyCodeBtn" type="button">📋 Chỉ phần mã</button>
+      <button class="btn btn-ghost btn-sm" id="copyGuideBtn" type="button">📋 Chỉ chữ</button>
+      <button class="btn btn-ghost btn-sm" id="copyImgBtn" type="button">🖼 Sao chép ảnh</button>
     </div>
   </div>
 </div>
@@ -216,7 +176,10 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
 <div class="card glass hidden" id="vStock">
   <div class="card-title">Tồn kho mã kích hoạt</div>
   <div class="card-sub">Môn còn từ <span class="lowN"></span> mã trở xuống được báo đỏ.</div>
-  <div id="stockArea"></div>
+  <div class="table-wrap"><table class="stock-tbl">
+    <thead><tr><th>Môn</th><th>Nhóm</th><th>Còn lại</th><th>Đã cấp</th><th>Tổng</th><th>Trạng thái</th></tr></thead>
+    <tbody id="stockArea"></tbody>
+  </table></div>
 </div>
 
 <!-- ===== LỊCH SỬ CẤP ===== -->
@@ -312,29 +275,24 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
       const G_MOS = 'MOS', G_OTHER = 'Khác';
       const GROUP_LABEL = { 'MOS': '🔑 Mã MOS', 'Khác': '🗂 Nhóm khác' };
       let MOS = { subjects: [], history: [], guides: {} };
-      let GROUP = G_MOS;                       // nhóm đang xem
-      const LASTS = CACHE.lasts || (CACHE.lasts = { 'MOS': null, 'Khác': null }); // kết quả cấp gần nhất của từng nhóm
+      let GF = CACHE.gf || '';                 // lọc nhóm đang xem: '' = tất cả, 'MOS', 'Khác'
+      let SELSET = {};                         // các môn đang tick (giữ cả khi lọc / tìm)
+      if (!CACHE.last) CACHE.last = null;      // kết quả lần cấp gần nhất
       let SHOWN = 100;
       const PAGE = 100;
       document.querySelectorAll('.lowN').forEach(function (el) { el.textContent = LOW; });
 
       /* ---------- Chuyển mục ---------- */
       const VIEWS = { issue: 'vIssue', stock: 'vStock', history: 'vHistory' };
-      function showView(view, group) {
-        if (group) GROUP = group;
-        document.querySelectorAll('.cat').forEach(function (b) {
-          b.classList.toggle('active', b.dataset.view === view && (view !== 'issue' || b.dataset.group === GROUP));
-        });
+      function showView(view) {
+        document.querySelectorAll('.mk-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.view === view); });
         Object.keys(VIEWS).forEach(function (k) { document.getElementById(VIEWS[k]).classList.toggle('hidden', k !== view); });
-        if (view === 'issue') {
-          document.getElementById('issueTitle').textContent = GROUP === G_MOS ? 'Cấp mã MOS' : 'Cấp mã Nhóm khác';
-          renderPicks();
-          renderMessage();
-        }
+        if (view === 'issue') { renderPicks(); renderMessage(); }
       }
-      document.querySelectorAll('.cat').forEach(function (b) {
-        b.addEventListener('click', function () { showView(b.dataset.view, b.dataset.group); });
+      document.querySelectorAll('.mk-tab').forEach(function (b) {
+        b.addEventListener('click', function () { showView(b.dataset.view); });
       });
+      document.querySelector('[data-view-go]').addEventListener('click', function () { showView('history'); });
 
       /* ---------- Tiện ích ---------- */
       function busy(btn, on, text) {
@@ -359,7 +317,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
 
       /* Thành phần 2: môn đang tick; nếu không tick môn nào thì lấy các môn vừa cấp */
       function searchNames() {
-        const ticked = Array.prototype.map.call(document.querySelectorAll('#pickArea input:checked'), function (i) { return i.value; });
+        const ticked = Object.keys(SELSET);
         if (ticked.length) return ticked;
         const seen = {};
         return activeItems().map(function (it) { return it.subject; }).filter(function (n) { return seen[n] ? false : (seen[n] = true); });
@@ -368,8 +326,15 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
         return names.length ? SEARCH_TITLE + '\n' + names.map(function (n) { return SEARCH_BULLET + n; }).join('\n') : '';
       }
       /* Tin nhắn mẫu đầy đủ = thành phần 1 (hướng dẫn kích hoạt) + thành phần 2 (tìm khóa học) */
-      function fullGuide(group, names) {
-        return [guideOf(group), searchText(names)].filter(Boolean).join('\n\n');
+      // Nhóm của các môn (Mã MOS / Nhóm khác) để lấy đúng tin nhắn mẫu; chọn cả 2 nhóm thì ghép cả 2
+      function groupsOf(names) {
+        const gs = [];
+        names.forEach(function (n) { const s = findSubject(n); const g = s ? s.group : G_MOS; if (gs.indexOf(g) < 0) gs.push(g); });
+        return gs.length ? gs : [GF || G_MOS];
+      }
+      function guideFor(names) { return groupsOf(names).map(guideOf).filter(Boolean).join('\n\n'); }
+      function fullGuide(names) {
+        return [guideFor(names), searchText(names)].filter(Boolean).join('\n\n');
       }
       function renderSearch() {
         const box = document.getElementById('resultSearch');
@@ -389,7 +354,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
                'MÃ KÍCH HOẠT: ' + item.code +
                (item.link ? '\n📄 Tài liệu: ' + item.link : '');
       }
-      function activeItems() { const L = LASTS[GROUP]; return L ? L.filter(function (x) { return !x.revoked; }) : []; }
+      function activeItems() { const L = CACHE.last; return L ? L.filter(function (x) { return !x.revoked; }) : []; }
       function codesText() { return activeItems().map(codeBlockText).join('\n\n'); }
 
       /* ---------- Tải dữ liệu ---------- */
@@ -417,6 +382,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
         renderSubjectSelects();
         renderMessage();
         renderHistory();
+        renderRecent();
       }
 
       /* ---------- Cảnh báo đỏ ---------- */
@@ -424,90 +390,108 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
         const low = MOS.subjects.filter(function (s) { return s.left <= LOW; });
         const box = document.getElementById('lowAlert');
         const dot = document.getElementById('lowDot');
-        if (!low.length) { box.classList.add('hidden'); dot.classList.add('hidden'); return; }
-        box.innerHTML = '⚠️ Sắp hết mã, cần nhập thêm: ' + low.map(function (s) {
-          return '<span><b>' + esc(s.name) + '</b> (' + (s.left ? 'còn ' + s.left : 'HẾT') + ')</span>';
-        }).join(' · ');
-        box.classList.remove('hidden');
-        dot.textContent = low.length;
+        box.classList.add('hidden');
+        if (!low.length) { dot.classList.add('hidden'); return; }
+        dot.textContent = low.length + ' sắp hết';
+        dot.title = 'Sắp hết mã, cần nhập thêm: ' + low.map(function (s) { return s.name + ' (' + (s.left ? 'còn ' + s.left : 'HẾT') + ')'; }).join(' · ');
         dot.classList.remove('hidden');
       }
 
       /* ---------- Tồn kho ---------- */
-      function stockCards(list) {
-        return list.map(function (s) {
-          const low = s.left <= LOW;
-          return '<div class="stat glass' + (low ? ' low' : '') + '">' +
-            '<div class="stat-label">' + esc(s.name) + '</div>' +
-            '<div class="stat-value">' + s.left + '</div>' +
-            '<div class="stat-sub">còn lại · đã cấp ' + s.used + ' / tổng ' + s.total + '</div>' +
-            (low ? '<div class="warn-tag">⚠️ ' + (s.left ? 'Sắp hết, nhập thêm' : 'Hết mã') + '</div>' : '') +
-          '</div>';
-        }).join('');
+      function stockBar(s) {
+        const low = s.left <= LOW, pct = s.total ? Math.round(s.left / s.total * 100) : 0;
+        return '<div class="mk-bar"><i class="' + (low ? 'low-b' : 'ok-b') + '" style="width:' + Math.max(pct, s.left ? 3 : 0) + '%"></i></div>';
       }
       function renderStock() {
-        document.getElementById('stockArea').innerHTML = [G_MOS, G_OTHER].map(function (g) {
-          const list = subjectsOf(g);
-          return '<div class="stock-group"><h3>' + GROUP_LABEL[g] + '</h3>' +
-            (list.length ? '<div class="stock">' + stockCards(list) + '</div>' : '<div class="empty-group">Chưa có môn nào.</div>') +
-          '</div>';
+        const rows = [G_MOS, G_OTHER].map(function (g) {
+          return subjectsOf(g).map(function (s) {
+            const low = s.left <= LOW;
+            return '<tr><td><b>' + esc(s.name) + '</b></td><td>' + (g === G_MOS ? '🔑 Mã MOS' : '🗂 Nhóm khác') + '</td>' +
+              '<td><div style="display:flex;align-items:center;gap:10px">' + stockBar(s) + '<b class="' + (low ? 'low-c' : 'ok-c') + '">' + s.left + '</b></div></td>' +
+              '<td>' + s.used + '</td><td>' + s.total + '</td>' +
+              '<td>' + (s.left === 0 ? '<span class="mk-pill r">Hết mã</span>' : low ? '<span class="mk-pill r">Sắp hết</span>' : '<span class="mk-pill g">Đủ</span>') + '</td></tr>';
+          }).join('');
         }).join('');
+        document.getElementById('stockArea').innerHTML = rows || '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-soft)">Chưa có môn nào.</td></tr>';
       }
 
       /* ---------- Chọn môn ---------- */
-      function pickHtml(s, checked) {
+      function pickHtml(s) {
         const off = s.left === 0;
-        const on = checked[s.name] && !off;
-        const tag = off ? 'Hết mã' : (s.left <= LOW ? '⚠️ còn ' + s.left : '');
-        return '<label class="pick' + (off ? ' disabled' : '') + (on ? ' checked' : '') + (s.left <= LOW ? ' low' : '') + '">' +
-          '<input type="checkbox" value="' + esc(s.name) + '"' + (off ? ' disabled' : '') + (on ? ' checked' : '') + '>' +
-          '<span class="name">' + esc(s.name) + '</span>' +
-          (tag ? '<span class="tag">' + tag + '</span>' : '') +
+        const on = !!SELSET[s.name] && !off;
+        const low = s.left <= LOW;
+        const pct = s.total ? Math.round(s.left / s.total * 100) : 0;
+        const lab = off ? 'hết mã' : (low ? 'còn ' + s.left + ' · sắp hết' : 'còn ' + s.left + ' mã');
+        return '<label class="pick' + (off ? ' disabled' : '') + (on ? ' checked' : '') + '">' +
+          '<span class="top"><input type="checkbox" value="' + esc(s.name) + '"' + (off ? ' disabled' : '') + (on ? ' checked' : '') + '>' +
+          '<span class="name">' + esc(s.name) + '</span></span>' +
+          '<span class="st"><span class="mk-bar"><i class="' + (low ? 'low-b' : 'ok-b') + '" style="width:' + Math.max(pct, s.left ? 3 : 0) + '%"></i></span>' +
+          '<span class="left ' + (low ? 'low-c' : 'ok-c') + '">' + lab + '</span></span>' +
         '</label>';
+      }
+      // Các nhóm hiện trên màn hình: S1, S2, MOS khác, Nhóm khác
+      function pickGroups() {
+        const mos = subjectsOf(G_MOS), oth = subjectsOf(G_OTHER);
+        const s1 = mos.filter(function (s) { return /^S1\b/i.test(s.name); });
+        const s2 = mos.filter(function (s) { return /^S2\b/i.test(s.name); });
+        const rest = mos.filter(function (s) { return s1.indexOf(s) < 0 && s2.indexOf(s) < 0; });
+        return [
+          { key: 's1', title: 'S1', sub: 'Mã MOS', g: G_MOS, items: s1 },
+          { key: 's2', title: 'S2', sub: 'Mã MOS', g: G_MOS, items: s2 },
+          { key: 'mos', title: 'MOS khác', sub: 'Mã MOS', g: G_MOS, items: rest },
+          { key: 'oth', title: 'Nhóm khác', sub: 'IC3, GEN AI, ICDL…', g: G_OTHER, items: oth }
+        ];
       }
       function renderPicks() {
         const area = document.getElementById('pickArea');
-        const checked = {};
-        area.querySelectorAll('input:checked').forEach(function (i) { checked[i.value] = true; });
-        const list = subjectsOf(GROUP);
-
-        if (GROUP === G_MOS) {
-          // S1 một cột, S2 một cột; môn MOS khác (nếu có) nằm dưới
-          const s1 = list.filter(function (s) { return /^S1\b/i.test(s.name); });
-          const s2 = list.filter(function (s) { return /^S2\b/i.test(s.name); });
-          const rest = list.filter(function (s) { return s1.indexOf(s) < 0 && s2.indexOf(s) < 0; });
-          const col = function (label, cls, items) {
-            return '<div class="pick-col"><div class="col-head ' + cls + '"><span>' + label + '</span>' +
-              '<button class="btn btn-ghost btn-sm" type="button" data-pick-col="' + cls + '">Chọn cả</button></div>' +
-              '<div class="pick-list" data-col="' + cls + '">' + items.map(function (s) { return pickHtml(s, checked); }).join('') + '</div></div>';
-          };
-          area.innerHTML =
-            '<div class="pick-cols">' + col('S1', 's1', s1) + col('S2', 's2', s2) + '</div>' +
-            (rest.length ? '<div class="pick-list" style="margin-top:8px">' + rest.map(function (s) { return pickHtml(s, checked); }).join('') + '</div>' : '') +
-            '<div class="pick-tools" style="margin:10px 0 0"><button class="btn btn-ghost btn-sm" type="button" data-pick-none>Bỏ chọn tất cả</button></div>';
-        } else {
-          area.innerHTML = list.length
-            ? '<div class="pick-tools"><button class="btn btn-ghost btn-sm" type="button" data-pick-col="all">Chọn tất cả</button>' +
-              '<button class="btn btn-ghost btn-sm" type="button" data-pick-none>Bỏ chọn</button></div>' +
-              '<div class="pick-list" data-col="all">' + list.map(function (s) { return pickHtml(s, checked); }).join('') + '</div>'
-            : '<div class="empty-group">Chưa có môn nào trong Nhóm khác.<br>Bấm <b>➕ Nhập mã</b> → chọn <b>"Thêm môn mới"</b> để tạo.</div>';
-        }
+        const q = (document.getElementById('pkQ').value || '').trim().toLowerCase();
+        document.querySelectorAll('[data-gf]').forEach(function (b) { b.classList.toggle('on', b.dataset.gf === GF); });
+        let html = '';
+        pickGroups().forEach(function (gr) {
+          if (GF && gr.g !== GF) return;
+          const items = gr.items.filter(function (s) { return !q || s.name.toLowerCase().indexOf(q) >= 0; });
+          if (!items.length && !(gr.key === 'oth' && !q && !gr.items.length && GF === G_OTHER)) return;
+          html += '<div class="mk-gh"><b>' + esc(gr.title) + '</b><span class="sub">' + esc(gr.sub) + '</span><span style="flex:1"></span>' +
+            (items.length ? '<button class="btn btn-ghost btn-sm" type="button" data-pick-col="' + gr.key + '">Chọn cả</button>' : '') + '</div>' +
+            (items.length ? '<div class="mk-tiles" data-col="' + gr.key + '">' + items.map(pickHtml).join('') + '</div>'
+              : '<div class="empty-group" style="margin-bottom:14px">Chưa có môn nào trong Nhóm khác.<br>Bấm <b>➕ Nhập mã</b> → chọn <b>"Thêm môn mới"</b> để tạo.</div>');
+        });
+        area.innerHTML = html || '<div class="empty-group" style="margin-bottom:14px">' + (MOS.subjects.length ? 'Không có môn nào khớp tìm kiếm.' : 'Đang tải danh sách môn...') + '</div>';
+        renderSel();
+      }
+      // Phiếu cấp: môn đã chọn + nút Cấp N mã
+      function renderSel() {
+        Object.keys(SELSET).forEach(function (n) { const s = findSubject(n); if (!s || !s.left) delete SELSET[n]; });
+        const names = Object.keys(SELSET);
+        document.getElementById('selCount').textContent = names.length + ' môn';
+        document.getElementById('selList').innerHTML = names.length
+          ? names.map(function (n) { return '<div class="sel-row"><span>🔑 ' + esc(n) + '</span><button type="button" data-unpick="' + esc(n) + '" title="Bỏ môn này">✕</button></div>'; }).join('')
+          : '<div class="sel-empty">Tick môn bên trái để chọn.</div>';
+        const btn = document.getElementById('issueBtn');
+        if (!btn.disabled) btn.innerHTML = names.length ? '🔑 Cấp ' + names.length + ' mã' : '🔑 Cấp mã';
+        renderMessage();
       }
       document.getElementById('pickArea').addEventListener('change', function (e) {
-        if (e.target.matches('input')) e.target.closest('.pick').classList.toggle('checked', e.target.checked);
-        renderSearch();
+        if (!e.target.matches('input')) return;
+        if (e.target.checked) SELSET[e.target.value] = 1; else delete SELSET[e.target.value];
+        e.target.closest('.pick').classList.toggle('checked', e.target.checked);
+        renderSel();
       });
       document.getElementById('pickArea').addEventListener('click', function (e) {
         const colBtn = e.target.closest('[data-pick-col]');
-        const noneBtn = e.target.closest('[data-pick-none]');
-        if (!colBtn && !noneBtn) return;
-        const scope = colBtn ? '[data-col="' + colBtn.dataset.pickCol + '"] input' : '#pickArea input';
-        document.querySelectorAll(scope).forEach(function (i) {
-          i.checked = !!colBtn && !i.disabled;
-          i.closest('.pick').classList.toggle('checked', i.checked);
-        });
-        renderSearch();
+        if (!colBtn) return;
+        document.querySelectorAll('[data-col="' + colBtn.dataset.pickCol + '"] input').forEach(function (i) { if (!i.disabled) SELSET[i.value] = 1; });
+        renderPicks();
       });
+      document.querySelector('[data-pick-none]').addEventListener('click', function () { SELSET = {}; renderPicks(); });
+      document.getElementById('selList').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-unpick]'); if (!b) return;
+        delete SELSET[b.dataset.unpick]; renderPicks();
+      });
+      document.querySelectorAll('[data-gf]').forEach(function (b) {
+        b.addEventListener('click', function () { GF = CACHE.gf = b.dataset.gf; renderPicks(); renderMessage(); });
+      });
+      document.getElementById('pkQ').addEventListener('input', renderPicks);
 
       function renderSubjectSelects() {
         const optsOf = function (g) {
@@ -529,29 +513,30 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
 
       /* ---------- Cấp mã ---------- */
       document.getElementById('issueBtn').addEventListener('click', async function () {
-        const subjects = Array.prototype.map.call(document.querySelectorAll('#pickArea input:checked'), function (i) { return i.value; });
+        const subjects = Object.keys(SELSET);
         if (!subjects.length) { toast('Vui lòng chọn ít nhất 1 môn.', 'error'); return; }
         const btn = this;
-        const group = GROUP;
         busy(btn, true, 'Đang cấp...');
         try {
           const res = await WCB.call('mosIssue', { subjects: subjects, to: document.getElementById('issueTo').value.trim() });
-          LASTS[group] = res.issued;
-          document.querySelectorAll('#pickArea input').forEach(function (i) { i.checked = false; });
+          CACHE.last = res.issued;
+          SELSET = {};
           document.getElementById('issueTo').value = '';
+          busy(btn, false);
           apply(res.mos);
           toast('Đã cấp ' + res.issued.length + ' mã.', 'success');
-          if (window.innerWidth <= 1100) document.querySelector('.msg-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (window.innerWidth <= 1000) document.querySelector('.ticket').scrollIntoView({ behavior: 'smooth', block: 'start' });
         } catch (err) {
           toast(err.message, 'error');
+          busy(btn, false);
+          renderSel();
         }
-        busy(btn, false);
       });
 
       /* ---------- Khung tin nhắn (nửa phải) ---------- */
       function renderMessage() {
         const box = document.getElementById('resultCodes');
-        const L = LASTS[GROUP];
+        const L = CACHE.last;
         if (!L || !L.length) {
           box.innerHTML = '<div class="placeholder">Mã sẽ hiện ở đây sau khi bấm "Cấp mã".</div>';
         } else {
@@ -566,17 +551,17 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
             '</div>';
           }).join('');
         }
-        const g = guideOf(GROUP);
+        const g = guideFor(searchNames());
         const gb = document.getElementById('resultGuide');
         if (g) { gb.textContent = g; gb.style.color = ''; }
-        else { gb.textContent = 'Chưa có tin nhắn mẫu cho ' + (GROUP === G_MOS ? 'Mã MOS' : 'Nhóm khác') + '. Thêm trong ⚙️ Cài đặt.'; gb.style.color = 'var(--text-faint)'; }
+        else { gb.textContent = 'Chưa có tin nhắn mẫu. Thêm trong ⚙️ Cài đặt.'; gb.style.color = 'var(--text-faint)'; }
         renderSearch();
       }
 
       document.getElementById('resultCodes').addEventListener('click', async function (e) {
         const btn = e.target.closest('[data-revoke-last]');
         if (!btn) return;
-        const it = LASTS[GROUP][+btn.dataset.revokeLast];
+        const it = CACHE.last[+btn.dataset.revokeLast];
         if (!confirm('Thu hồi mã ' + it.code + ' (' + it.subject + ')? Mã sẽ trở lại như mới.')) return;
         busy(btn, true);
         try {
@@ -595,7 +580,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
         copyText(codesText(), 'Đã sao chép phần mã.');
       });
       document.getElementById('copyGuideBtn').addEventListener('click', function () {
-        const g = fullGuide(GROUP, searchNames());
+        const g = fullGuide(searchNames());
         if (!g) { toast('Chưa có tin nhắn mẫu.', 'error'); return; }
         copyText(g, 'Đã sao chép tin nhắn mẫu.');
       });
@@ -603,7 +588,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
         if (!activeItems().length) { toast('Chưa có mã nào. Hãy cấp mã trước.', 'error'); return; }
         const seen = {};
         const names = activeItems().map(function (it) { return it.subject; }).filter(function (n) { return seen[n] ? false : (seen[n] = true); });
-        const g = fullGuide(GROUP, names);
+        const g = fullGuide(names);
         copyText(codesText() + (g ? '\n\n' + g : ''), 'Đã sao chép cả phần mã và tin nhắn mẫu.');
       });
 
@@ -632,7 +617,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
         return await new Promise(function (ok) { canvas.toBlob(ok, 'image/png'); });
       }
       document.getElementById('copyImgBtn').addEventListener('click', async function () {
-        const g = fullGuide(GROUP, searchNames());
+        const g = fullGuide(searchNames());
         if (!g) { toast('Chưa có tin nhắn mẫu để tạo ảnh.', 'error'); return; }
         if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) {
           toast('Trình duyệt này chưa hỗ trợ sao chép ảnh. Hãy dùng Chrome hoặc Edge.', 'error');
@@ -669,33 +654,42 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
           document.getElementById('moreRow').classList.add('hidden');
           return;
         }
-        const faint = '<span style="color:var(--text-faint)">không có thông tin</span>';
-        body.innerHTML = list.slice(0, SHOWN).map(function (h) {
-          const key = ' data-subject="' + esc(h.subject) + '" data-code="' + esc(h.code) + '"';
-          return '<tr>' +
-            '<td class="mono">' + esc(h.code) + '</td>' +
-            '<td>' + esc(h.subject) + '</td>' +
-            '<td class="wrap">' + (h.to ? esc(h.to) : faint) + '</td>' +
-            '<td>' + (h.time ? esc(h.time) : faint) + '</td>' +
-            '<td>' + (h.by ? esc(h.by) : faint) + '</td>' +
-            '<td><div class="actions">' +
-              '<button class="btn btn-ghost btn-sm" type="button" data-act="copy"' + key + ' title="Sao chép mã + tin nhắn mẫu">📋</button>' +
-              '<button class="btn btn-warn btn-sm" type="button" data-act="revoke"' + key + '>↩ Thu hồi</button>' +
-              '<button class="btn btn-danger btn-sm" type="button" data-act="delete"' + key + '>🗑 Xóa</button>' +
-            '</div></td>' +
-          '</tr>';
-        }).join('');
+        body.innerHTML = list.slice(0, SHOWN).map(function (h) { return histRow(h, true); }).join('');
         const more = document.getElementById('moreRow');
         more.classList.toggle('hidden', list.length <= SHOWN);
         document.getElementById('moreBtn').textContent = 'Xem thêm (còn ' + Math.max(list.length - SHOWN, 0) + ')';
       }
-      document.getElementById('hBody').addEventListener('click', async function (e) {
+      // 5 lần cấp gần nhất (ngay dưới danh sách môn)
+      function histRow(h, withDelete) {
+        const faint = '<span style="color:var(--text-faint)">không có thông tin</span>';
+        const key = ' data-subject="' + esc(h.subject) + '" data-code="' + esc(h.code) + '"';
+        return '<tr>' +
+          '<td class="mono">' + esc(h.code) + '</td>' +
+          '<td>' + esc(h.subject) + '</td>' +
+          '<td class="wrap">' + (h.to ? esc(h.to) : faint) + '</td>' +
+          '<td>' + (h.time ? esc(h.time) : faint) + '</td>' +
+          '<td>' + (h.by ? esc(h.by) : faint) + '</td>' +
+          '<td><div class="actions">' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-act="copy"' + key + ' title="Sao chép mã + tin nhắn mẫu">📋</button>' +
+            '<button class="btn btn-warn btn-sm" type="button" data-act="revoke"' + key + '>↩ Thu hồi</button>' +
+            (withDelete ? '<button class="btn btn-danger btn-sm" type="button" data-act="delete"' + key + '>🗑 Xóa</button>' : '') +
+          '</div></td>' +
+        '</tr>';
+      }
+      /* ✏️ Có thể sửa: số lần cấp gần đây hiện dưới danh sách môn */
+      const RECENT_N = 5;
+      function renderRecent() {
+        const list = (MOS.history || []).slice(0, RECENT_N);
+        document.getElementById('recentBody').innerHTML = list.length ? list.map(function (h) { return histRow(h, false); }).join('')
+          : '<tr><td colspan="6" style="text-align:center;padding:16px;color:var(--text-soft)">Chưa cấp mã nào.</td></tr>';
+      }
+      async function onHistClick(e) {
         const btn = e.target.closest('button[data-act]');
         if (!btn) return;
         const subject = btn.dataset.subject, code = btn.dataset.code;
         const s = findSubject(subject) || { link: '', group: G_MOS };
         if (btn.dataset.act === 'copy') {
-          const g = fullGuide(s.group, [subject]);
+          const g = fullGuide([subject]);
           copyText(codeBlockText({ subject: subject, code: code, link: s.link }) + (g ? '\n\n' + g : ''), 'Đã sao chép mã ' + code + '.');
           return;
         }
@@ -707,16 +701,16 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
         busy(btn, true);
         try {
           const res = await WCB.call(isDel ? 'mosDelete' : 'mosRevoke', { subject: subject, code: code });
-          Object.keys(LASTS).forEach(function (k) {
-            (LASTS[k] || []).forEach(function (it) { if (it.subject === subject && it.code === code) it.revoked = true; });
-          });
+          (CACHE.last || []).forEach(function (it) { if (it.subject === subject && it.code === code) it.revoked = true; });
           apply(res.mos);
           toast(res.message, 'success');
         } catch (err) {
           toast(err.message, 'error');
           busy(btn, false);
         }
-      });
+      }
+      document.getElementById('hBody').addEventListener('click', onHistClick);
+      document.getElementById('recentBody').addEventListener('click', onHistClick);
       ['hSearch', 'hSubject'].forEach(function (id) {
         document.getElementById(id).addEventListener('input', function () { SHOWN = PAGE; renderHistory(); });
       });
@@ -755,8 +749,8 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
         document.getElementById('iCodes').value = '';
         document.getElementById('iNewName').value = '';
         document.getElementById('iNewLink').value = '';
-        const cur = subjectsOf(GROUP);
-        document.getElementById('iSubject').value = cur.length ? cur[0].name : (GROUP === G_OTHER ? '__new__' : document.getElementById('iSubject').value);
+        const cur = GF ? subjectsOf(GF) : MOS.subjects;
+        document.getElementById('iSubject').value = cur.length ? cur[0].name : (GF === G_OTHER ? '__new__' : document.getElementById('iSubject').value);
         countLines();
         toggleNew();
         openModal('mImport');
@@ -782,7 +776,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
           apply(res.mos);
           closeModals();
           toast(res.message, (res.added || res.created) ? 'success' : 'info');
-          if (res.created) showView('issue', G_OTHER);
+          if (res.created) { GF = CACHE.gf = G_OTHER; showView('issue'); }
         } catch (err) {
           toast(err.message, 'error');
         }
@@ -816,9 +810,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
         busy(btn, true, 'Đang lưu...');
         try {
           const res = await WCB.call('mosSaveSettings', { links: links, guides: guides });
-          Object.keys(LASTS).forEach(function (k) {
-            (LASTS[k] || []).forEach(function (it) { if (links[it.subject] !== undefined) it.link = links[it.subject]; });
-          });
+          (CACHE.last || []).forEach(function (it) { if (links[it.subject] !== undefined) it.link = links[it.subject]; });
           apply(res.mos);
           closeModals();
           toast(res.message, 'success');

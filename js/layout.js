@@ -18,7 +18,7 @@
  *   adminOnly: true = chỉ quản trị viên
  */
 const WCB_MENU = [
-  { id: 'dashboard', label: 'Tổng quan',         icon: '🏠', home: true },
+  { id: 'dashboard', label: 'Trang chủ',         icon: '🏠', home: true },
   { id: 'codes',     label: 'Mã kích hoạt',      icon: '🔑', perm: 'codes', group: 'work',
     desc: 'Cấp, thu hồi, nhập mã kích hoạt MOS và các nhóm khác' },
   { id: 'mosreg',    label: 'Đăng ký thi MOS',   icon: '📝', perm: 'mosreg', group: 'work',
