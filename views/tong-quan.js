@@ -16,6 +16,7 @@
     codes: ['Cấp mã', 'Tồn kho', 'Lịch sử'],
     mosreg: ['Danh sách file', 'Xếp ca', 'DS chính thức'],
     cert: ['Xuất đóng gói', 'Vận chuyển', 'Đã gửi'],
+    notice: ['Chọn khu vực', 'Trộn nội dung', 'Duyệt & sao chép'],
     admin: ['Duyệt tài khoản', 'Cấp quyền']
   };
   /* ✏️ Có thể sửa: câu chúc dưới lời chào */

@@ -25,6 +25,8 @@ const WCB_MENU = [
     desc: 'Xem, sửa, xếp ngày & ca thi, theo dõi lệ phí học viên' },
   { id: 'cert',      label: 'Phát chứng chỉ',    icon: '🎓', perm: 'cert', group: 'work',
     desc: 'Học viên điền thông tin nhận chứng chỉ, xem ai đã điền' },
+  { id: 'notice',    label: 'Tạo thông báo',     icon: '📣', perm: 'notice', group: 'work',
+    desc: 'Ghép thông báo mở đăng ký thi MOS để gửi nhóm Zalo' },
   { id: 'admin',     label: 'Quản lý tài khoản', icon: '👥', adminOnly: true }
 ];
 WCB_MENU.forEach(function (m) { m.href = 'app.html#' + m.id; });
