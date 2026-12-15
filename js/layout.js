@@ -257,6 +257,7 @@ const WCB_LAYOUT = (function () {
 
     loading.remove();
     document.getElementById('app').classList.remove('hidden');
+    if (typeof WCB_BELL !== 'undefined') WCB_BELL.start(USER);   // 🔔 chuông đăng ký mới (js/bell.js)
 
     const go = function () {
       const id = (location.hash || '').replace(/^#\/?/, '') || landingId(USER);
