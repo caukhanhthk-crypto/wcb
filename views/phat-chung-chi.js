@@ -114,6 +114,16 @@
 .cf-bar #pkSearch { flex: 1 1 260px; max-width: 360px; }
 .cf-chk { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; font-size: 13.5px; cursor: pointer; }
 .pk-tbl tr.grp td { background: #fbf6ea !important; color: #5c3d00; }
+.cc-chip.mode { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
+.cc-chip.mode:hover { box-shadow: 0 0 0 2px #f1c75a; }
+.cc-chip.mode.cc { background: #e6f6ec !important; color: #1f6b3d; }
+.cc-chip.mode i { font-style: normal; opacity: .7; }
+.cc-mopt { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--k-edge, #ece7de); border-radius: 14px; margin-bottom: 10px; cursor: pointer; }
+.cc-mopt:has(input:checked) { border-color: #e0a21a; background: #fffaf0; box-shadow: 0 0 0 3px rgba(224,162,26,.14); }
+.cc-mopt input { width: 18px; height: 18px; margin-top: 3px; accent-color: #d99a0b; flex: none; }
+.cc-mopt b { font-size: 15.5px; }
+.cc-mopt p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--text-soft); }
+.cc-mopt code { background: #f7f4ee; border-radius: 6px; padding: 0 5px; font-size: 12.5px; }
 @media (max-width: 1200px) { .cf-strip { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .cf-arr { display: none; } }
 `,
@@ -202,6 +212,23 @@
   </div>
 </div>
 
+<!-- ===== CỬA SỔ: CÀI ĐẶT CHẾ ĐỘ CỦA 1 THẺ ===== -->
+<div class="modal-backdrop hidden" id="ccMMode">
+  <div class="modal glass" style="max-width:640px">
+    <h3 id="ccMTitle">⚙️ Cài đặt thẻ</h3>
+    <div class="cc-note" style="margin-bottom:12px">Chọn cách form học viên hoạt động cho danh sách này. Mỗi thẻ cài riêng.</div>
+    <label class="cc-mopt"><input type="radio" name="ccMode" value=""><div><b>📝 Thường</b>
+      <p>Như hiện nay: học viên tự chọn môn đã đậu + ngày thi, phiên bản thi, và cho biết đã nhận chứng chỉ nào chưa.</p></div></label>
+    <label class="cc-mopt"><input type="radio" name="ccMode" value="cc"><div><b>🎓 Có sẵn chứng chỉ</b>
+      <p>Chỉ đọc cột gốc: <code>B</code> Họ tên · <code>C</code> Số CCCD · <code>E</code> MOS Word · <code>F</code> MOS Excel · <code>G</code> MOS PowerPoint · <code>H</code> MOS Associate (bỏ qua cột D Phiên bản).<br>
+      Học viên nhập CCCD là thấy ngay mình có chứng chỉ nào, ngày nào (hiện suốt tới khi gửi xong). Form <b>bỏ</b> mục "Môn đã thi đậu" và "Đã nhận chứng chỉ chưa".</p></div></label>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-cc-close>Hủy</button>
+      <button class="btn btn-primary" type="button" id="ccMSave">✔ Lưu cài đặt</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop hidden" id="ccMGuide">
   <div class="modal glass cc-wide">
     <h3 id="ccGTitle">✏️ Thẻ Hạng Mục</h3>
@@ -226,7 +253,8 @@
         if (on) { btn.dataset.old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>' + (text ? ' ' + text : ''); }
         else { btn.disabled = false; if (btn.dataset.old) btn.innerHTML = btn.dataset.old; }
       }
-      function closeModal() { $('ccMGuide').classList.add('hidden'); $('ccMNotice').classList.add('hidden'); }
+      function closeModal() { $('ccMGuide').classList.add('hidden'); $('ccMNotice').classList.add('hidden'); $('ccMMode').classList.add('hidden'); }
+      $('ccMMode').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
       document.querySelectorAll('[data-cc-close]').forEach(function (b) { b.addEventListener('click', closeModal); });
       $('ccMGuide').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
       $('ccMNotice').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
@@ -261,7 +289,8 @@
         $('ccSetupInfo').textContent = '· ' + files.length + ' file';
         $('ccFiles').innerHTML = files.map(function (f) {
           const chips = (f.sheets || []).map(function (s) {
-            return s.ok ? '<span class="cc-chip">' + esc(s.name) + ' · ' + s.count + '</span>'
+            return s.ok ? '<button type="button" class="cc-chip mode' + (s.mode === 'cc' ? ' cc' : '') + '" data-mode="' + esc(f.id) + '" data-sheet="' + esc(s.name) + '" title="Bấm để cài đặt chế độ của thẻ này">' +
+                (s.mode === 'cc' ? '🎓 ' : '') + esc(s.name) + ' · ' + s.count + ' <i>⚙️</i></button>'
               : '<span class="cc-chip bad" title="' + esc(s.reason || '') + '">⛔ ' + esc(s.name) + ' (bỏ qua)</span>';
           }).join('') || '<span class="cc-note">Chưa quét — bấm ↻ Quét lại</span>';
           return '<div class="cc-file"><div class="top"><div style="min-width:0"><b title="' + (f.added ? 'Thêm lúc ' + esc(f.added) + (f.by ? ' · @' + esc(f.by) : '') : '') + '">📄 ' + esc(f.name) + '</b></div>' +
@@ -276,7 +305,7 @@
       async function loadCfg() {
         try {
           const r = await WCB.call('certCfg', {});
-          if (r.version !== '3.3') toast('Apps Script chưa cập nhật CertForm.gs bản mới (3.3).', 'error');
+          if (r.version !== '3.4') toast('Apps Script chưa cập nhật CertForm.gs bản mới (3.4).', 'error');
           CACHE.files = r.files || []; $('ccNotice').value = r.notice || ''; drawNotice();
           drawFiles(); loadList(); loadPack();
         } catch (e) { $('ccFiles').innerHTML = '<div class="cc-no">' + esc(e.message) + '</div>'; }
@@ -294,8 +323,29 @@
         } catch (e) { toast(e.message, 'error'); }
         busy(b, false);
       });
+      // ⚙️ Cài đặt chế độ từng thẻ
+      let MODE_AT = null;
+      $('ccMSave').addEventListener('click', async function () {
+        if (!MODE_AT) return;
+        const r0 = document.querySelector('input[name="ccMode"]:checked');
+        const b = this; busy(b, true, 'Đang lưu...');
+        try {
+          const r = await WCB.call('certSetSheetMode', { id: MODE_AT.id, sheet: MODE_AT.sheet, mode: r0 ? r0.value : '' });
+          CACHE.files = r.files; drawFiles(); closeModal(); toast(r.message, 'success'); loadList();
+        } catch (er) { toast(er.message, 'error'); }
+        busy(b, false);
+      });
       $('ccFiles').addEventListener('click', async function (e) {
         const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.mode) {
+          const f = (CACHE.files || []).find(function (x) { return x.id === b.dataset.mode; });
+          const sh = f && (f.sheets || []).find(function (x) { return x.name === b.dataset.sheet; });
+          MODE_AT = { id: b.dataset.mode, sheet: b.dataset.sheet };
+          $('ccMTitle').textContent = '⚙️ Cài đặt thẻ "' + b.dataset.sheet + '"' + (f ? ' · ' + f.name : '');
+          document.querySelectorAll('input[name="ccMode"]').forEach(function (r) { r.checked = r.value === ((sh && sh.mode) || ''); });
+          $('ccMMode').classList.remove('hidden');
+          return;
+        }
         if (b.dataset.guide) { openGuide(b.dataset.guide); return; }
         if (b.dataset.scan) {
           busy(b, true);
@@ -369,17 +419,17 @@
           if (FILTER === 'no' && x.filled) return false;
           return !q || [x.name, x.cccd, x.phone, x.zalo].join(' ').toLowerCase().indexOf(q) >= 0;
         });
-        const subs = function (a, b, c) { return [['Word', a], ['Excel', b], ['PPT', c]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join('<br>'); };
+        const subs = function (a, b, c, d) { return [['Word', a], ['Excel', b], ['PPT', c], ['Associate', d]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join('<br>'); };
         $('ccBody').innerHTML = rows.map(function (x, i) {
           const dup = cnt[digits(x.cccd)] > 1;
           return '<tr><td>' + (i + 1) + '</td>' +
             '<td><b>' + esc(x.name) + '</b><div class="cc-note">' + esc(x.cccd) + '</div>' + (x.packed ? '<span class="cc-packed">📦 Đã xuất đóng gói</span> ' : '') + (dup ? '<span class="cc-dup" title="CCCD này có ở ' + cnt[digits(x.cccd)] + ' danh sách — học viên chọn danh sách khi điền">⚠ Có ở ' + cnt[digits(x.cccd)] + ' danh sách</span>' : '') + '</td>' +
             '<td>' + esc(x.sheet) + '<div class="cc-note">' + esc(x.fileName) + '</div><div class="cc-note">' + esc(x.month) + '</div></td>' +
-            '<td>' + esc(x.count) + ' CC' + (x.ver ? ' · ' + esc(x.ver) : '') + '<div class="cc-note">' + subs(esc(x.w), esc(x.e), esc(x.p)) + '</div></td>' +
+            '<td>' + esc(x.count) + ' CC' + (x.ver ? ' · ' + esc(x.ver) : '') + (x.mode === 'cc' ? ' <span class="cc-note" title="Thẻ ở chế độ Có sẵn chứng chỉ">🎓</span>' : '') + '<div class="cc-note">' + subs(esc(x.w), esc(x.e), esc(x.p), x.mode === 'cc' ? esc(x.sp) : '') + '</div></td>' +
             '<td>' + (x.filled ? '<span class="cc-ok">✅ Đã điền</span><div class="cc-note">' + esc(x.at) + (Number(x.times) > 1 ? ' · lần ' + esc(x.times) : '') + '</div>' +
               '<div class="cc-note">' + esc(x.got) + (x.gotSub ? ': ' + esc(x.gotSub) : '') + '</div>' : '<span class="cc-no">⏳ Chưa điền</span>') + '</td>' +
             '<td>' + (x.phone ? '📞 ' + esc(x.phone) + '<div class="cc-note">Zalo ' + esc(x.zalo) + '</div>' : '') + '</td>' +
-            '<td>' + (x.filled ? esc(x.area) + ' · ' + esc(x.fver) + '<div class="cc-note">' + subs(esc(x.fw), esc(x.fe), esc(x.fp)) + '</div>' : '') + '</td>' +
+            '<td>' + (x.filled ? esc([x.area, x.fver].filter(Boolean).join(' · ')) + '<div class="cc-note">' + (x.mode === 'cc' ? 'Theo danh sách' : subs(esc(x.fw), esc(x.fe), esc(x.fp))) + '</div>' : '') + '</td>' +
             '<td class="w">' + esc(x.addr) + (x.maps ? '<div class="cc-note">' + (/^https?:\/\//.test(x.maps) ? '<a href="' + esc(x.maps) + '" target="_blank" rel="noopener">📍 Google Maps</a>' : '📍 ' + esc(x.maps)) + '</div>' : '') +
               (x.note ? '<div class="cc-note">📝 ' + esc(x.note) + '</div>' : '') + '</td></tr>';
         }).join('') || '<tr><td colspan="8" class="cc-note">Không có học viên phù hợp.</td></tr>';
