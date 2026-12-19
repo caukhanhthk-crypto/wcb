@@ -25,7 +25,7 @@
 
   /* ✏️ Có thể sửa: hạn chót hoàn thành lệ phí = ngày thi trừ đi số ngày này
      (12 → thi ngày 20 thì hạn chót ngày 08). Cũng là ngày làm danh sách chốt chính thức. */
-  const FEE_DEADLINE_DAYS = 12;
+  let FEE_DEADLINE_DAYS = 12;   // (bản 3.2: sửa được ở ⚙️ Môn & lệ phí)
   const SUPPORT_ZALO = 'Zalo anh trợ giảng 0981577136';
   /* ✏️ Có thể sửa: hạn trả slot thi = ngày thi trừ đi số ngày này (2 tuần) */
   const RETURN_DAYS = 14;
@@ -49,6 +49,8 @@
     W365: 'Office 365 Word', E365: 'Office 365 Excel', PP365: 'Office 365 PowerPoint'
   };
   const SUBJ = Object.assign({}, MOS6);
+  const KIND = {};   // cách tính phí của môn cài trên web: 'mos' (gói 1/2/3 môn) | 'rieng'
+  const KW = {};     // từ khóa tìm môn trong kho mã kích hoạt
   const TT = { L1: 'Thi lần đầu', TL: 'Thi lại' };
   const LANG = { TV: 'Tiếng Việt', TA: 'Tiếng Anh' };
   const GENDER = { M: 'Nam', F: 'Nữ' };
@@ -309,6 +311,50 @@ body.mr-pro .topbar-actions { flex-wrap: wrap; gap: 6px; }
 body.mr-pro .mr-topacts { display: contents; }
 body.mr-pro .mr-actg { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 body.mr-pro .mr-actg.hidden { display: none; }
+/* Ghim thanh tiêu đề + thanh tab khi cuộn (bản 3.2) */
+body.mr-pro .topbar { position: sticky; top: 0; z-index: 40; background: #fff !important; }
+body.mr-pro #mrSubTabs { position: sticky; top: var(--mr-tbh, 64px); z-index: 35; background: #fff; padding-top: 6px; box-shadow: 0 6px 10px -8px rgba(60,48,25,.18); }
+/* 📌 Ghi nhớ */
+.mr-nw { position: relative; display: inline-flex; }
+.mr-np { position: absolute; top: calc(100% + 8px); right: 0; z-index: 210; width: 460px; max-width: calc(100vw - 24px); background: #fff; border: 1px solid #ece7de; border-radius: 16px; box-shadow: 0 22px 50px rgba(60,48,25,.22); text-align: left; }
+.mr-np-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px 10px; border-bottom: 1px solid #f1ede6; }
+.mr-np-hd b { font-size: 15px; }
+.mr-np-bd { max-height: min(64vh, 560px); overflow-y: auto; padding: 6px 10px 10px; }
+.mr-ni { padding: 10px 6px; border-bottom: 1px solid #f3efe8; }
+.mr-ni:last-child { border-bottom: 0; }
+.mr-ni-h { display: flex; align-items: center; gap: 6px; }
+.mr-ni-h b { flex: 1; font-size: 14px; min-width: 0; }
+.mr-ni-v { margin-top: 4px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: #3f3a33; max-height: 120px; overflow: auto; }
+.mr-ni-v a { color: #a86b00; }
+.mr-ne { display: grid; gap: 6px; padding: 10px 6px; border-bottom: 1px dashed #ece7de; }
+.mr-ne .row { display: flex; gap: 6px; }
+.mr-ne input, .mr-ne textarea { font: inherit; font-size: 13.5px; border: 1px solid #e2dbcf; border-radius: 10px; padding: 7px 10px; width: 100%; background: #fff; color: inherit; }
+.mr-ne textarea { min-height: 64px; resize: vertical; }
+.mr-np-ft { display: flex; gap: 8px; justify-content: flex-end; padding: 10px 14px; border-top: 1px solid #f1ede6; }
+@media (max-width: 700px) { .mr-np { position: fixed; top: 64px; left: 12px; right: 12px; width: auto; } }
+/* ⚙️ Môn & lệ phí */
+.mr-set-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.mr-set-tabs button { border: 1px solid #ece7de; background: #fff; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; color: #3f3a33; }
+.mr-set-tabs button.on { background: #fff4d6; border-color: #e0a21a; color: #7a4f00; }
+.mr-set-sec { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6a6358; margin: 14px 0 6px; display: flex; align-items: center; gap: 8px; }
+.mr-set-sec .sp { flex: 1; }
+.mr-set-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mr-set-t th { text-align: left; font-weight: 700; color: #6a6358; font-size: 12px; padding: 4px 4px; }
+.mr-set-t td { padding: 3px 4px; vertical-align: middle; }
+.mr-set-t input, .mr-set-t select, .mr-set-g textarea, .mr-set-g input { font: inherit; font-size: 13px; border: 1px solid #e2dbcf; border-radius: 8px; padding: 6px 8px; width: 100%; background: #fff; color: inherit; }
+.mr-set-t input.n { text-align: right; }
+.mr-set-t input:disabled { background: #f7f4ee; color: #b0a898; }
+.mr-set-t .del { border: 1px solid #ece7de; background: #fff; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; }
+.mr-set-g { display: grid; grid-template-columns: 1fr 1fr 200px; gap: 10px; }
+.mr-set-g textarea { min-height: 110px; resize: vertical; }
+.mr-set-g label { font-size: 12.5px; font-weight: 700; color: #3f3a33; display: block; margin-bottom: 4px; }
+.mr-set-src { font-size: 12.5px; color: #6a6358; }
+.mr-set-src b { color: #7a4f00; }
+@media (max-width: 900px) { .mr-set-g { grid-template-columns: 1fr; } .mr-set-t { display: block; overflow-x: auto; } }
+/* 🔑 chọn nhanh nhóm S1/S2 */
+.mc-quick { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #3f3a33; }
+.mc-quick button { border: 1px solid #e2dbcf; background: #fff; border-radius: 999px; padding: 4px 14px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.mc-quick button.on { background: #fff4d6; border-color: #e0a21a; color: #7a4f00; }
 /* Nút chọn khu vực trên thanh tiêu đề */
 body.mr-pro .mr-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: #f3f0ea; border: 1px solid var(--p-line); }
 body.mr-pro .mr-segb { border: 0; background: transparent; color: var(--p-tx2); font: inherit; font-weight: 500; font-size: 13px; padding: 5px 12px; border-radius: 999px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; transition: background .2s, color .2s; }
@@ -480,6 +526,11 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
     <a class="btn btn-ghost btn-sm" id="mrSheetLink" target="_blank" rel="noopener">🔗 Google Sheet</a>
     <button class="btn btn-ghost btn-sm" id="mrCfgBtn" type="button" title="Bảng mã, khu vực, kiểu xếp">⚙️ Cài đặt</button>
     <button class="btn btn-ghost btn-sm" id="mrReload" type="button" title="Tải lại từ Google Sheet">↻</button>
+  </span>
+  <span class="mr-actg">
+    <span class="mr-nw"><button class="btn btn-ghost btn-sm" id="mrNotesBtn" type="button" title="Link nhóm Zalo, thông tin hay dùng – bấm để sao chép">📌 Ghi nhớ</button>
+      <div class="mr-np hidden" id="mrNotesPanel"></div></span>
+    <button class="btn btn-ghost btn-sm" id="mrSetBtn" type="button" title="Môn thi, lệ phí thi, gợi ý trạng thái">🧾 Môn &amp; lệ phí</button>
   </span>
 </div>
 
@@ -756,6 +807,21 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
   </div>
 </div>
 
+<!-- ===== CỬA SỔ: MÔN & LỆ PHÍ (bản 3.2) ===== -->
+<div class="modal-backdrop hidden" id="mrMSet">
+  <div class="modal glass mr-wide" style="max-width:1040px">
+    <h3>🧾 Môn thi &amp; lệ phí</h3>
+    <div class="mr-set-tabs" id="mrSetTabs"></div>
+    <div class="mr-set-src" id="mrSetSrc"></div>
+    <div id="mrSetBody"><div class="mr-note">Đang tải...</div></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" id="mrSetReset" style="margin-right:auto" title="Bỏ cài đặt trên web, đọc lại thẻ Hạng Mục">↺ Dùng lại thẻ "Hạng Mục"</button>
+      <button class="btn btn-ghost" type="button" data-mr-close>Hủy</button>
+      <button class="btn btn-primary" type="button" id="mrSetSave">✔ Lưu cài đặt</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===== CỬA SỔ: CẤP MÃ KÍCH HOẠT ===== -->
 <div class="modal-backdrop hidden" id="mrMCode">
   <div class="modal glass mr-wide">
@@ -805,7 +871,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
 </div>
 `,
 
-    unmount: function () { document.body.classList.remove('mr-pro'); },
+    unmount: function () { document.body.classList.remove('mr-pro'); document.body.style.removeProperty('--mr-tbh'); },
 
     mount: function (ctx) {
       const esc = ctx.esc, toast = ctx.toast;
@@ -873,13 +939,13 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       });
 
       /* ================= GIẢI MÃ DỮ LIỆU FORM ================= */
-      function isMos(code) { return !!MOS6[code]; }
+      function isMos(code) { return !!MOS6[code] || KIND[code] === 'mos'; }   // môn tính theo gói MOS 1/2/3 môn
       function normMon(t) {
         const u = String(t || '').toUpperCase().replace(/\s+/g, '');
         if (!u) return '';
         // Môn ngoài MOS (theo Hạng Mục): khớp ký hiệu hoặc tên (bỏ dấu cách)
         const extra = Object.keys(SUBJ).find(function (k) {
-          if (isMos(k)) return false;
+          if (MOS6[k]) return false;
           const kk = k.toUpperCase().replace(/\s+/g, ''), nn = String(SUBJ[k] || '').toUpperCase().replace(/\s+/g, '').replace(/\(.*\)/, '');
           const full = String(SUBJ[k] || '').toUpperCase().replace(/[\s()]+/g, '');
           const inner = ((String(SUBJ[k] || '').match(/\(([^)]*)\)/) || [])[1] || '').toUpperCase().replace(/\s+/g, '');
@@ -890,14 +956,14 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const app = /WORD|^W\d/.test(u) ? 'W' : /EXCEL|^E\d/.test(u) ? 'E' : /PP|POWER/.test(u) ? 'PP' : '';
         return (app && ver) ? app + ver : String(t).trim();
       }
-      function appOf(code) { return !isMos(code) ? code : (/^PP/.test(code) ? 'PP' : code.charAt(0)); }
+      function appOf(code) { return !MOS6[code] ? code : (/^PP/.test(code) ? 'PP' : code.charAt(0)); }
       function parseSubs(monText, ttText) {
         const tts = {};
         String(ttText || '').split(',').forEach(function (x) {
           const t = x.trim().toLowerCase();
           if (!t) return;
           const tt = /thi lại/.test(t) ? 'TL' : (/lần đầu/.test(t) ? 'L1' : '');
-          const nm = normMon(t), ex = (SUBJ[nm] && !isMos(nm)) ? nm : '';   // môn ngoài MOS (vd GEN AI)
+          const nm = normMon(t), ex = (SUBJ[nm] && !MOS6[nm]) ? nm : '';   // môn ngoài MOS (vd GEN AI)
           const app = ex ? ex : /word/.test(t) ? 'W' : /excel/.test(t) ? 'E' : /(ppt|power|pp)/.test(t) ? 'PP' : '';
           if (app && tt) tts[app] = tt;
         });
@@ -944,7 +1010,8 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const n1 = act.filter(function (x) { return x.tt !== 'TL'; }).length;
         const n2 = act.length - n1;
         const m1 = mos.filter(function (x) { return x.tt !== 'TL'; }).length, m2 = mos.length - m1;
-        let total = (m1 ? (F.l1Total[Math.min(m1, 3)] || 0) : 0) + m2 * (F.tlTotal[1] || 870000);
+        const maxN = Math.max.apply(null, Object.keys(F.l1Total || {}).map(Number).filter(Boolean).concat([1]));
+        let total = (m1 ? (F.l1Total[Math.min(m1, maxN)] || 0) : 0) + m2 * (F.tlTotal[1] || 870000);
         // Môn tính phí riêng (vd GEN AI)
         act.forEach(function (x) {
           if (isMos(x.mon)) return;
@@ -1064,7 +1131,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         if (!rec.subs.length) R('Chưa có môn thi', 'mon');
         rec.subs.forEach(function (x) { if (!SUBJ[x.mon]) R('Môn lạ: "' + x.mon + '"', 'mon'); else if (!x.tt) Y(x.mon + ' chưa rõ lần đầu hay thi lại'); });
         const vers = {};
-        rec.subs.forEach(function (x) { if (isMos(x.mon)) vers[/365/.test(x.mon) ? '365' : '19'] = 1; });
+        rec.subs.forEach(function (x) { if (MOS6[x.mon]) vers[/365/.test(x.mon) ? '365' : '19'] = 1; });
         if (Object.keys(vers).length > 1) Y('Lẫn phiên bản 2019 và 365');
         if (!LANG[rec.lang]) R('Ngôn ngữ "' + (rec.lang || 'trống') + '" không phải TV/TA', 'lang');
         if (!String(rec.zalo || '').trim()) Y('Chưa có tên zalo');
@@ -1623,6 +1690,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       async function openFile(id) {
         S.fileId = id;
         $('mrActFiles').classList.add('hidden'); $('mrActWork').classList.remove('hidden');
+        setTimeout(pinOffset, 0);
         $('mrFiles').classList.add('hidden');
         $('mrWork').classList.remove('hidden');
         const f = (CACHE.files || []).find(function (x) { return x.id === id; });
@@ -1644,8 +1712,8 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           ctx.setSub('📄 ' + res.file.name);
           const tNow = new Date();
           $('mrSync').textContent = '● Đã đồng bộ lúc ' + pad2(tNow.getHours()) + ':' + pad2(tNow.getMinutes());
-          if (res.version !== '2.2') {
-            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới (2.2) và Triển khai → Phiên bản mới, nếu không web chưa dùng được chức năng 🗄 Cất gọn file.';
+          if (res.version !== '2.3') {
+            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới (2.3) và Triển khai → Phiên bản mới, nếu không web chưa dùng được 🧾 Môn & lệ phí và 📌 Ghi nhớ.';
             $('mrErr').classList.remove('hidden');
           }
           if (res.cat && res.cat.source === 'none') {
@@ -1696,9 +1764,20 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         Object.keys(SIDES).forEach(function (k) { delete SIDES[k]; });
         list.forEach(function (x) { SIDES[x.id] = shortArea(x.label); SMODE[x.id] = x.mode || (x.id === 'APD' ? 'ngay' : 'ca'); });
         if (!SIDES[S.side]) S.side = list[0].id;
-        // Môn của bảng mã: 6 môn MOS + môn thêm trong Hạng Mục (vd GEN AI)
-        Object.keys(SUBJ).forEach(function (k) { if (!isMos(k)) delete SUBJ[k]; });
-        ((D.cat && D.cat.subjects) || []).forEach(function (x) { if (x.code && !isMos(x.code)) SUBJ[x.code] = x.name || x.code; });
+        applySubjects(D.cat);
+      }
+      // Môn của bảng mã. Có cài ở 🧾 Môn & lệ phí -> đúng danh sách đã cài; chưa cài -> 6 môn MOS + môn thêm trong Hạng Mục (vd GEN AI)
+      function applySubjects(cat) {
+        Object.keys(SUBJ).forEach(function (k) { delete SUBJ[k]; });
+        Object.keys(KIND).forEach(function (k) { delete KIND[k]; });
+        Object.keys(KW).forEach(function (k) { delete KW[k]; });
+        if (cat && cat.cfg) {
+          (cat.subjects || []).forEach(function (x) { if (!x.code) return; SUBJ[x.code] = x.name || x.code; KIND[x.code] = x.kind || 'mos'; if (x.kw) KW[x.code] = x.kw; });
+        } else {
+          Object.assign(SUBJ, MOS6);
+          ((cat && cat.subjects) || []).forEach(function (x) { if (x.code && !MOS6[x.code]) SUBJ[x.code] = x.name || x.code; });
+        }
+        FEE_DEADLINE_DAYS = (cat && Number(cat.feeDays)) || 12;
       }
       function renderAll() {
         if (!D) return;
@@ -2126,7 +2205,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       });
       $('mrDAddSub').addEventListener('click', function () {
         if (EDIT.rec.subs.length >= 3) return;
-        EDIT.rec.subs.push({ mon: 'W19', tt: 'L1', date: '', ca: '', ttThi: 'Thi lần đầu' }); renderDSubs(); renderDFee(); refreshFlags();
+        EDIT.rec.subs.push({ mon: SUBJ.W19 ? 'W19' : Object.keys(SUBJ)[0], tt: 'L1', date: '', ca: '', ttThi: 'Thi lần đầu' }); renderDSubs(); renderDFee(); refreshFlags();
       });
       $('mrDSuggest').addEventListener('click', function () {
         const p = planFor(EDIT.s, EDIT.rec, EDIT.rec.side, usedCount(EDIT.rec.side, EDIT.s.key));
@@ -2343,7 +2422,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const appName = { W: 'Word', E: 'Excel', PP: 'PowerPoint' };   // môn khác: dùng ký hiệu (vd GEN AI)
         const subCard = function (x) {
           const app = SUBJ[x.mon] ? appOf(x.mon) : '';
-          const ver = !isMos(x.mon) ? (SUBJ[x.mon] || x.mon) : (/365/.test(x.mon) ? 'Office 365' : 'Office 2019');
+          const ver = !MOS6[x.mon] ? (SUBJ[x.mon] || x.mon) : (/365/.test(x.mon) ? 'Office 365' : 'Office 2019');
           let ca;
           if (x.ttThi === CANCEL) ca = '<div class="ic-ca cx"><div class="ic-lab">Ca thi</div><div class="v">Đã hủy thi</div></div>';
           else if (x.date && x.ca && !isHourCa(x.ca)) {
@@ -2354,7 +2433,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
               '<div class="ic-small">' + (k < 3 ? 'Buổi sáng' : 'Buổi chiều') + ' · ' + esc(weekday(x.date)) + ', ' + esc(x.date) + '</div>' +
               (roomOf(rec.key, x.date) ? '<div class="ic-small" style="color:#047857;font-weight:800">Phòng thi: ' + esc(roomOf(rec.key, x.date)) + '</div>' : '') + '</div>';
           } else ca = '<div class="ic-ca none"><div class="ic-lab">Ca thi</div><div class="v">' + (x.ttThi === MOVE ? 'Đang chờ xếp lịch mới' : 'Chưa xếp lịch') + '</div></div>';
-          return '<div class="ic-sub"><div class="hd"><div class="ic-ico ' + (isMos(x.mon) ? (app || 'W') : 'AI') + '">' + ({ W: 'W', E: 'X', PP: 'P' }[app] || (isMos(x.mon) ? '?' : 'AI')) + '</div>' +
+          return '<div class="ic-sub"><div class="hd"><div class="ic-ico ' + (MOS6[x.mon] ? (app || 'W') : 'AI') + '">' + ({ W: 'W', E: 'X', PP: 'P' }[app] || (MOS6[x.mon] ? '?' : String(x.mon).slice(0, 2))) + '</div>' +
             '<div><div class="nm">Môn ' + esc(appName[app] || x.mon) + '</div></div></div>' +
             '<div class="ic-tags" style="margin-top:8px"><span class="ic-tag">' + ver + '</span><span class="ic-tag l">Thi ' + esc(lang) + '</span>' +
             '<span class="ic-tag' + (x.tt === 'TL' ? ' tl' : '') + '">' + esc(TT[x.tt] || '') + '</span></div>' + ca + '</div>';
@@ -2395,6 +2474,10 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       let MOSD = null, CODE_RES = [];
       const APP_RE = { W: /word/i, E: /excel/i, PP: /(ppt|power)/i };
       function mosSubjectsFor(app) {
+        if (KW[app]) {   // từ khóa kho mã cài ở 🧾 Môn & lệ phí
+          const k = String(KW[app]).toLowerCase();
+          return ((MOSD && MOSD.subjects) || []).filter(function (x) { return String(x.name).toLowerCase().indexOf(k) >= 0; });
+        }
         if (!APP_RE[app]) {   // môn ngoài MOS (vd GEN AI): tìm môn trong kho có tên chứa ký hiệu, ở mọi nhóm
           const re = new RegExp(String(app).replace(/[.*+?^${}()|[\]\\]/g, '').replace(/\s+/g, '\\s*'), 'i');
           return ((MOSD && MOSD.subjects) || []).filter(function (x) { return re.test(x.name); });
@@ -2435,7 +2518,13 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const subs = activeSubs(rec);
         if (!subs.length) { $('mrCPick').innerHTML = '<div class="mr-note">Học viên chưa có môn thi hợp lệ.</div>'; return; }
         const used = {};
-        $('mrCPick').innerHTML = subs.map(function (x, i) {
+        // Nhóm kho mã có trong các lựa chọn (S1, S2, …) -> nút chọn nhanh
+        const grpOf = function (n) { const m = String(n).match(/^(S\d+)\b/i); return m ? m[1].toUpperCase() : ''; };
+        const grps = {};
+        subs.forEach(function (x) { mosSubjectsFor(appOf(x.mon)).forEach(function (o) { const g = grpOf(o.name); if (g) grps[g] = 1; }); });
+        const glist = Object.keys(grps).sort();
+        const quick = glist.length > 1 ? '<div class="mc-quick">⚡ Lấy mã nhanh từ: ' + glist.map(function (g) { return '<button type="button" data-cg="' + g + '">' + g + '</button>'; }).join('') + '</div>' : '';
+        $('mrCPick').innerHTML = quick + subs.map(function (x, i) {
           const app = appOf(x.mon);
           const opts = mosSubjectsFor(app);
           let def = opts.find(function (o) { return o.left > 0 && !used[o.name] && /^S1\b/i.test(o.name); }) || opts.find(function (o) { return o.left > 0 && !used[o.name]; }) || opts[0];
@@ -2475,6 +2564,19 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           $('mrCPick').innerHTML = '<div class="alert alert-error" style="margin:0">' + esc(err.message) + (/quyền/i.test(err.message) ? ' (Cần được cấp quyền "Mã kích hoạt".)' : '') + '</div>';
         }
       });
+      // ⚡ Chọn nhanh nhóm S1 / S2 cho mọi môn
+      $('mrCPick').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-cg]'); if (!b) return;
+        const g = b.dataset.cg, miss = [];
+        document.querySelectorAll('#mrCPick [data-cs]').forEach(function (sel) {
+          const opt = Array.prototype.find.call(sel.options, function (o) { return !o.disabled && new RegExp('^' + g + '\\b', 'i').test(o.value); });
+          const cb = document.querySelector('#mrCPick [data-ci="' + sel.dataset.cs + '"]');
+          if (opt) { sel.value = opt.value; if (cb) cb.checked = true; }
+          else { miss.push(sel.closest('.mc-row').querySelector('label').textContent.trim()); if (cb) cb.checked = false; }
+        });
+        document.querySelectorAll('#mrCPick [data-cg]').forEach(function (x) { x.classList.toggle('on', x === b); });
+        if (miss.length) toast('Nhóm ' + g + ' không có (hoặc hết) mã cho: ' + miss.join(', ') + '. Đã bỏ tích các môn đó.', 'error');
+      });
       $('mrCIssue').addEventListener('click', async function () {
         const names = Array.prototype.filter.call(document.querySelectorAll('#mrCPick [data-ci]'), function (c) { return c.checked; })
           .map(function (c) { const sel = document.querySelector('#mrCPick [data-cs="' + c.dataset.ci + '"]'); return sel ? sel.value : ''; }).filter(Boolean);
@@ -2511,6 +2613,187 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         copyImage('<div class="cc"><div class="gd" style="margin-top:0">' + esc(g) + '</div></div>', this, 'Đã sao chép ảnh tin nhắn mẫu. Dán (Ctrl + V) vào Zalo.');
       });
       $('mrDImg').addEventListener('click', function () { if (EDIT) copyCardImage(EDIT.s, EDIT.rec, this); });
+
+      /* ================= 📌 GHI NHỚ (link nhóm Zalo, thông tin hay dùng) ================= */
+      let NOTES = null, NOTES_EDIT = false;
+      function linkify(t) { return esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>'); }
+      function firstUrl(t) { const m = String(t || '').match(/https?:\/\/[^\s]+/); return m ? m[0] : ''; }
+      function noteEditRow(n) {
+        return '<div class="mr-ne"><div class="row"><input data-nt maxlength="120" placeholder="Tiêu đề, vd: Nhóm Zalo thi HN tháng 01" value="' + esc(n.t || '') + '">' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-ndel title="Xóa">🗑</button></div>' +
+          '<textarea data-nv maxlength="5000" placeholder="Nội dung / link cần sao chép">' + esc(n.v || '') + '</textarea></div>';
+      }
+      function renderNotes() {
+        const p = $('mrNotesPanel');
+        let body;
+        if (NOTES == null) body = '<div class="mr-note" style="padding:14px 6px">Đang tải...</div>';
+        else if (NOTES_EDIT) body = (NOTES.length ? NOTES : [{}]).map(noteEditRow).join('') + '<div style="padding:8px 6px"><button class="btn btn-ghost btn-sm" type="button" data-nadd>➕ Thêm mục</button></div>';
+        else body = NOTES.length ? NOTES.map(function (n, i) {
+          const u = firstUrl(n.v);
+          return '<div class="mr-ni"><div class="mr-ni-h"><b>' + esc(n.t || '(không tiêu đề)') + '</b>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-ncp="' + i + '" title="Sao chép nội dung">⧉ Sao chép</button>' +
+            (u ? '<a class="btn btn-ghost btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener" title="Mở link">↗</a>' : '') + '</div>' +
+            (n.v ? '<div class="mr-ni-v">' + linkify(n.v) + '</div>' : '') + '</div>';
+        }).join('') : '<div class="mr-note" style="padding:14px 6px">Chưa có ghi nhớ. Bấm ✏️ Sửa để thêm link nhóm Zalo, số tài khoản, câu trả lời hay dùng…</div>';
+        p.innerHTML = '<div class="mr-np-hd"><b>📌 Ghi nhớ</b><span style="flex:1"></span>' +
+          (NOTES_EDIT ? '' : '<button class="btn btn-ghost btn-sm" type="button" data-nedit>✏️ Sửa</button>') + '</div>' +
+          '<div class="mr-np-bd">' + body + '</div>' +
+          (NOTES_EDIT ? '<div class="mr-np-ft"><button class="btn btn-ghost btn-sm" type="button" data-ncancel>Hủy</button><button class="btn btn-primary btn-sm" type="button" data-nsave>✔ Lưu</button></div>' : '');
+      }
+      async function openNotes() {
+        $('mrNotesPanel').classList.remove('hidden'); NOTES_EDIT = false; renderNotes();
+        try { NOTES = (await WCB.call('mregNotesGet')).notes || []; } catch (err) { NOTES = NOTES || []; toast(err.message, 'error'); }
+        renderNotes();
+      }
+      $('mrNotesBtn').addEventListener('click', function (e) {
+        e.stopPropagation();
+        if ($('mrNotesPanel').classList.contains('hidden')) openNotes(); else $('mrNotesPanel').classList.add('hidden');
+      });
+      ctx.on(document, 'click', function (e) { if (!e.target.closest('.mr-nw') && !NOTES_EDIT) $('mrNotesPanel').classList.add('hidden'); });
+      $('mrNotesPanel').addEventListener('click', async function (e) {
+        const cp = e.target.closest('[data-ncp]');
+        if (cp) { const n = NOTES[+cp.dataset.ncp]; await copyText(n.v || n.t); toast('Đã sao chép "' + (n.t || 'ghi nhớ') + '".', 'success'); return; }
+        if (e.target.closest('[data-nedit]')) { NOTES_EDIT = true; renderNotes(); return; }
+        if (e.target.closest('[data-ncancel]')) { NOTES_EDIT = false; renderNotes(); return; }
+        if (e.target.closest('[data-nadd]')) { e.target.closest('[data-nadd]').parentNode.insertAdjacentHTML('beforebegin', noteEditRow({})); return; }
+        const del = e.target.closest('[data-ndel]'); if (del) { del.closest('.mr-ne').remove(); return; }
+        const sv = e.target.closest('[data-nsave]');
+        if (sv) {
+          const items = Array.prototype.map.call($('mrNotesPanel').querySelectorAll('.mr-ne'), function (r) { return { t: r.querySelector('[data-nt]').value.trim(), v: r.querySelector('[data-nv]').value }; })
+            .filter(function (x) { return x.t || x.v.trim(); });
+          busy(sv, true);
+          try { const r = await WCB.call('mregNotesSave', { notes: items }); NOTES = r.notes; NOTES_EDIT = false; renderNotes(); toast(r.message, 'success'); }
+          catch (err) { toast(err.message, 'error'); busy(sv, false); }
+        }
+      });
+
+      /* ================= 🧾 MÔN & LỆ PHÍ (thay phần môn / lệ phí của thẻ Hạng Mục) ================= */
+      let SET = null;   // { profile, profiles, rows, pack, ttFee, ttThi, feeDays, fromWeb }
+      const k1000 = function (n) { return n ? String(Math.round(n / 1000)) : ''; };   // hiển thị theo nghìn đồng
+      function setFromRes(res) {
+        const c = res.cfg, b = res.base || {};
+        const F = b.fees || DEFAULT_FEES;
+        if (c) return { rows: c.subjects.map(function (x) { return Object.assign({}, x); }), pack: c.pack, ttFee: c.ttFee || [], ttThi: c.ttThi || [], feeDays: c.feeDays || 12, fromWeb: true };
+        // Chưa cài trên web: điền sẵn từ thẻ Hạng Mục (6 môn MOS + môn thêm)
+        const rows = Object.keys(MOS6).map(function (k) { return { code: k, name: MOS6[k], kind: 'mos', l1: 0, tl: 0, kw: '' }; });
+        (b.subjects || []).forEach(function (x) {
+          if (!x.code || MOS6[x.code]) return;
+          const e = (F.extra || {})[String(x.code).toUpperCase()] || {};
+          rows.push({ code: x.code, name: x.name || x.code, kind: 'rieng', l1: e.l1 || 0, tl: e.tl || 0, kw: '' });
+        });
+        return { rows: rows, pack: { l1: F.l1Total || {}, tl: F.tlTotal || {}, dep: F.deposit || {} },
+          ttFee: (b.ttFee && b.ttFee.length) ? b.ttFee : ['Đủ lệ phí', 'Đã cọc', 'Chưa có', 'Đủ 1 môn', 'Đủ 2 môn', 'Chưa đủ cọc'],
+          ttThi: (b.ttThi && b.ttThi.length) ? b.ttThi : ['Thi lần đầu', 'Thi lại', MOVE, CANCEL], feeDays: FEE_DEADLINE_DAYS || 12, fromWeb: false };
+      }
+      function setRow(x) {
+        const r = x.kind === 'rieng';
+        return '<tr data-srow><td><input data-k="code" maxlength="20" value="' + esc(x.code || '') + '" placeholder="vd: W19"></td>' +
+          '<td><input data-k="name" maxlength="80" value="' + esc(x.name || '') + '" placeholder="vd: Office 2019 Word"></td>' +
+          '<td><select data-k="kind"><option value="mos"' + (r ? '' : ' selected') + '>Gói MOS (1/2/3 môn)</option><option value="rieng"' + (r ? ' selected' : '') + '>Tính riêng</option></select></td>' +
+          '<td><input class="n" data-k="l1" inputmode="numeric" value="' + k1000(x.l1) + '"' + (r ? '' : ' disabled') + ' placeholder="nghìn đ"></td>' +
+          '<td><input class="n" data-k="tl" inputmode="numeric" value="' + k1000(x.tl) + '"' + (r ? '' : ' disabled') + ' placeholder="nghìn đ"></td>' +
+          '<td><input data-k="kw" maxlength="40" value="' + esc(x.kw || '') + '" placeholder="tự dò"></td>' +
+          '<td><button class="del" type="button" data-sdel title="Xóa môn">🗑</button></td></tr>';
+      }
+      function renderSet() {
+        $('mrSetTabs').innerHTML = (SET.profiles || PROFILES).map(function (p) {
+          return '<button type="button" data-sprof="' + esc(p.id) + '"' + (p.id === SET.profile ? ' class="on"' : '') + '>' + esc(p.id === 'APD' ? '🏫 Trường APD' : '🏙 ' + (p.name || p.id)) + '</button>';
+        }).join('');
+        $('mrSetSrc').innerHTML = SET.fromWeb ? '✅ Đang dùng <b>cài đặt trên web</b> cho bảng mã này (thay cho phần môn / lệ phí của thẻ "Hạng Mục").'
+          : 'ℹ️ Chưa cài trên web – đang đọc từ thẻ <b>"Hạng Mục"</b>. Sửa rồi bấm <b>✔ Lưu cài đặt</b> để web dùng cài đặt này.';
+        const P = SET.pack || {};
+        const packRow = function (n) {
+          return '<tr><td><b>' + n + ' môn</b></td>' + ['l1', 'tl', 'dep'].map(function (k) {
+            return '<td><input class="n" data-pk="' + k + '" data-pn="' + n + '" inputmode="numeric" value="' + k1000((P[k] || {})[n]) + '" placeholder="—"></td>';
+          }).join('') + '</tr>';
+        };
+        $('mrSetBody').innerHTML =
+          '<div class="mr-set-sec">1. Môn thi<span class="sp"></span><button class="btn btn-ghost btn-sm" type="button" id="mrSetAdd">➕ Thêm môn</button></div>' +
+          '<table class="mr-set-t"><thead><tr><th style="width:110px">Ký hiệu</th><th>Tên đầy đủ (hiện trên tin nhắn, phiếu)</th><th style="width:170px">Tính lệ phí</th><th style="width:110px">Riêng · lần đầu</th><th style="width:110px">Riêng · thi lại</th><th style="width:140px">Từ khóa kho mã</th><th style="width:40px"></th></tr></thead>' +
+          '<tbody id="mrSetRows">' + SET.rows.map(setRow).join('') + '</tbody></table>' +
+          '<div class="mr-note" style="margin-top:4px">Lệ phí theo <b>nghìn đồng</b>. "Gói MOS": cộng chung theo bảng gói bên dưới. "Tính riêng": mỗi môn 1 giá (vd GEN AI). Từ khóa kho mã: chữ có trong tên môn ở 🔑 Mã kích hoạt (để trống = tự dò Word / Excel / PowerPoint hoặc theo ký hiệu).</div>' +
+          '<div class="mr-set-sec">2. Lệ phí gói môn MOS (nghìn đồng)</div>' +
+          '<table class="mr-set-t" style="max-width:620px"><thead><tr><th style="width:80px">Gói</th><th>Tổng lệ phí lần đầu</th><th>Tổng lệ phí thi lại</th><th>Cọc</th></tr></thead><tbody>' + [1, 2, 3, 4].map(packRow).join('') + '</tbody></table>' +
+          '<div class="mr-note" style="margin-top:4px">Ô trống = không dùng. Thi lại tính mỗi môn theo giá "thi lại 1 môn". Không có cọc (vd APD) thì để trống cột Cọc.</div>' +
+          '<div class="mr-set-sec">3. Gợi ý</div>' +
+          '<div class="mr-set-g"><div><label>Trạng thái lệ phí (mỗi dòng 1 gợi ý)</label><textarea id="mrSetFee">' + esc(SET.ttFee.join('\n')) + '</textarea></div>' +
+          '<div><label>Trạng thái thi (mỗi dòng 1 gợi ý)</label><textarea id="mrSetTt">' + esc(SET.ttThi.join('\n')) + '</textarea></div>' +
+          '<div><label>Hạn chót lệ phí: trước ngày thi (ngày)</label><input id="mrSetDays" inputmode="numeric" value="' + esc(SET.feeDays) + '"><div class="mr-note" style="margin-top:4px">12 → thi ngày 20 thì hạn chót ngày 08. Cũng là ngày làm danh sách chốt.</div></div></div>';
+      }
+      function readSet() {
+        const n1000 = function (v) { const x = parseFloat(String(v).replace(/[^\d.]/g, '')); return x ? Math.round(x * 1000) : 0; };
+        SET.rows = Array.prototype.map.call(document.querySelectorAll('#mrSetRows [data-srow]'), function (tr) {
+          const g = function (k) { return tr.querySelector('[data-k="' + k + '"]').value; };
+          return { code: g('code').trim().toUpperCase(), name: g('name').trim(), kind: g('kind'), l1: n1000(g('l1')), tl: n1000(g('tl')), kw: g('kw').trim() };
+        });
+        const pack = { l1: {}, tl: {}, dep: {} };
+        document.querySelectorAll('#mrSetBody [data-pk]').forEach(function (i) { const v = n1000(i.value); if (v) pack[i.dataset.pk][i.dataset.pn] = v; });
+        SET.pack = pack;
+        const lines = function (id) { return $(id).value.split('\n').map(function (t) { return t.trim(); }).filter(Boolean); };
+        SET.ttFee = lines('mrSetFee'); SET.ttThi = lines('mrSetTt');
+        SET.feeDays = parseInt($('mrSetDays').value, 10) || 12;
+      }
+      async function loadSet(profile) {
+        $('mrSetBody').innerHTML = '<div class="mr-note">Đang tải...</div>'; $('mrSetSrc').textContent = '';
+        try {
+          const res = await WCB.call('mregCfgGet', { profile: profile });
+          if (res.version !== '2.3') { $('mrSetBody').innerHTML = '<div class="alert alert-error" style="margin:0">Apps Script chưa cập nhật MosReg.gs bản 2.3.</div>'; return; }
+          SET = Object.assign({ profile: res.profile, profiles: res.profiles }, setFromRes(res));
+          renderSet();
+        } catch (err) {
+          $('mrSetBody').innerHTML = '<div class="alert alert-error" style="margin:0">' + esc(/không hợp lệ/i.test(err.message) ? 'Apps Script chưa cập nhật MosReg.gs bản 2.3.' : err.message) + '</div>';
+        }
+      }
+      $('mrSetBtn').addEventListener('click', function () {
+        openModal('mrMSet');
+        loadSet((D && D.cat && D.cat.profile && D.cat.profile.id) || (SET && SET.profile) || 'CHUNG');
+      });
+      $('mrSetTabs').addEventListener('click', function (e) { const b = e.target.closest('[data-sprof]'); if (b && (!SET || b.dataset.sprof !== SET.profile)) loadSet(b.dataset.sprof); });
+      $('mrSetBody').addEventListener('click', function (e) {
+        if (e.target.closest('#mrSetAdd')) {
+          $('mrSetRows').insertAdjacentHTML('beforeend', setRow({ kind: 'mos' }));
+          $('mrSetRows').lastElementChild.querySelector('input').focus(); return;
+        }
+        const d = e.target.closest('[data-sdel]'); if (d) d.closest('tr').remove();
+      });
+      $('mrSetBody').addEventListener('change', function (e) {
+        const s = e.target.closest('[data-k="kind"]'); if (!s) return;
+        const tr = s.closest('tr'), r = s.value === 'rieng';
+        tr.querySelectorAll('[data-k="l1"],[data-k="tl"]').forEach(function (i) { i.disabled = !r; if (!r) i.value = ''; });
+      });
+      async function afterSetSaved() {
+        if (D && S.fileId) await reload();
+      }
+      $('mrSetSave').addEventListener('click', async function () {
+        if (!SET) return;
+        readSet();
+        const bad = SET.rows.find(function (x) { return !x.code; });
+        if (bad) { toast('Có môn chưa ghi ký hiệu.', 'error'); return; }
+        const noFee = SET.rows.find(function (x) { return x.kind === 'rieng' && !x.l1; });
+        if (noFee) { toast('Môn ' + noFee.code + ' tính riêng nhưng chưa có lệ phí lần đầu.', 'error'); return; }
+        const btn = this; busy(btn, true, 'Đang lưu...');
+        try {
+          const r = await WCB.call('mregCfgSave', { profile: SET.profile, cfg: { subjects: SET.rows, pack: SET.pack, ttFee: SET.ttFee, ttThi: SET.ttThi, feeDays: SET.feeDays } });
+          toast(r.message + ' Đang tải lại file…', 'success'); closeModals(); await afterSetSaved();
+        } catch (err) { toast(err.message, 'error'); }
+        busy(btn, false);
+      });
+      $('mrSetReset').addEventListener('click', async function () {
+        if (!SET) return;
+        if (!confirm('Bỏ cài đặt môn & lệ phí trên web của bảng mã này và đọc lại thẻ "Hạng Mục"?')) return;
+        const btn = this; busy(btn, true);
+        try { const r = await WCB.call('mregCfgSave', { profile: SET.profile, cfg: null }); toast(r.message, 'success'); closeModals(); await afterSetSaved(); }
+        catch (err) { toast(err.message, 'error'); }
+        busy(btn, false);
+      });
+
+      /* ================= GHIM THANH TIÊU ĐỀ + TAB ================= */
+      function pinOffset() {
+        const tb = document.querySelector('.topbar');
+        if (tb) document.body.style.setProperty('--mr-tbh', tb.offsetHeight + 'px');
+      }
+      ctx.on(window, 'resize', pinOffset);
+      setTimeout(pinOffset, 0);
 
       /* ================= LỊCH & CA ================= */
       function renderSlots() {
