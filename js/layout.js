@@ -27,6 +27,8 @@ const WCB_MENU = [
     desc: 'Học viên điền thông tin nhận chứng chỉ, xem ai đã điền' },
   { id: 'notice',    label: 'Tạo thông báo',     icon: '📣', perm: 'notice', group: 'work',
     desc: 'Ghép thông báo mở đăng ký thi MOS để gửi nhóm Zalo' },
+  { id: 'onthi',     label: 'Ôn thi sinh viên',  icon: '📚', perm: 'onthi', group: 'work',
+    desc: 'Duyệt đăng ký, cấp mã + tài liệu, gửi mail cho học viên ôn thi' },
   { id: 'admin',     label: 'Quản lý tài khoản', icon: '👥', adminOnly: true }
 ];
 WCB_MENU.forEach(function (m) { m.href = 'app.html#' + m.id; });

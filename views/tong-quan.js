@@ -17,6 +17,7 @@
     mosreg: ['Danh sách file', 'Xếp ca', 'DS chính thức'],
     cert: ['Xuất đóng gói', 'Vận chuyển', 'Đã gửi'],
     notice: ['Chọn khu vực', 'Trộn nội dung', 'Duyệt & sao chép'],
+    onthi: ['Duyệt', 'Cấp phát', 'Gửi mail'],
     admin: ['Duyệt tài khoản', 'Cấp quyền']
   };
   /* ✏️ Có thể sửa: câu chúc dưới lời chào */
