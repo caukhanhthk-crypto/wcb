@@ -1,5 +1,5 @@
 /*********************************************************
- *  thk | CÔNG VIỆC: 📚 ÔN THI SINH VIÊN  – bản 2.0
+ *  thk | CÔNG VIỆC: 📚 ÔN THI SINH VIÊN  – bản 2.1
  *  Màn 1: các đợt ôn thi đã kết nối (thẻ) – Mở, 🔗 Sheet, ⚙️ Sửa kết nối, 🗄 Cất gọn
  *  Màn 2 (mở 1 đợt):
  *    🧾 Duyệt     : lấy danh sách chờ cấp, tích Loại bỏ, bấm Cấp dữ liệu
@@ -9,10 +9,14 @@
  *    ✉️ Mẫu tin nhắn: dùng chung cho mail và tin nhắn Zalo
  *  Bấm 1 học viên -> cửa sổ: thông tin, các môn (mã, tài liệu, nhóm Zalo), nội dung tin nhắn
  *  để 📋 sao chép gửi Zalo / ✉️ gửi mail / ✔ đánh dấu đã gửi.
+ *  (2.1) 📚 Môn học: xem môn Có phí / Miễn phí, thêm / sửa môn, thêm mã kích hoạt (sheet Dữ liệu)
+ *        ✋ Cấp tay: cấp môn cho người không đăng ký qua Form · ✏️ Sửa thông tin học viên
+ *        📖 Hướng dẫn chi tiết (đi kèm từng bản web, sửa web là sửa luôn hướng dẫn)
  *  Cấp quyền Drive + gửi mail chạy bằng GMAIL CHỦ TÀI LIỆU (script trong file Sheet).
  *********************************************************/
 (function () {
-  const NEED = '2.1';   // phiên bản CapQuyenTaiLieu.gs cần có
+  const NEED = '3.0';   // phiên bản CapQuyenTaiLieu.gs cần có
+  const WEB_VER = '2.1';
   const STORE_ARC = 'thk_ot_arc';
   // ✏️ Có thể sửa: mẫu tin nhắn mặc định (khi đợt chưa lưu mẫu)
   const DEF_TPL = {
@@ -23,14 +27,97 @@
   };
   const PH = [['{TEN}', 'Tên Zalo'], ['{GMAIL}', 'Gmail'], ['{MON}', 'Tên môn'], ['{MA}', 'Mã kích hoạt'], ['{LINK}', 'Link tài liệu'], ['{HD}', 'Hướng dẫn học'], ['{NHOM}', 'Tên nhóm Zalo'], ['{LINKZALO}', 'Link nhóm Zalo']];
 
+
+  /* ================= 📖 HƯỚNG DẪN (đi kèm bản web) =================
+   * ✏️ Mỗi lần web / script thay đổi, sửa luôn phần này để hướng dẫn khớp với web.
+   * Mỗi mục: [mã, tiêu đề, nội dung HTML]
+   */
+  const GUIDE = [
+    ['tong-quan', '1. Hệ thống chạy thế nào', `
+      <p>Mỗi <b>đợt ôn thi</b> là 1 file Google Sheet có các sheet: <b>Form</b> · <b>Data</b> (câu trả lời Google Form) · <b>Dữ liệu</b> (danh sách môn) · <b>Duyệt</b> · <b>Cấp phát</b>.</p>
+      <ol><li>Học viên điền Google Form → câu trả lời vào sheet <b>Data</b>.</li>
+        <li><b>🧾 Duyệt</b>: web lọc học viên hợp lệ (tự bỏ trùng) → bạn tích <b>Loại bỏ</b> người không cấp.</li>
+        <li><b>✅ Cấp dữ liệu</b>: web cấp mã kích hoạt, ghi sheet Cấp phát, chia sẻ tài liệu Drive.</li>
+        <li><b>📤 Cần gửi</b>: gửi mail hoặc sao chép tin nhắn gửi Zalo → học viên chuyển sang <b>✅ Đã gửi</b>.</li></ol>
+      <div class="note">🔑 Cấp quyền Drive và gửi mail phải làm bằng <b>gmail chủ tài liệu</b>. Vì vậy trong mỗi file Sheet có 1 script chạy bằng gmail đó. Web thk ra lệnh cho script qua <b>link Ứng dụng web</b> (địa chỉ) + <b>mã kết nối</b> (mật khẩu). Mỗi đợt chỉ kết nối 1 lần.</div>`],
+    ['chuan-bi', '2. Chuẩn bị file Sheet đợt mới', `
+      <p>Cách nhanh nhất: <b>tạo bản sao file đợt cũ</b>.</p>
+      <ol><li>Đăng nhập bằng <b>gmail chủ tài liệu</b>, mở file đợt cũ → <b>Tệp → Tạo bản sao</b>.</li>
+        <li>Trong file mới: xóa các dòng dữ liệu cũ (từ dòng 2) ở sheet <b>Data</b>, <b>Duyệt</b>, <b>Cấp phát</b>. Giữ nguyên dòng tiêu đề.</li>
+        <li>Gắn Google Form mới ghi câu trả lời vào sheet <b>Data</b> (hoặc dùng bản sao Form đi kèm).</li>
+        <li>Sheet <b>Dữ liệu</b>: kiểm tra môn, link, mã kích hoạt (có thể sửa ngay trên web ở tab <b>📚 Môn học</b> sau khi kết nối).</li></ol>
+      <div class="warn">⚠️ Bản sao <b>không</b> mang theo Ứng dụng web và mã kết nối. Với mỗi file mới phải làm lại mục 3 → 6.</div>`],
+    ['script', '3. Dán script vào file Sheet', `
+      <ol><li>Mở file Sheet (bằng gmail chủ tài liệu) → <b>Tiện ích mở rộng → Apps Script</b>.</li>
+        <li>Xóa hết code cũ trong file <code>Mã.gs</code> → dán code <b>CapQuyenTaiLieu.gs bản ${NEED}</b> → bấm 💾 <b>Lưu</b>.</li>
+        <li>Chọn hàm <code>onOpen</code> ở thanh trên → bấm <b>▶ Chạy</b> → <b>Xem lại quyền</b> → chọn gmail chủ tài liệu → <b>Nâng cao → Đi tới … (không an toàn)</b> → <b>Cho phép</b>.</li>
+        <li>Quay lại tab Sheet, tải lại trang (F5) → thấy menu <b>Anh The Time</b> là xong.</li></ol>
+      <div class="note">Script cần quyền: Google Sheet, Drive (chia sẻ tài liệu), Gmail (gửi mail), Google Form (thêm môn vào Form), gọi web bên ngoài.</div>`],
+    ['ket-noi', '4. Lấy mã kết nối', `
+      <ol><li>Trong file Sheet: menu <b>Anh The Time → 6. Kết nối web thk</b>.</li>
+        <li>Nếu đã có mã: bấm <b>YES</b> để xem lại mã cũ (bấm <b>NO</b> chỉ khi muốn tạo mã mới vì lộ mã).</li>
+        <li>Bôi đen dãy ký tự sau chữ <b>MÃ KẾT NỐI</b> → <b>Ctrl + C</b>.</li></ol>
+      <div class="warn">⚠️ Không gửi mã kết nối cho người khác. Tạo mã mới thì phải vào web <b>⚙️ Kết nối</b> dán mã mới.</div>`],
+    ['trien-khai', '5. Lấy link Ứng dụng web (/exec)', `
+      <ol><li>Trong Apps Script: <b>Triển khai → Tác vụ triển khai mới</b>.</li>
+        <li>Bấm ⚙️ cạnh "Chọn loại" → <b>Ứng dụng web</b>.</li>
+        <li>Mô tả: tùy ý (vd "thk"). <b>Thực thi với tư cách: Tôi</b> (gmail chủ tài liệu). <b>Người có quyền truy cập: Bất kỳ ai</b>.</li>
+        <li>Bấm <b>Triển khai</b> → nếu hỏi quyền thì <b>Cho phép</b>.</li>
+        <li>Chép <b>URL ứng dụng web</b> (dạng <code>https://script.google.com/macros/s/…/exec</code>).</li></ol>
+      <div class="warn">⚠️ Không dùng link kết thúc bằng <code>/dev</code>. Chỉ làm "Tác vụ triển khai mới" <b>1 lần</b> cho mỗi file; lần sau cập nhật thì xem mục 7.</div>`],
+    ['them-dot', '6. Kết nối đợt trên web thk', `
+      <ol><li>Vào <b>📚 Ôn thi sinh viên</b> → <b>＋ Kết nối đợt</b>.</li>
+        <li><b>Tên đợt</b>: tên dễ nhận ra, vd "Ôn thi SV APD Đợt 4 HK1 2026-2027".</li>
+        <li><b>Link file Google Sheet</b>: chép thanh địa chỉ khi mở file Sheet.</li>
+        <li><b>Link Ứng dụng web</b>: link <code>/exec</code> ở mục 5. <b>Mã kết nối</b>: mã ở mục 4.</li>
+        <li>Bấm <b>✔ Lưu &amp; kiểm tra</b>. Đúng thì đợt hiện thành 1 thẻ, bấm <b>Mở</b> để làm việc.</li></ol>
+      <p>Sửa lại sau: bấm ⚙️ trên thẻ đợt (để trống ô mã = giữ mã cũ). Đợt đã xong: bấm 🗄 <b>Cất gọn</b>.</p>`],
+    ['cap-nhat', '7. Khi web báo cần cập nhật script', `
+      <p>Khi web hiện dòng đỏ "Script trong file Sheet đang là bản …":</p>
+      <ol><li>Mở Apps Script của file Sheet → dán code mới → 💾 Lưu.</li>
+        <li><b>Triển khai → Quản lý tác vụ triển khai</b> → chọn bản đang dùng → bấm ✏️ <b>Chỉnh sửa</b>.</li>
+        <li>Ô <b>Phiên bản</b> → chọn <b>Phiên bản mới</b> → <b>Triển khai</b>.</li></ol>
+      <div class="note">✅ Làm theo cách này thì <b>link /exec và mã kết nối giữ nguyên</b>, không phải sửa gì trên web. Nếu script mới cần thêm quyền, Google sẽ hỏi → bấm Cho phép.</div>`],
+    ['quy-trinh', '8. Làm hằng ngày', `
+      <ol><li><b>🧾 Duyệt</b> → <b>↻ Lấy danh sách chờ cấp</b>. Xem bill, ghi chú; tích ô để <b>Loại bỏ</b> môn không cấp; ✏️ <b>Sửa</b> nếu học viên ghi sai tên / gmail / SĐT.</li>
+        <li>Bấm <b>✅ Cấp dữ liệu</b>.</li>
+        <li><b>📤 Cần gửi</b>: bấm 1 học viên → kiểm tra nội dung → <b>📋 Sao chép tin nhắn</b> dán vào Zalo rồi bấm <b>✔ Đánh dấu đã gửi</b>, hoặc bấm <b>✉️ Gửi mail</b>. Gửi nhiều người: tích chọn → nút ở thanh dưới.</li>
+        <li><b>✅ Đã gửi</b>: tìm lại học viên đã gửi; bấm ↩ Bỏ đánh dấu nếu cần gửi lại.</li>
+        <li><b>✉️ Mẫu tin nhắn</b>: sửa mẫu dùng chung cho mail và Zalo.</li></ol>`],
+    ['mon-hoc', '9. Môn học (sheet Dữ liệu)', `
+      <p>Tab <b>📚 Môn học</b> chia môn thành <b>💰 Có phí</b> và <b>🎁 Miễn phí</b>, xem mã kích hoạt còn lại, số học viên đã cấp.</p>
+      <ol><li>Lần đầu: bấm <b>⬆️ Nâng cấp sheet Dữ liệu</b> (chèn dòng 10 "Học phí", tự điền theo tên môn).</li>
+        <li><b>➕ Thêm môn</b> / bấm vào 1 môn để sửa: tên đăng ký, tên hiển thị, học phí (0 = miễn phí), nhóm Zalo, link tài liệu, file Drive cấp quyền, hướng dẫn học, <b>thêm mã kích hoạt</b> (dán mỗi dòng 1 mã).</li>
+        <li>Tích <b>Cập nhật lựa chọn trên Google Form</b> để web tự thêm môn mới / đổi tên môn trên Form.</li></ol>
+      <table><tr><th>Dòng</th><th>Nội dung</th></tr><tr><td>1</td><td>STT (không sửa)</td></tr><tr><td>2</td><td>Tên môn đăng ký (giống hệt Form)</td></tr><tr><td>3</td><td>Tên hiển thị</td></tr><tr><td>4–5</td><td>Tên / link nhóm Zalo</td></tr><tr><td>6</td><td>Link tài liệu</td></tr><tr><td>7–8</td><td>ID file Drive, quyền</td></tr><tr><td>9</td><td>Hướng dẫn học</td></tr><tr><td>10</td><td>Học phí (nghìn đồng)</td></tr><tr><td>11 →</td><td>Mã kích hoạt, mỗi ô 1 mã</td></tr></table>
+      <div class="warn">⚠️ Không xóa / đổi thứ tự cột môn trong sheet Dữ liệu (STT môn = số cột, sheet Cấp phát dựa vào STT).</div>`],
+    ['cap-tay', '10. Cấp tay & sửa học viên', `
+      <ul><li><b>✋ Cấp tay</b> (nút trên cùng): cho người <b>không đăng ký qua Form</b>. Nhập họ tên, gmail, SĐT → chọn môn (chia Có phí / Miễn phí) → <b>✅ Cấp tay</b>. Học viên hiện ở tab 📤 Cần gửi với nhãn ✋ cấp tay.</li>
+        <li>Web không cấp trùng: gmail / SĐT đã được cấp môn đó thì tự bỏ qua.</li>
+        <li><b>✏️ Sửa thông tin</b>: ở tab Duyệt (nút ✏️ Sửa) hoặc trong cửa sổ học viên. Sửa cùng lúc sheet Data, Duyệt, Cấp phát. <b>Đổi gmail</b> thì web gỡ quyền tài liệu của gmail cũ và chia sẻ cho gmail mới.</li></ul>`],
+    ['loi', '11. Lỗi thường gặp', `
+      <table><tr><th>Web báo</th><th>Cách sửa</th></tr>
+        <tr><td>Sai mã kết nối</td><td>Xem lại mã (mục 4) → ⚙️ Kết nối dán lại.</td></tr>
+        <tr><td>Lệnh không hợp lệ: …</td><td>Script trong file Sheet là bản cũ → mục 7.</td></tr>
+        <tr><td>Không kết nối được / trả về trang HTML</td><td>Link phải là <code>/exec</code>; quyền truy cập phải là <b>Bất kỳ ai</b> (mục 5).</td></tr>
+        <tr><td>Không có quyền UrlFetchApp…</td><td>Trong Apps Script <b>wcb-api</b> chạy hàm <code>ontCapQuyen</code> một lần, rồi triển khai Phiên bản mới.</td></tr>
+        <tr><td>"Đã xảy ra lỗi không xác định" khi cấp quyền</td><td>Mở cửa sổ ẩn danh, chỉ đăng nhập đúng 1 tài khoản rồi làm lại.</td></tr>
+        <tr><td>Chia sẻ tài liệu: Lỗi</td><td>Gmail chủ tài liệu phải là chủ / người chỉnh sửa file; gmail học viên phải là tài khoản Google. Sửa xong bấm 🔁 Chia sẻ lại.</td></tr>
+        <tr><td>Hết mã</td><td>Tab 📚 Môn học → bấm môn → dán mã mới.</td></tr>
+        <tr><td>Chưa sửa được Google Form</td><td>File chưa gắn Form, hoặc script chưa có quyền Form: chạy lại 1 hàm trong Apps Script để cho phép.</td></tr></table>
+      <div class="note">ℹ️ Google đôi khi đổi tên nút / vị trí menu. Nếu không thấy đúng chữ trong hướng dẫn, tìm nút có ý nghĩa tương tự.</div>`]
+  ];
+
   WCB_VIEW({
     id: 'onthi',
     title: 'Ôn thi sinh viên',
     sub: 'Đợt ôn thi đã kết nối',
     actions:
-      '<span class="ot-actg" id="otActList"><button class="btn btn-primary btn-sm" id="otAddBtn" type="button">＋ Kết nối đợt</button></span>' +
+      '<span class="ot-actg" id="otActList"><button class="btn btn-ghost btn-sm" type="button" data-ot-guide>📖 Hướng dẫn</button><button class="btn btn-primary btn-sm" id="otAddBtn" type="button">＋ Kết nối đợt</button></span>' +
       '<span class="ot-actg hidden" id="otActWork">' +
         '<button class="btn btn-ghost btn-sm" id="otBack" type="button">← Đợt</button>' +
+        '<button class="btn btn-primary btn-sm" id="otManBtn" type="button" title="Cấp môn cho người không đăng ký qua Form">✋ Cấp tay</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-ot-guide>📖 Hướng dẫn</button>' +
         '<a class="btn btn-ghost btn-sm" id="otSheet" target="_blank" rel="noopener" title="Mở file Google Sheet của đợt">🔗 Google Sheet</a>' +
         '<button class="btn btn-ghost btn-sm" id="otConnBtn" type="button">⚙️ Kết nối</button>' +
         '<button class="btn btn-ghost btn-sm" id="otReload" type="button" title="Tải lại">↻</button>' +
@@ -138,7 +225,48 @@
 .ot-guide { font-size: 13.5px; line-height: 1.6; background: #faf8f4; border-radius: 12px; padding: 10px 14px; margin-top: 12px; }
 .ot-guide summary { cursor: pointer; font-weight: 700; }
 .ot-guide ol { margin: 6px 0 0 18px; }
+.ot-mtbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ot-mtbl th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-faint); padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.ot-mtbl td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ot-mtbl tr.r { cursor: pointer; }
+.ot-mtbl tr.r:hover td { background: #fffaf0; }
+.ot-mtbl .sub { display: block; font-size: 12px; color: var(--text-faint); margin-top: 2px; max-width: 560px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ot-msec { display: flex; align-items: center; gap: 10px; margin: 16px 0 6px; font-size: 16px; font-weight: 700; }
+.ot-msec:first-child { margin-top: 0; }
+.ot-fee { font-weight: 700; color: #7a4f00; white-space: nowrap; }
+.ot-fee.free { color: #1f6b3d; }
+.ot-ln { display: inline-flex; gap: 6px; }
+.ot-ln a, .ot-ln span { text-decoration: none; font-size: 15px; }
+.ot-ln .no { opacity: .25; }
+.ot-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.ot-form textarea { width: 100%; font: inherit; font-size: 14px; line-height: 1.5; border: 1px solid var(--field-border); border-radius: 12px; padding: 8px 12px; background: #fff; color: var(--text); resize: vertical; }
+.ot-form .hint { font-size: 12.5px; color: var(--text-faint); margin-top: 3px; }
+.ot-form .chk { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 12px; font-weight: 600; }
+.ot-form .chk input { width: 18px; height: 18px; accent-color: #d99a0b; }
+.ot-pick { border: 1px solid var(--line); border-radius: 14px; max-height: 340px; overflow: auto; margin-top: 6px; }
+.ot-pick .g { position: sticky; top: 0; background: #faf6ec; font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-bottom: 1px solid var(--line); z-index: 1; }
+.ot-pick label { display: flex; gap: 10px; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 14px; cursor: pointer; }
+.ot-pick label:hover { background: #fffaf0; }
+.ot-pick label.dis { opacity: .45; cursor: not-allowed; }
+.ot-pick input { width: 17px; height: 17px; accent-color: #d99a0b; }
+.ot-pick .p { margin-left: auto; font-size: 12.5px; white-space: nowrap; }
+.ot-gd { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; }
+.ot-gd nav { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 2px; }
+.ot-gd nav a { font-size: 13.5px; padding: 6px 10px; border-radius: 9px; color: var(--text-soft); text-decoration: none; cursor: pointer; }
+.ot-gd nav a:hover, .ot-gd nav a.on { background: #fff4d6; color: var(--text); }
+.ot-gd .body { max-height: 66vh; overflow: auto; padding-right: 6px; font-size: 14.5px; line-height: 1.65; }
+.ot-gd h4 { font-size: 16.5px; margin: 18px 0 6px; }
+.ot-gd h4:first-child { margin-top: 0; }
+.ot-gd ol, .ot-gd ul { margin: 4px 0 8px 20px; }
+.ot-gd li { margin: 3px 0; }
+.ot-gd code { background: #f7f4ee; border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; font-size: 13px; }
+.ot-gd .note { background: #fff8e1; border: 1px solid #f0dca6; border-radius: 12px; padding: 8px 12px; margin: 8px 0; font-size: 13.5px; }
+.ot-gd .warn { background: #fdecee; border: 1px solid #f0b9bf; border-radius: 12px; padding: 8px 12px; margin: 8px 0; font-size: 13.5px; }
+.ot-gd table { border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+.ot-gd td, .ot-gd th { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
 @media (max-width: 1100px) {
+  .ot-gd { grid-template-columns: 1fr; } .ot-gd nav { position: static; flex-direction: row; flex-wrap: wrap; }
+  .ot-grid2 { grid-template-columns: 1fr; }
   .ot-tpl, .ot-sm { grid-template-columns: 1fr; }
   .ot-st { grid-template-columns: 30px 1fr; }
   .ot-st > :nth-child(n+3) { grid-column: 2; }
@@ -168,6 +296,7 @@
     <button type="button" data-tab="sent">✅ Đã gửi <span id="otNSent">0</span></button>
     <button type="button" data-tab="other">🗂 Loại / thu hồi <span id="otNOther">0</span></button>
     <button type="button" data-tab="tpl">✉️ Mẫu tin nhắn</button>
+    <button type="button" data-tab="mon">📚 Môn học <span id="otNMon">0</span></button>
   </div>
 
   <div id="otPDuyet" class="ot-card">
@@ -194,6 +323,17 @@
       <button class="btn btn-ghost btn-sm" type="button" id="otSelClear">Bỏ chọn</button>
       <button class="btn btn-ghost btn-sm" type="button" id="otSelMail">✉️ Gửi mail</button>
       <button class="btn btn-primary btn-sm" type="button" id="otSelMark">✔ Đánh dấu đã gửi (Zalo)</button></div>
+  </div>
+
+  <div id="otPMon" class="ot-card hidden">
+    <div class="alert alert-error hidden" id="otMonUp" style="margin-bottom:12px"></div>
+    <div class="ot-bar">
+      <input class="input" id="otMQ" placeholder="🔍 Tìm môn, nhóm Zalo…" style="flex:1;min-width:220px" autocomplete="off">
+      <select class="input" id="otMF"><option value="">Tất cả môn</option><option value="paid">💰 Có phí</option><option value="free">🎁 Miễn phí</option></select>
+      <a class="btn btn-ghost hidden" id="otFormLink" target="_blank" rel="noopener">📝 Google Form</a>
+      <button class="btn btn-primary" type="button" id="otMonAdd">➕ Thêm môn</button>
+    </div>
+    <div id="otMonList"><div class="ot-empty">Đang tải…</div></div>
   </div>
 
   <div id="otPTpl" class="ot-card hidden">
@@ -241,6 +381,95 @@
   </div>
 </div>
 
+<!-- Cửa sổ: thêm / sửa môn -->
+<div class="modal-backdrop hidden" id="otMMon">
+  <div class="modal glass" style="max-width:860px">
+    <h3 id="otMoTitle">➕ Thêm môn</h3>
+    <div class="ot-form" style="max-height:66vh;overflow:auto;padding-right:6px">
+      <label>Tên môn đăng ký <span style="color:#b4232f">*</span></label>
+      <textarea id="otMoDK" rows="2" placeholder="vd: Hệ đại trà: Kinh tế phát triển - Học phí môn này là: 90k"></textarea>
+      <div class="hint">⚠️ Phải <b>giống hệt</b> lựa chọn trên Google Form (web so khớp theo tên này để nhận ra học viên đăng ký môn nào).</div>
+      <div class="ot-grid2">
+        <div><label>Tên hiển thị (gửi học viên)</label><input class="input" id="otMoWeb" placeholder="để trống = giống tên đăng ký"></div>
+        <div><label>Học phí (nghìn đồng)</label>
+          <div style="display:flex;gap:6px"><input class="input" id="otMoFee" type="number" min="0" step="5" placeholder="vd 120" style="flex:1">
+          <button class="btn btn-ghost btn-sm" type="button" id="otMoFree">🎁 Miễn phí</button></div>
+          <div class="hint">0 = Miễn phí. Để trống = web tự đọc từ tên môn.</div></div>
+        <div><label>Tên nhóm Zalo</label><input class="input" id="otMoNhom"></div>
+        <div><label>Link nhóm Zalo</label><input class="input" id="otMoZalo" placeholder="https://zalo.me/g/…"></div>
+        <div><label>Link tài liệu (gửi học viên)</label><input class="input" id="otMoLink" placeholder="link Drive / Sheet, hoặc ghi chú"></div>
+        <div><label>File / thư mục Drive cần cấp quyền</label><input class="input" id="otMoId" placeholder="dán link hoặc ID; để trống nếu không cần">
+          <div class="hint">Gmail chủ tài liệu phải là chủ / người chỉnh sửa file này.</div></div>
+        <div><label>Quyền cấp cho học viên</label><select class="input" id="otMoQ"><option value="Viewer">Người xem (Viewer)</option><option value="Commenter">Người nhận xét (Commenter)</option><option value="Editor">Người chỉnh sửa (Editor)</option></select></div>
+        <div><label>Mã kích hoạt</label><div id="otMoCodes" class="hint" style="font-size:14px;margin-top:9px"></div></div>
+      </div>
+      <label>Hướng dẫn học</label><textarea id="otMoHD" rows="5"></textarea>
+      <label>Thêm mã kích hoạt mới <span class="hint" id="otMoNew" style="font-weight:400"></span></label>
+      <textarea id="otMoAdd" rows="4" placeholder="Dán mã, mỗi dòng 1 mã (hoặc cách nhau bằng dấu phẩy / khoảng trắng). Mã trùng tự bỏ."></textarea>
+      <label class="chk"><input type="checkbox" id="otMoForm" checked> Cập nhật lựa chọn này trên Google Form (thêm môn mới / đổi tên môn)</label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-ot-close>Đóng</button>
+      <button class="btn btn-primary" type="button" id="otMoSave">💾 Lưu môn</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cửa sổ: cấp tay -->
+<div class="modal-backdrop hidden" id="otMMan">
+  <div class="modal glass" style="max-width:880px">
+    <h3>✋ Cấp tay cho học viên (không qua Form)</h3>
+    <div class="ot-form">
+      <div class="ot-grid2">
+        <div><label>Họ tên / tên Zalo <span style="color:#b4232f">*</span></label><input class="input" id="otMaTen" maxlength="80"></div>
+        <div><label>Gmail nhận tài liệu <span style="color:#b4232f">*</span></label><input class="input" id="otMaMail" type="email" maxlength="120"></div>
+        <div><label>Số điện thoại (Zalo)</label><input class="input" id="otMaSdt" maxlength="20"></div>
+        <div><label>Khóa / lớp</label><input class="input" id="otMaKhoa" maxlength="40"></div>
+      </div>
+      <label>Ghi chú</label><input class="input" id="otMaNote" maxlength="200" placeholder="vd: học viên cũ, tặng môn…">
+      <label style="display:flex;align-items:center;gap:10px">Chọn môn <span class="sp" style="flex:1"></span>
+        <input class="input" id="otMaQ" placeholder="🔍 Tìm môn" style="height:32px;width:220px;font-weight:400"></label>
+      <div class="ot-pick" id="otMaPick"></div>
+      <div class="hint" id="otMaSum" style="font-size:13.5px;margin-top:8px"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-ot-close>Đóng</button>
+      <button class="btn btn-primary" type="button" id="otMaGo">✅ Cấp tay</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cửa sổ: sửa thông tin học viên -->
+<div class="modal-backdrop hidden" id="otMEdit">
+  <div class="modal glass" style="max-width:620px">
+    <h3>✏️ Sửa thông tin học viên</h3>
+    <div class="ot-form">
+      <label>Tên Zalo</label><input class="input" id="otEdTen" maxlength="80">
+      <label>Gmail</label><input class="input" id="otEdMail" type="email" maxlength="120">
+      <div class="hint" id="otEdWarn"></div>
+      <div class="ot-grid2">
+        <div><label>SĐT Zalo</label><input class="input" id="otEdSdt" maxlength="20"></div>
+        <div><label>Khóa</label><input class="input" id="otEdKhoa" maxlength="40"></div>
+      </div>
+      <div id="otEdNoteW"><label>Ghi chú của học viên</label><input class="input" id="otEdNote" maxlength="300"></div>
+      <div class="hint" style="margin-top:10px">Sửa đồng thời ở sheet Data, Duyệt và Cấp phát của lượt đăng ký này.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-ot-close>Đóng</button>
+      <button class="btn btn-primary" type="button" id="otEdSave">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cửa sổ: hướng dẫn -->
+<div class="modal-backdrop hidden" id="otMGuide">
+  <div class="modal glass" style="max-width:1100px">
+    <h3>📖 Hướng dẫn Ôn thi sinh viên <span class="ot-chip" id="otGVer"></span></h3>
+    <div class="ot-gd"><nav id="otGNav"></nav><div class="body" id="otGBody"></div></div>
+    <div class="modal-actions"><button class="btn btn-primary" type="button" data-ot-close>Đã hiểu</button></div>
+  </div>
+</div>
+
 <!-- Cửa sổ: kết nối đợt -->
 <div class="modal-backdrop hidden" id="otMConn">
   <div class="modal glass" style="max-width:720px">
@@ -251,13 +480,7 @@
       <label>Link Ứng dụng web của script trong file (kết thúc bằng /exec)</label><input class="input" id="otFApi" placeholder="https://script.google.com/macros/s/…/exec">
       <label>Mã kết nối</label><input class="input" id="otFKey" type="password" autocomplete="off" placeholder="dán mã từ menu Anh The Time > 6. Kết nối web thk">
     </div>
-    <details class="ot-guide"><summary>📖 Cách lấy link Ứng dụng web và mã kết nối (làm bằng gmail chủ tài liệu)</summary>
-      <ol>
-        <li>Đăng nhập Google bằng <b>gmail chủ tài liệu</b>, mở file Sheet đợt ôn thi.</li>
-        <li>Tiện ích mở rộng → Apps Script → dán <b>CapQuyenTaiLieu.gs bản 2.1</b> → Lưu.</li>
-        <li>Quay lại Sheet, tải lại trang → menu <b>Anh The Time → 6. Kết nối web thk</b> → chép <b>mã kết nối</b>.</li>
-        <li>Apps Script: <b>Triển khai → Tác vụ triển khai mới</b> → <b>Ứng dụng web</b> → Thực thi: <b>Tôi</b> → Ai có quyền truy cập: <b>Bất kỳ ai</b> → chép link <b>/exec</b>.</li>
-      </ol></details>
+    <div class="ot-guide">📖 Chưa biết lấy link và mã kết nối ở đâu? <a href="#" data-ot-guide="ket-noi" style="color:#a86b00;font-weight:700">Xem hướng dẫn từng bước</a></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" type="button" id="otFDel" style="margin-right:auto;color:#b4232f">🗑 Bỏ đợt khỏi thk</button>
       <button class="btn btn-ghost" type="button" data-ot-close>Đóng</button>
@@ -271,13 +494,20 @@
       const esc = ctx.esc || WCB_LAYOUT.esc, toast = ctx.toast;
       const $ = function (id) { return document.getElementById(id); };
       let FILES = [], CUR = '', INFO = null, DUYET = [], CP = [], TPL = null, TAB = 'duyet', SEL = {}, STU = '', EDIT_ID = '';
+      let MON = null, MON_UP = true, FORM_URL = '', MO_STT = 0, ED_MA = '';
 
       function busy(b, on, t) { if (!b) return; if (on) { b.dataset.t = b.innerHTML; b.disabled = true; if (t) b.textContent = t; } else { b.disabled = false; if (b.dataset.t) b.innerHTML = b.dataset.t; } }
       function err(msg) { $('otErr').textContent = msg || ''; $('otErr').classList.toggle('hidden', !msg); }
       async function api(op, args) { return WCB.call('ontCall', Object.assign({ id: CUR, op: op }, args || {})); }
-      function closeM() { ['otMStu', 'otMConn'].forEach(function (id) { $(id).classList.add('hidden'); }); }
-      document.querySelectorAll('[data-ot-close]').forEach(function (b) { b.addEventListener('click', closeM); });
-      ['otMStu', 'otMConn'].forEach(function (id) { $(id).addEventListener('click', function (e) { if (e.target === this) closeM(); }); });
+      const MODALS = ['otMStu', 'otMConn', 'otMMon', 'otMMan', 'otMEdit', 'otMGuide'];
+      // Đóng cửa sổ trên cùng (cửa sổ Sửa / Hướng dẫn có thể mở chồng lên cửa sổ học viên)
+      function closeM(all) {
+        const top = ['otMGuide', 'otMEdit'].filter(function (id) { return !$(id).classList.contains('hidden'); });
+        if (all !== true && top.length) { $(top[0]).classList.add('hidden'); return; }
+        MODALS.forEach(function (id) { $(id).classList.add('hidden'); });
+      }
+      document.querySelectorAll('[data-ot-close]').forEach(function (b) { b.addEventListener('click', function () { closeM(); }); });
+      MODALS.forEach(function (id) { $(id).addEventListener('click', function (e) { if (e.target === this) closeM(); }); });
       ctx.on(document, 'keydown', function (e) { if (e.key === 'Escape') closeM(); });
       async function copy(t) { try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } }
       function groupBy(list) {
@@ -291,7 +521,7 @@
 
       /* ================= MÀN 1: CÁC ĐỢT ================= */
       function showList() {
-        CUR = ''; closeM();
+        CUR = ''; closeM(true);
         $('otList').classList.remove('hidden'); $('otWork').classList.add('hidden');
         $('otActList').classList.remove('hidden'); $('otActWork').classList.add('hidden');
         ctx.setSub && ctx.setSub('Đợt ôn thi đã kết nối');
@@ -369,8 +599,9 @@
         try {
           const res = await Promise.all([api('info'), api('duyet', { refresh: !!refresh }), api('list'), api('tpl')]);
           INFO = res[0]; DUYET = clean(res[1].rows); CP = clean(res[2].rows); TPL = res[3].tpl || DEF_TPL;
-          if (INFO.version !== NEED) err('Script trong file Sheet đang là bản ' + (INFO.version || 'cũ') + '. Hãy dán CapQuyenTaiLieu.gs bản ' + NEED + ' rồi Triển khai → Quản lý tác vụ triển khai → ✏️ → Phiên bản mới (để dùng ✔ Đánh dấu đã gửi).');
+          if (INFO.version !== NEED) err('Script trong file Sheet đang là bản ' + (INFO.version || 'cũ') + '. Hãy dán CapQuyenTaiLieu.gs bản ' + NEED + ' rồi Triển khai → Quản lý tác vụ triển khai → ✏️ → Phiên bản mới (web cần bản này để dùng đủ tính năng).');
           drawAll(); drawTplForm();
+          loadMon();
         } catch (e) {
           $('otStrip').innerHTML = '⚠️ Không kết nối được. Bấm <b>⚙️ Kết nối</b> để kiểm tra link Ứng dụng web và mã kết nối.';
           err(e.message);
@@ -409,7 +640,8 @@
         $('otPDuyet').classList.toggle('hidden', TAB !== 'duyet');
         $('otPList').classList.toggle('hidden', ['send', 'sent', 'other'].indexOf(TAB) < 0);
         $('otPTpl').classList.toggle('hidden', TAB !== 'tpl');
-        if (TAB === 'tpl') drawTplPrev(); else drawList();
+        $('otPMon').classList.toggle('hidden', TAB !== 'mon');
+        if (TAB === 'tpl') drawTplPrev(); else if (TAB === 'mon') drawMon(); else drawList();
       });
 
       /* ---------- 🧾 DUYỆT ---------- */
@@ -423,7 +655,7 @@
           const x = g[1][0];
           return '<div class="ot-g"><div class="ot-gh"><b>' + esc(x.zalo || '(không tên)') + '</b><span>' + esc(x.gmail) + '</span><span>📞 ' + esc(x.sdt) + '</span>' +
             (x.khoa ? '<span>Khóa ' + esc(x.khoa) + '</span>' : '') + '<span>🕒 ' + esc(x.time) + '</span><span class="sp"></span>' +
-            (x.bill ? '<a href="' + esc(x.bill) + '" target="_blank" rel="noopener">🧾 Xem bill</a>' : '<span class="ot-chip bad">Chưa có bill</span>') + '</div>' +
+            billHtml(x.bill) + '<button class="btn btn-ghost btn-sm" type="button" data-ed="' + esc(x.ma) + '" title="Sửa thông tin học viên">✏️ Sửa</button></div>' +
             (x.note ? '<div class="ot-r" style="grid-template-columns:1fr"><span class="note">💬 ' + esc(x.note) + '</span></div>' : '') +
             g[1].map(function (r) {
               return '<label class="ot-r' + (r.loai ? ' out' : '') + '"><input type="checkbox" data-tick="' + esc(r.ma) + '|' + r.stt + '"' + (r.loai ? ' checked' : '') + ' title="Tích = Loại bỏ, không cấp môn này">' +
@@ -431,6 +663,9 @@
             }).join('') + '</div>';
         }).join('') + '<div class="ot-small" style="margin-top:6px">Tích ô = <b>Loại bỏ</b> môn đó (ghi luôn vào sheet Duyệt). Học viên trùng đã được tự loại, không hiện ở đây.</div>';
       }
+      $('otDList').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-ed]'); if (b) { e.preventDefault(); openEdit(b.dataset.ed); }
+      });
       $('otDList').addEventListener('change', async function (e) {
         const cb = e.target.closest('[data-tick]'); if (!cb) return;
         const p = cb.dataset.tick.split('|'), stt = Number(p.pop()), ma = p.join('|');
@@ -490,7 +725,7 @@
               : '<span class="ot-chip gray">' + esc(s.rows.map(function (y) { return y.tt; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ')) + '</span>';
             return '<div class="ot-st" data-stu="' + esc(s.ma) + '">' +
               (canSel ? '<input type="checkbox" data-sel="' + esc(s.ma) + '"' + (SEL[s.ma] ? ' checked' : '') + ' title="Chọn">' : '<span></span>') +
-              '<div class="who"><b>' + esc(x.zalo || '(không tên)') + '</b><span>' + esc(x.gmail) + '</span><span>📞 ' + esc(x.sdt) + ' · 🕒 ' + esc(x.time) + '</span></div>' +
+              '<div class="who"><b>' + esc(x.zalo || '(không tên)') + (/^TAY/.test(s.ma) ? ' <span class="ot-chip" title="Cấp tay, không qua Form">✋ cấp tay</span>' : '') + '</b><span>' + esc(x.gmail) + '</span><span>📞 ' + esc(x.sdt) + ' · 🕒 ' + esc(x.time) + '</span></div>' +
               '<div class="ot-mons">' + s.rows.map(function (y) {
                 return '<span class="ot-mon' + (y.tt !== 'Đã cấp' ? ' off' : /^(Lỗi|Chờ)/.test(y.share) ? ' err' : '') + '" title="' + esc(y.mon + (y.share ? ' · ' + y.share : '')) + '">' + esc(short(y.mon.replace(/^Hệ đại trà:\s*/, 'HĐT: ').replace(/^Chất lượng cao:\s*/, 'CLC: '), 38)) + '</span>';
               }).join('') + '</div>' +
@@ -595,7 +830,9 @@
         $('otSTitle').textContent = '👤 ' + (x.zalo || x.gmail);
         $('otSInfo').innerHTML = [['Tên Zalo', x.zalo], ['Gmail', x.gmail], ['SĐT Zalo', x.sdt], ['Khóa', x.khoa], ['Đăng ký lúc', x.time], ['Mã đăng ký', x.ma]]
           .map(function (p) { return '<span>' + p[0] + '</span><b>' + esc(p[1] || '—') + '</b>'; }).join('') +
-          (x.bill ? '<span>Bill</span><b><a href="' + esc(x.bill) + '" target="_blank" rel="noopener" style="color:#a86b00">🧾 Xem bill</a></b>' : '');
+          (x.bill ? '<span>Bill</span><b>' + billHtml(x.bill) + '</b>' : '') +
+          '<span></span><b><button class="btn btn-ghost btn-sm" type="button" id="otSEdit">✏️ Sửa thông tin</button></b>';
+        $('otSEdit').onclick = function () { openEdit(ma); };
         $('otSSubs').innerHTML = s.rows.map(function (r) {
           const on = r.tt === 'Đã cấp';
           const line = function (ic, label, val, link) {
@@ -707,6 +944,210 @@
         catch (er) { toast(er.message, 'error'); }
         busy(b, false);
       });
+
+      function billHtml(b) {
+        b = String(b || '');
+        if (/^https?:/i.test(b)) return '<a href="' + esc(b) + '" target="_blank" rel="noopener" style="color:#a86b00">🧾 Xem bill</a>';
+        if (b === 'Cấp tay') return '<span class="ot-chip">✋ Cấp tay</span>';
+        return b ? '<span class="ot-chip">' + esc(b) + '</span>' : '<span class="ot-chip bad">Chưa có bill</span>';
+      }
+      function needNew(e) {
+        return /không hợp lệ: (dl|manual|stuEdit)/i.test(e.message)
+          ? 'Script trong file Sheet chưa phải bản ' + NEED + '. Dán CapQuyenTaiLieu.gs mới rồi Triển khai → Quản lý tác vụ triển khai → ✏️ → Phiên bản mới.' : e.message;
+      }
+
+      /* ---------- 📚 MÔN HỌC (sheet Dữ liệu) ---------- */
+      function feeOf(m) { return m.fee === '' || m.fee == null ? null : Number(m.fee); }
+      function feeTxt(m) { const f = feeOf(m); return f === null ? '<span class="ot-small">chưa rõ</span>' : f === 0 ? '<span class="ot-fee free">Miễn phí</span>' : '<span class="ot-fee">' + f + 'k</span>'; }
+      function kindOf(m) { const f = feeOf(m); return f === null ? 'unk' : f === 0 ? 'free' : 'paid'; }
+      async function loadMon() {
+        try {
+          const r = await api('dlList');
+          MON = r.mon || []; MON_UP = !!r.upgraded; FORM_URL = r.formUrl || '';
+        } catch (e) { MON = null; $('otMonList').innerHTML = '<div class="alert alert-error" style="margin:0">' + esc(needNew(e)) + '</div>'; }
+        $('otNMon').textContent = MON ? MON.length : '!';
+        if (TAB === 'mon') drawMon();
+      }
+      function drawMon() {
+        if (!MON) return;
+        $('otMonUp').classList.toggle('hidden', MON_UP);
+        $('otMonUp').innerHTML = '⬆️ Sheet <b>Dữ liệu</b> chưa có dòng <b>Học phí</b>. Bấm nâng cấp để thêm / sửa môn trên web (chỉ chèn 1 dòng ở dòng 10, không mất dữ liệu). ' +
+          '<button class="btn btn-primary btn-sm" type="button" id="otMonUpBtn" style="margin-left:8px">⬆️ Nâng cấp sheet Dữ liệu</button>';
+        $('otFormLink').classList.toggle('hidden', !FORM_URL); if (FORM_URL) $('otFormLink').href = FORM_URL;
+        const q = $('otMQ').value.trim().toLowerCase(), f = $('otMF').value;
+        const list = MON.filter(function (m) {
+          if (f && kindOf(m) !== f) return false;
+          return !q || [m.tenDK, m.tenWeb, m.nhom].join(' ').toLowerCase().indexOf(q) >= 0;
+        });
+        const sec = [['paid', '💰 Có phí'], ['free', '🎁 Miễn phí'], ['unk', '❔ Chưa rõ học phí']];
+        const html = sec.map(function (g) {
+          const rows = list.filter(function (m) { return kindOf(m) === g[0]; });
+          if (!rows.length) return '';
+          return '<div class="ot-msec">' + g[1] + ' <span class="ot-chip">' + rows.length + ' môn</span></div>' +
+            '<table class="ot-mtbl"><thead><tr><th style="width:46px">STT</th><th>Môn</th><th style="width:96px">Học phí</th><th style="width:150px">Mã kích hoạt</th><th style="width:90px">Đã cấp</th><th style="width:96px">Liên kết</th></tr></thead><tbody>' +
+            rows.map(function (m) {
+              const left = m.codes - m.used;
+              const code = !m.codes ? '<span class="ot-small">không dùng mã</span>' : '<span class="ot-chip ' + (left <= 0 ? 'bad' : left <= 10 ? 'wait' : 'ok') + '">còn ' + left + '/' + m.codes + '</span>';
+              const ln = function (ok, ic, t, href) { return ok ? (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener" title="' + t + '" data-noedit>' + ic + '</a>' : '<span title="' + t + '">' + ic + '</span>') : '<span class="no" title="Chưa có ' + t.toLowerCase() + '">' + ic + '</span>'; };
+              return '<tr class="r" data-mon="' + m.stt + '"><td>' + m.stt + '</td><td><b>' + esc(m.tenWeb || m.tenDK) + '</b><span class="sub" title="' + esc(m.tenDK) + '">Form: ' + esc(m.tenDK) + '</span></td>' +
+                '<td>' + feeTxt(m) + '</td><td>' + code + '</td><td>' + m.hv + ' HV</td><td><span class="ot-ln">' +
+                ln(/^https?:/.test(m.link), '📂', 'Tài liệu', /^https?:/.test(m.link) ? m.link : '') + ln(!!m.linkZalo, '💬', 'Nhóm Zalo', m.linkZalo) + ln(!!m.id, '🔐', 'File cấp quyền') + '</span></td></tr>';
+            }).join('') + '</tbody></table>';
+        }).join('');
+        $('otMonList').innerHTML = html || '<div class="ot-empty">Không có môn nào khớp.</div>';
+      }
+      $('otMQ').addEventListener('input', drawMon);
+      $('otMF').addEventListener('change', drawMon);
+      $('otPMon').addEventListener('click', async function (e) {
+        if (e.target.closest('#otMonUpBtn')) {
+          if (!confirm('Nâng cấp sheet Dữ liệu?\nChèn dòng 10 "Học phí" (tự điền theo tên môn). Mã kích hoạt dời xuống từ dòng 11, không mất dữ liệu.')) return;
+          const b = e.target.closest('#otMonUpBtn'); busy(b, true, 'Đang nâng cấp…');
+          try { const r = await api('dlUpgrade'); toast(r.message, 'success'); await loadMon(); } catch (er) { toast(needNew(er), 'error'); busy(b, false); }
+          return;
+        }
+        if (e.target.closest('[data-noedit]')) return;
+        const r = e.target.closest('[data-mon]'); if (r) openMon(Number(r.dataset.mon));
+      });
+      $('otMonAdd').addEventListener('click', function () { openMon(0); });
+      function parseCodes(t) { return String(t || '').split(/[\s,;]+/).map(function (x) { return x.trim(); }).filter(Boolean); }
+      function feeFromName(t) { t = String(t || ''); if (/miễn phí/i.test(t)) return 0; const m = t.match(/(\d{2,4})\s*k\b/i); return m ? Number(m[1]) : ''; }
+      function openMon(stt) {
+        if (!MON) { toast('Chưa tải được danh sách môn.', 'error'); return; }
+        if (!MON_UP) { toast('Bấm ⬆️ Nâng cấp sheet Dữ liệu trước khi thêm / sửa môn.', 'error'); return; }
+        const m = MON.find(function (x) { return x.stt === stt; }) || {};
+        MO_STT = stt;
+        $('otMoTitle').textContent = stt ? '✏️ Sửa môn STT ' + stt : '➕ Thêm môn mới';
+        $('otMoDK').value = m.tenDK || ''; $('otMoWeb').value = m.tenWeb && m.tenWeb !== m.tenDK ? m.tenWeb : '';
+        $('otMoFee').value = m.fee === '' || m.fee == null ? '' : m.fee;
+        $('otMoNhom').value = m.nhom || ''; $('otMoZalo').value = m.linkZalo || ''; $('otMoLink').value = m.link || '';
+        $('otMoId').value = m.id || ''; $('otMoQ').value = m.quyen || 'Viewer'; $('otMoHD').value = m.hd || '';
+        $('otMoAdd').value = ''; $('otMoNew').textContent = '';
+        $('otMoCodes').innerHTML = stt ? (m.codes ? 'Có <b>' + m.codes + '</b> mã · đã dùng <b>' + m.used + '</b> · còn <b>' + (m.codes - m.used) + '</b>' : 'Môn này chưa có mã (môn không cần mã thì để trống).') : 'Môn mới: dán mã ở ô bên dưới (nếu có).';
+        $('otMoForm').checked = !stt;
+        $('otMoForm').parentNode.classList.toggle('hidden', !FORM_URL);
+        $('otMMon').classList.remove('hidden');
+        setTimeout(function () { $('otMoDK').focus(); }, 30);
+      }
+      $('otMoDK').addEventListener('input', function () {
+        const m = MON && MON.find(function (x) { return x.stt === MO_STT; });
+        if (MO_STT && m && this.value.trim() !== m.tenDK) $('otMoForm').checked = true;
+        if ($('otMoFee').value === '') { const f = feeFromName(this.value); if (f !== '') $('otMoFee').placeholder = 'đọc từ tên: ' + f; }
+      });
+      $('otMoFree').addEventListener('click', function () { $('otMoFee').value = 0; });
+      $('otMoAdd').addEventListener('input', function () { const n = parseCodes(this.value).length; $('otMoNew').textContent = n ? '(' + n + ' mã)' : ''; });
+      $('otMoSave').addEventListener('click', async function () {
+        const dk = $('otMoDK').value.trim();
+        if (!dk) { toast('Chưa nhập Tên môn đăng ký.', 'error'); return; }
+        const m = MON.find(function (x) { return x.stt === MO_STT; });
+        if (MO_STT && m && dk !== m.tenDK && m.hv && !confirm('Đổi tên đăng ký của môn đã có ' + m.hv + ' học viên?\nĐăng ký mới trên Form phải chọn đúng tên mới thì web mới nhận ra.')) return;
+        const b = this; busy(b, true, 'Đang lưu…');
+        try {
+          const r = await api('dlSave', { stt: MO_STT, tenDK: dk, tenWeb: $('otMoWeb').value.trim(), fee: $('otMoFee').value === '' ? feeFromName(dk) : Number($('otMoFee').value),
+            nhom: $('otMoNhom').value, linkZalo: $('otMoZalo').value, link: $('otMoLink').value, id: $('otMoId').value, quyen: $('otMoQ').value,
+            hd: $('otMoHD').value, codes: parseCodes($('otMoAdd').value), form: !!FORM_URL && $('otMoForm').checked });
+          toast(r.message, /Chưa sửa được|Không tìm thấy câu/.test(r.form || '') ? 'error' : 'success');
+          $('otMMon').classList.add('hidden'); await loadMon();
+        } catch (er) { toast(needNew(er), 'error'); }
+        busy(b, false);
+      });
+
+      /* ---------- ✋ CẤP TAY ---------- */
+      $('otManBtn').addEventListener('click', function () {
+        if (!MON) { toast('Chưa tải được danh sách môn (script trong file Sheet cần bản ' + NEED + ').', 'error'); return; }
+        ['otMaTen', 'otMaMail', 'otMaSdt', 'otMaKhoa', 'otMaNote', 'otMaQ'].forEach(function (id) { $(id).value = ''; });
+        drawPick(true);
+        $('otMMan').classList.remove('hidden');
+        setTimeout(function () { $('otMaTen').focus(); }, 30);
+      });
+      function drawPick(reset) {
+        const keep = {};
+        if (!reset) $('otMaPick').querySelectorAll('input:checked').forEach(function (c) { keep[c.value] = 1; });
+        const q = $('otMaQ').value.trim().toLowerCase();
+        const sec = [['paid', '💰 Có phí'], ['free', '🎁 Miễn phí'], ['unk', '❔ Chưa rõ học phí']];
+        $('otMaPick').innerHTML = sec.map(function (g) {
+          const rows = MON.filter(function (m) { return kindOf(m) === g[0]; });
+          if (!rows.length) return '';
+          return '<div class="g">' + g[1] + ' (' + rows.length + ')</div>' + rows.map(function (m) {
+            const left = m.codes - m.used, out = m.codes && left <= 0;
+            const hide = q && [m.tenDK, m.tenWeb].join(' ').toLowerCase().indexOf(q) < 0;
+            return '<label class="' + (out ? 'dis' : '') + '"' + (hide ? ' style="display:none"' : '') + '><input type="checkbox" value="' + m.stt + '"' + (keep[m.stt] ? ' checked' : '') + (out ? ' disabled' : '') + '>' +
+              '<span>' + esc(m.tenWeb || m.tenDK) + '</span><span class="p">' + feeTxt(m) + (m.codes ? ' · <span class="ot-small">' + (out ? 'hết mã' : 'còn ' + left + ' mã') + '</span>' : '') + '</span></label>';
+          }).join('');
+        }).join('');
+        manSum();
+      }
+      function manSum() {
+        const st = Array.prototype.map.call($('otMaPick').querySelectorAll('input:checked'), function (c) { return Number(c.value); });
+        const tong = st.reduce(function (a, x) { const m = MON.find(function (y) { return y.stt === x; }); return a + (m && feeOf(m) ? feeOf(m) : 0); }, 0);
+        $('otMaSum').innerHTML = st.length ? 'Đã chọn <b>' + st.length + '</b> môn · tổng học phí tham khảo <b>' + tong + 'k</b>' : 'Chưa chọn môn nào.';
+        $('otMaGo').textContent = '✅ Cấp tay' + (st.length ? ' ' + st.length + ' môn' : '');
+        return st;
+      }
+      $('otMaQ').addEventListener('input', function () { drawPick(false); });
+      $('otMaPick').addEventListener('change', manSum);
+      $('otMaGo').addEventListener('click', async function () {
+        const st = manSum();
+        const d = { zalo: $('otMaTen').value.trim(), gmail: $('otMaMail').value.trim(), sdt: $('otMaSdt').value.trim(), khoa: $('otMaKhoa').value.trim(), note: $('otMaNote').value.trim(), stts: st };
+        if (!d.zalo) { toast('Chưa nhập họ tên.', 'error'); return; }
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.gmail)) { toast('Gmail chưa đúng.', 'error'); return; }
+        if (!st.length) { toast('Chưa chọn môn nào.', 'error'); return; }
+        if (!confirm('Cấp tay ' + st.length + ' môn cho ' + d.zalo + ' (' + d.gmail + ')?\nWeb sẽ cấp mã, ghi sheet Cấp phát và chia sẻ tài liệu bằng ' + (INFO && INFO.account) + '.')) return;
+        const b = this; busy(b, true, 'Đang cấp…');
+        try {
+          const r = await api('manual', d);
+          alert(r.message + '\n\nHọc viên nằm ở tab 📤 Cần gửi để gửi thông tin.');
+          $('otMMan').classList.add('hidden');
+          await loadAll();
+          $('otTabs').querySelector('[data-tab="send"]').click();
+          if (r.ma) openStu(r.ma);
+        } catch (er) { toast(needNew(er), 'error'); }
+        busy(b, false);
+      });
+
+      /* ---------- ✏️ SỬA THÔNG TIN HỌC VIÊN ---------- */
+      function openEdit(ma) {
+        const x = CP.find(function (y) { return y.ma === ma; }) || DUYET.find(function (y) { return y.ma === ma; });
+        if (!x) return;
+        const dx = DUYET.find(function (y) { return y.ma === ma; });
+        ED_MA = ma;
+        $('otEdTen').value = x.zalo || ''; $('otEdMail').value = x.gmail || ''; $('otEdSdt').value = x.sdt || ''; $('otEdKhoa').value = x.khoa || '';
+        $('otEdNoteW').classList.toggle('hidden', !dx); $('otEdNote').value = dx ? dx.note || '' : '';
+        $('otEdMail').dataset.old = x.gmail || ''; $('otEdWarn').textContent = '';
+        $('otMEdit').classList.remove('hidden');
+      }
+      $('otEdMail').addEventListener('input', function () {
+        const doi = this.value.trim().toLowerCase() !== String(this.dataset.old).trim().toLowerCase();
+        const coTL = CP.some(function (y) { return y.ma === ED_MA && y.tt === 'Đã cấp' && y.id; });
+        $('otEdWarn').innerHTML = doi && coTL ? '⚠️ Đổi gmail: web sẽ <b>gỡ quyền tài liệu của gmail cũ</b> và <b>chia sẻ lại cho gmail mới</b>.' : '';
+      });
+      $('otEdSave').addEventListener('click', async function () {
+        const d = { ma: ED_MA, zalo: $('otEdTen').value.trim(), gmail: $('otEdMail').value.trim(), sdt: $('otEdSdt').value.trim(), khoa: $('otEdKhoa').value.trim() };
+        if (!$('otEdNoteW').classList.contains('hidden')) d.note = $('otEdNote').value.trim();
+        if (!d.zalo) { toast('Chưa nhập tên Zalo.', 'error'); return; }
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.gmail)) { toast('Gmail chưa đúng.', 'error'); return; }
+        const b = this; busy(b, true, 'Đang lưu…');
+        try { const r = await api('stuEdit', d); toast(r.message, 'success'); $('otMEdit').classList.add('hidden'); await loadAll(); }
+        catch (er) { toast(needNew(er), 'error'); }
+        busy(b, false);
+      });
+
+      /* ---------- 📖 HƯỚNG DẪN ---------- */
+      ctx.on(document, 'click', function (e) {
+        const g = e.target.closest('[data-ot-guide]'); if (!g) return;
+        e.preventDefault(); openGuide(g.dataset.otGuide || '');
+      });
+      function openGuide(sec) {
+        $('otGVer').textContent = 'web ' + WEB_VER + ' · script ' + NEED;
+        $('otGNav').innerHTML = GUIDE.map(function (g) { return '<a data-g="' + g[0] + '">' + g[1] + '</a>'; }).join('');
+        $('otGBody').innerHTML = GUIDE.map(function (g) { return '<section id="otG-' + g[0] + '"><h4>' + g[1] + '</h4>' + g[2] + '</section>'; }).join('');
+        $('otMGuide').classList.remove('hidden');
+        go(sec || GUIDE[0][0]);
+        function go(id) {
+          $('otGNav').querySelectorAll('a').forEach(function (a) { a.classList.toggle('on', a.dataset.g === id); });
+          const el = document.getElementById('otG-' + id); if (el) $('otGBody').scrollTop = el.offsetTop - $('otGBody').offsetTop;
+        }
+        $('otGNav').onclick = function (e) { const a = e.target.closest('[data-g]'); if (a) go(a.dataset.g); };
+      }
 
       /* ---------- ⚙️ Kết nối ---------- */
       function openConn(f) {
