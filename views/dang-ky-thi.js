@@ -9,7 +9,7 @@
  *  thẻ "thk chốt" và "thk lịch" trong chính file đó.
  *********************************************************/
 (function () {
-  const CACHE = { files: null, data: {}, state: { fileId: '', side: 'HN', tab: 'students' } };
+  const CACHE = { files: null, data: {}, state: { fileId: '', side: 'HN', tab: 'students' }, inst: {} };
 
   /* ✏️ Có thể sửa */
   const BIRTH_YEAR_WARN = 2009;      // sinh từ năm này trở đi -> đánh dấu 🟡 (có thể là học sinh THPT)
@@ -73,6 +73,7 @@
 
   WCB_VIEW({
     id: 'mosreg',
+    multi: true,   // (bản 3.3) mở được nhiều tab cùng lúc, mỗi tab 1 file
     title: 'Đăng ký thi MOS',
     sub: 'Xem, sửa, xếp ngày & ca thi, theo dõi lệ phí',
     actions: '',
@@ -178,7 +179,7 @@
 
 /* ---- Ảnh (không hiện trên màn hình, chỉ dùng để chụp) ---- */
 #mrCardHost { position: fixed; left: -12000px; top: 0; z-index: -1; }
-.ic { width: 1000px; padding: 0 0 22px; background: linear-gradient(160deg, #f0f9ff, #f5f3ff 60%, #fdf4ff); font-family: 'Be Vietnam Pro', sans-serif; color: #0f172a; border-radius: 26px; overflow: hidden; }
+.ic.ic-card { width: 1000px; padding: 0 0 22px; background: linear-gradient(160deg, #f0f9ff, #f5f3ff 60%, #fdf4ff); font-family: 'Be Vietnam Pro', sans-serif; color: #0f172a; border-radius: 26px; overflow: hidden; }
 .ic-top { height: 8px; background: linear-gradient(90deg, #22c55e, #0ea5e9, #6366f1); }
 .ic-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 22px 4px; }
 .ic-head .tt { font-size: 15px; font-weight: 800; letter-spacing: .06em; color: #0369a1; }
@@ -875,8 +876,12 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
 
     mount: function (ctx) {
       const esc = ctx.esc, toast = ctx.toast;
-      const $ = function (id) { return document.getElementById(id); };
-      const S = CACHE.state;
+      // (3.3) Mỗi tab tìm phần tử trong khung của chính nó -> mở được nhiều tab Đăng ký thi cùng lúc
+      const $ = ctx.$ || function (id) { return document.getElementById(id); };
+      const ROOT = ctx.root || document;
+      const multiTab = !!(ctx.instKey && ctx.instKey.indexOf('~') > 0);
+      const S = multiTab ? (CACHE.inst[ctx.instKey] = CACHE.inst[ctx.instKey] || { fileId: '', side: 'HN', tab: 'students' }) : CACHE.state;
+      if (!S.fileId && ctx.memo && ctx.memo('file')) S.fileId = ctx.memo('file');   // tab nhớ file đang mở (kể cả khi F5)
       let D = null;               // dữ liệu file đang mở
       let SHOWN = PAGE_SIZE;
       let SEL = {};               // học viên đang chọn (theo khóa)
@@ -888,7 +893,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       /* Giao diện 3.0: nền sáng gọn + đưa nút lên thanh tiêu đề (không áp dụng ở trang tra cứu) */
       if (!ctx.expose) {
         document.body.classList.add('mr-pro');
-        const va = document.getElementById('viewActions'), ta = $('mrTopActs');
+        const va = ctx.actsEl || document.getElementById('viewActions'), ta = $('mrTopActs');
         if (va && ta) va.appendChild(ta);
       }
 
@@ -927,14 +932,14 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         }
       }
       function openModal(id) { $(id).classList.remove('hidden'); }
-      function closeModals() { document.querySelectorAll('#view .modal-backdrop').forEach(function (m) { m.classList.add('hidden'); }); }
-      document.querySelectorAll('[data-mr-close]').forEach(function (b) { b.addEventListener('click', closeModals); });
-      document.querySelectorAll('#view .modal-backdrop').forEach(function (m) {
+      function closeModals() { ROOT.querySelectorAll('#view .modal-backdrop').forEach(function (m) { m.classList.add('hidden'); }); }
+      ROOT.querySelectorAll('[data-mr-close]').forEach(function (b) { b.addEventListener('click', closeModals); });
+      ROOT.querySelectorAll('#view .modal-backdrop').forEach(function (m) {
         m.addEventListener('mousedown', function (e) { if (e.target === m) closeModals(); });
       });
       ctx.on(document, 'keydown', function (e) {
         if (e.key !== 'Escape') return;
-        const anyModal = Array.prototype.some.call(document.querySelectorAll('#view .modal-backdrop'), function (m) { return !m.classList.contains('hidden'); });
+        const anyModal = Array.prototype.some.call(ROOT.querySelectorAll('#view .modal-backdrop'), function (m) { return !m.classList.contains('hidden'); });
         if (anyModal) closeModals(); else if (EDIT) closePanel();
       });
 
@@ -1452,6 +1457,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       function showFiles() {
         loadPub();
         S.fileId = '';
+        if (ctx.memo) ctx.memo('file', '');
         $('mrActFiles').classList.remove('hidden'); $('mrActWork').classList.add('hidden');
         $('mrWork').classList.add('hidden');
         $('mrFiles').classList.remove('hidden');
@@ -1516,12 +1522,12 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       }
       $('mrCfgAll').addEventListener('change', function () {
         const v = this.value;
-        if (v) document.querySelectorAll('#mrCfgBody [data-c="mode"]').forEach(function (s) { s.value = v; });
+        if (v) ROOT.querySelectorAll('#mrCfgBody [data-c="mode"]').forEach(function (s) { s.value = v; });
       });
       $('mrCfgProf').addEventListener('change', function () { openCfg(CFG.id, this.value, CFG.open); });
       $('mrCfgSave').addEventListener('click', async function () {
         const regions = {}, modes = {};
-        document.querySelectorAll('#mrCfgBody tr[data-b]').forEach(function (tr) {
+        ROOT.querySelectorAll('#mrCfgBody tr[data-b]').forEach(function (tr) {
           regions[tr.dataset.b] = tr.querySelector('[data-c="region"]').value;
           modes[tr.dataset.b] = tr.querySelector('[data-c="mode"]').value;
         });
@@ -1600,7 +1606,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         }).join('');
       }
       $('mrArchHead').addEventListener('click', function () { ARCH_OPEN = !ARCH_OPEN; lsSet('thk_mr_arch', ARCH_OPEN ? '1' : '0'); renderFiles(); });
-      function closeMenus() { document.querySelectorAll('#mrFileList .mr-menu').forEach(function (m) { m.classList.add('hidden'); }); }
+      function closeMenus() { ROOT.querySelectorAll('#mrFileList .mr-menu').forEach(function (m) { m.classList.add('hidden'); }); }
       ctx.on(document, 'click', function (e) { if (!e.target.closest('[data-fmenu], .mr-menu')) closeMenus(); });
       $('mrAdd').addEventListener('click', async function () {
         const url = $('mrUrl').value.trim();
@@ -1641,7 +1647,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const b = e.target.closest('button');
         if (!b) return;
         if (b.dataset.fmenu) {
-          const m = document.querySelector('#mrFileList [data-menu="' + b.dataset.fmenu + '"]');
+          const m = ROOT.querySelector('#mrFileList [data-menu="' + b.dataset.fmenu + '"]');
           const was = m && !m.classList.contains('hidden');
           closeMenus(); if (m && !was) m.classList.remove('hidden');
           return;
@@ -1689,6 +1695,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       /* ================= MỞ FILE ================= */
       async function openFile(id) {
         S.fileId = id;
+        if (ctx.memo) ctx.memo('file', id);
         $('mrActFiles').classList.add('hidden'); $('mrActWork').classList.remove('hidden');
         setTimeout(pinOffset, 0);
         $('mrFiles').classList.add('hidden');
@@ -1790,7 +1797,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         }).join('');
         $('mrTnS').textContent = vis(S.side);
         $('mrTnL').textContent = lichOf(S.side).length || '';
-        document.querySelectorAll('#mrSubTabs [data-tab]').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === S.tab); });
+        ROOT.querySelectorAll('#mrSubTabs [data-tab]').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === S.tab); });
         $('mrSplit').classList.toggle('hidden', S.tab !== 'students');
         $('mrPSlots').classList.toggle('hidden', S.tab !== 'slots');
         $('mrPLich').classList.toggle('hidden', S.tab !== 'lich');
@@ -2047,7 +2054,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         renderAll();
         fillDetail();
         $('mrFormDetail').scrollTop = 0;
-        const tr = document.querySelector('#mrBody tr.cur');
+        const tr = ROOT.querySelector('#mrBody tr.cur');
         if (tr && tr.scrollIntoViewIfNeeded) tr.scrollIntoViewIfNeeded(); else if (tr) tr.scrollIntoView({ block: 'nearest' });
       }
       function closePanel(force) {
@@ -2061,7 +2068,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       $('mrDClose').addEventListener('click', function () { closePanel(); });
       $('mrDX').addEventListener('click', function () { closePanel(); });
       function syncZalo() {
-        const z = document.querySelector('#mrDInfo [data-f="zalo"]');
+        const z = ROOT.querySelector('#mrDInfo [data-f="zalo"]');
         if (z) z.classList.toggle('zl-on', !!EDIT.rec.zaloOk);
         const c = $('mrDZalo'); if (c) c.checked = !!EDIT.rec.zaloOk;
       }
@@ -2069,7 +2076,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const f = checks(EDIT.s, EDIT.rec, dupFor(EDIT.s.key, EDIT.rec));
         $('mrDFlags').innerHTML = flagHtml(f) || '<span class="mr-chip g">✅ Không có lỗi</span>';
         const M = fieldMarks(f);
-        document.querySelectorAll('#mrDInfo [data-f]').forEach(function (el) {
+        ROOT.querySelectorAll('#mrDInfo [data-f]').forEach(function (el) {
           const k = el.dataset.f;
           el.classList.toggle('e-p', !!M.dup[k]);
           el.classList.toggle('e-r', !M.dup[k] && !!M.bad[k]);
@@ -2287,10 +2294,10 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       });
       $('mrSugAll').addEventListener('change', function () {
         const on = this.checked;
-        document.querySelectorAll('#mrSugBody [data-sug]').forEach(function (c) { c.checked = on; });
+        ROOT.querySelectorAll('#mrSugBody [data-sug]').forEach(function (c) { c.checked = on; });
       });
       $('mrSugApply').addEventListener('click', async function () {
-        const recs = Array.prototype.filter.call(document.querySelectorAll('#mrSugBody [data-sug]'), function (c) { return c.checked; })
+        const recs = Array.prototype.filter.call(ROOT.querySelectorAll('#mrSugBody [data-sug]'), function (c) { return c.checked; })
           .map(function (c) { return SUG[+c.dataset.sug].rec; });
         if (!recs.length) { toast('Chưa chọn gợi ý nào.', 'error'); return; }
         const btn = this;
@@ -2447,7 +2454,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           : paid ? '<div class="ic-box ic-fee ok"><div class="ic-lab">Lệ phí thi</div><div class="ic-big">Đã đóng đủ</div><div class="ic-small">' + money(need.total) + ' · ' + need.n + ' môn</div></div>'
                  : '<div class="ic-box ic-fee bad"><div class="ic-lab">Lệ phí thi</div><div class="ic-big">Còn thiếu ' + money(need.total - amt) + '</div><div class="ic-small">Tổng ' + money(need.total) + ' · đã chuyển ' + money(amt) + '</div>' +
                    (feeDeadline(rec) ? '<div class="ic-small" style="color:#be123c;font-weight:800">Hạn chót: ' + esc(feeDeadline(rec).text) + '</div>' : '') + '</div>';
-        return '<div class="ic"><div class="ic-top"></div>' +
+        return '<div class="ic ic-card"><div class="ic-top"></div>' +
           '<div class="ic-head"><div class="tt">' + esc(CARD_TITLE) + '</div><div class="side">📍 ' + esc(SIDES[rec.side]) + '</div></div>' +
           '<div class="ic-grid">' +
             '<div class="ic-box"><div class="ic-lab">Thông tin thí sinh<span class="ic-chip' + (rec.gender === 'M' ? ' m' : '') + '">' + esc(GENDER[rec.gender] || rec.gender || '?') + '</span></div>' +
@@ -2568,18 +2575,18 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       $('mrCPick').addEventListener('click', function (e) {
         const b = e.target.closest('[data-cg]'); if (!b) return;
         const g = b.dataset.cg, miss = [];
-        document.querySelectorAll('#mrCPick [data-cs]').forEach(function (sel) {
+        ROOT.querySelectorAll('#mrCPick [data-cs]').forEach(function (sel) {
           const opt = Array.prototype.find.call(sel.options, function (o) { return !o.disabled && new RegExp('^' + g + '\\b', 'i').test(o.value); });
-          const cb = document.querySelector('#mrCPick [data-ci="' + sel.dataset.cs + '"]');
+          const cb = ROOT.querySelector('#mrCPick [data-ci="' + sel.dataset.cs + '"]');
           if (opt) { sel.value = opt.value; if (cb) cb.checked = true; }
           else { miss.push(sel.closest('.mc-row').querySelector('label').textContent.trim()); if (cb) cb.checked = false; }
         });
-        document.querySelectorAll('#mrCPick [data-cg]').forEach(function (x) { x.classList.toggle('on', x === b); });
+        ROOT.querySelectorAll('#mrCPick [data-cg]').forEach(function (x) { x.classList.toggle('on', x === b); });
         if (miss.length) toast('Nhóm ' + g + ' không có (hoặc hết) mã cho: ' + miss.join(', ') + '. Đã bỏ tích các môn đó.', 'error');
       });
       $('mrCIssue').addEventListener('click', async function () {
-        const names = Array.prototype.filter.call(document.querySelectorAll('#mrCPick [data-ci]'), function (c) { return c.checked; })
-          .map(function (c) { const sel = document.querySelector('#mrCPick [data-cs="' + c.dataset.ci + '"]'); return sel ? sel.value : ''; }).filter(Boolean);
+        const names = Array.prototype.filter.call(ROOT.querySelectorAll('#mrCPick [data-ci]'), function (c) { return c.checked; })
+          .map(function (c) { const sel = ROOT.querySelector('#mrCPick [data-cs="' + c.dataset.ci + '"]'); return sel ? sel.value : ''; }).filter(Boolean);
         if (!names.length) { toast('Chưa chọn môn nào để cấp mã.', 'error'); return; }
         if (names.length !== new Set(names).size && !confirm('Có môn bị chọn trùng, sẽ cấp nhiều mã cho cùng môn. Tiếp tục?')) return;
         if (!confirm('Cấp ' + names.length + ' mã cho ' + (EDIT.rec.name || 'học viên') + '?\n' + names.join('\n'))) return;
@@ -2722,12 +2729,12 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       }
       function readSet() {
         const n1000 = function (v) { const x = parseFloat(String(v).replace(/[^\d.]/g, '')); return x ? Math.round(x * 1000) : 0; };
-        SET.rows = Array.prototype.map.call(document.querySelectorAll('#mrSetRows [data-srow]'), function (tr) {
+        SET.rows = Array.prototype.map.call(ROOT.querySelectorAll('#mrSetRows [data-srow]'), function (tr) {
           const g = function (k) { return tr.querySelector('[data-k="' + k + '"]').value; };
           return { code: g('code').trim().toUpperCase(), name: g('name').trim(), kind: g('kind'), l1: n1000(g('l1')), tl: n1000(g('tl')), kw: g('kw').trim() };
         });
         const pack = { l1: {}, tl: {}, dep: {} };
-        document.querySelectorAll('#mrSetBody [data-pk]').forEach(function (i) { const v = n1000(i.value); if (v) pack[i.dataset.pk][i.dataset.pn] = v; });
+        ROOT.querySelectorAll('#mrSetBody [data-pk]').forEach(function (i) { const v = n1000(i.value); if (v) pack[i.dataset.pk][i.dataset.pn] = v; });
         SET.pack = pack;
         const lines = function (id) { return $(id).value.split('\n').map(function (t) { return t.trim(); }).filter(Boolean); };
         SET.ttFee = lines('mrSetFee'); SET.ttThi = lines('mrSetTt');
@@ -2964,7 +2971,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const a = e.target.closest('[data-applyroom]');
         if (a) {
           const d = a.dataset.applyroom;
-          const v = document.querySelector('#mrOffBody [data-allroom="' + d + '"]').value.trim();
+          const v = ROOT.querySelector('#mrOffBody [data-allroom="' + d + '"]').value.trim();
           if (!v) { toast('Nhập tên phòng vào ô "Phòng cho cả ngày" trước.', 'error'); return; }
           offOf(d).forEach(function (o) { ROOM_EDIT[o.id] = v; });
           renderOfficial(); return;
@@ -3181,7 +3188,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         RET.rows[+i].ret = parseInt(e.target.value.replace(/\D/g, ''), 10) || 0;
         const pos = e.target.selectionStart;
         drawReturn();
-        const el = document.querySelector('#mrRBody [data-ri="' + i + '"]'); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (x) { /* bỏ qua */ } }
+        const el = ROOT.querySelector('#mrRBody [data-ri="' + i + '"]'); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (x) { /* bỏ qua */ } }
       });
       $('mrRFill').addEventListener('click', function () { RET.rows.forEach(function (r) { r.ret = r.free; }); drawReturn(); });
       $('mrRSave').addEventListener('click', async function () {
@@ -3323,6 +3330,8 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       }
 
       /* ================= KHỞI ĐỘNG ================= */
+      // Chuyển về tab này: nạp lại môn / khu vực của file đang mở (tab khác có thể đang mở file khác)
+      if (ctx.onShow) ctx.onShow(function () { if (D) applySides(); });
       if (S.fileId) openFile(S.fileId); else showFiles();
     }
   });

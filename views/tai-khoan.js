@@ -67,7 +67,7 @@ td.wrap { white-space: normal; min-width: 150px; }
       <option value="admin">Quản trị viên</option>
       <option value="user">Thành viên</option>
     </select>
-    <button class="btn btn-ghost" id="reloadBtn" type="button">↻ Tải lại</button>
+    <button class="btn btn-ghost" id="tkReloadBtn" type="button">↻ Tải lại</button>
   </div>
 
   <div class="table-wrap">
@@ -434,7 +434,7 @@ td.wrap { white-space: normal; min-width: 150px; }
           render();
         });
       });
-      document.getElementById('reloadBtn').addEventListener('click', async function () {
+      document.getElementById('tkReloadBtn').addEventListener('click', async function () {
         const btn = this;
         btn.disabled = true;
         await loadUsers();
