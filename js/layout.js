@@ -130,14 +130,14 @@ const WCB_LAYOUT = (function () {
     pill.style.height = a.offsetHeight + 'px';
     pill.classList.add('on');
   }
-  window.addEventListener('resize', function () { if (current) movePill(current.id); });
+  window.addEventListener('resize', function () { if (current) movePill(current.view || current.id); });
 
   // Thu gọn sidebar thành biểu tượng (máy tính). Trình duyệt nhớ lựa chọn.
   function applyMini(on) {
     document.getElementById('app').classList.toggle('sb-mini', on);
     const b = document.getElementById('sbToggle');
     if (b) b.textContent = on ? '»' : '«';
-    setTimeout(function () { if (current) movePill(current.id); }, 230);
+    setTimeout(function () { if (current) movePill(current.view || current.id); }, 230);
   }
   function bindMiniToggle() {
     let on = false;
@@ -182,58 +182,397 @@ const WCB_LAYOUT = (function () {
     '<div class="sk-row"><div class="sk-box" style="height:92px"></div><div class="sk-box" style="height:92px"></div><div class="sk-box" style="height:92px"></div><div class="sk-box" style="height:92px"></div></div>' +
     '<div class="sk-box" style="height:280px"></div></div>';
 
-  // Đổi sang mục id (không tải lại trang)
-  async function show(id) {
-    const item = WCB_MENU.find(function (m) { return m.id === id; });
-    if (!item || !canSee(USER, item) || !WCB_VIEWS[id]) {
-      id = landingId(USER);
-      history.replaceState(null, '', '#' + id);
+  /* ================== TAB LÀM VIỆC (bản 2.3) ==================
+   * Mở 1 mục (menu trái, Trang chủ, nút ＋) -> hiện thêm 1 tab ở trên cùng. Bấm × để tắt tab.
+   * Tab đã mở được GIỮ SẴN: chuyển qua lại tức thì, không tải lại dữ liệu. ↻ = tải lại dữ liệu mới nhất.
+   * Mục có multi:true (Đăng ký thi MOS) mở được NHIỀU TAB, mỗi tab 1 file.
+   * Chuột phải / đúp chuột vào tab: đặt tên tạm, đổi màu. Tên + màu chỉ lưu trên trình duyệt này,
+   * riêng cho tài khoản đang đăng nhập. Các tab đang mở được nhớ lại khi tải lại trang.
+   */
+  // ✏️ Có thể sửa: bảng màu cho tab
+  const TAB_COLORS = [['#e5383b', 'Đỏ'], ['#f28c28', 'Cam'], ['#d9a400', 'Vàng'], ['#2fa36b', 'Xanh lá'], ['#1c9bd8', 'Xanh trời'], ['#3b5bdb', 'Xanh dương'], ['#8e44ad', 'Tím'], ['#d6336c', 'Hồng'], ['#6b6358', 'Nâu xám']];
+  const PRELOAD = true;          // ✏️ true = tự tải sẵn ở nền các mục chưa mở (mở tab mới là có ngay)
+  const PRELOAD_GAP = 1500;      // ✏️ khoảng cách giữa 2 lần tải sẵn (mili giây) để không dồn yêu cầu
+  let OPEN = [];                 // các tab đang mở (theo thứ tự): { k: khóa tab, n: tên tạm, c: màu, m: ghi nhớ của tab }
+  let RENAMING = '';
+  // Đếm số yêu cầu đang gửi tới máy chủ (để biết mục đã tải xong)
+  let INFLIGHT = 0;
+  if (typeof WCB !== 'undefined' && !WCB.__count) {
+    const _call = WCB.call;
+    WCB.call = function () { INFLIGHT++; return Promise.resolve(_call.apply(WCB, arguments)).finally(function () { INFLIGHT--; }); };
+    WCB.__count = true;
+  }
+  const PANES = {};              // id -> { id, def, pane, acts, sub, title, cleanups, bodyCls, scroll }
+
+  const TAB_CSS = `
+.vpane { display: flex; flex-direction: column; gap: inherit; }
+.vpane.off, .vacts.off { display: none !important; }
+.vpane.vbg { position: fixed; left: -12000px; top: 0; height: 100vh; overflow: hidden; visibility: hidden; pointer-events: none; }
+.vpane.entering { animation: vpIn .22s ease; }
+@keyframes vpIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.vacts { display: contents; }
+.ws-tabs { display: flex; align-items: flex-end; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.ws-tabs::-webkit-scrollbar { display: none; }
+.ws-t, .ws-t:hover { text-decoration: none !important; }
+.ws-t { position: relative; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; text-decoration: none; color: var(--text-soft); font-weight: 700; font-size: 13.5px; cursor: pointer; user-select: none; }
+.ws-t .i { font-size: 15px; }
+.ws-t .st { width: 7px; height: 7px; border-radius: 50%; background: #d8d2c6; flex: none; }
+.ws-t.ready .st { background: #2fa36b; }
+.ws-t.loading .st { background: #e0a21a; animation: wsPulse 1s infinite; }
+@keyframes wsPulse { 50% { opacity: .3; } }
+.ws-t .rl { display: none; border: 0; background: none; font: inherit; font-size: 14px; color: var(--text-faint); cursor: pointer; padding: 0 2px; border-radius: 6px; }
+.ws-t.on .rl { display: inline-block; }
+.ws-t .rl:hover { color: #a86b00; background: #fff4d6; }
+.ws-t .k { font-size: 10.5px; font-weight: 700; color: var(--text-faint); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; }
+.ws-sp { flex: 1; }
+.ws-hint { font-size: 11.5px; color: var(--text-faint); white-space: nowrap; padding: 0 6px 8px; }
+/* Kiểu A: tab như trình duyệt, nằm trên cùng */
+.wst-a { margin: 6px -6px -12px; min-height: 44px; padding: 0 6px; border-bottom: 1px solid #f0dca6; }
+.wst-a .ws-t { padding: 9px 14px 10px; border-radius: 12px 12px 0 0; border: 1px solid transparent; border-bottom: 0; margin-bottom: -1px; }
+.wst-a .ws-t:hover { background: rgba(255,255,255,.6); color: var(--text); }
+.wst-a .ws-t.on { background: #fff; color: var(--text); border-color: #f0dca6; box-shadow: 0 -4px 14px rgba(120,80,0,.06); }
+.wst-a .ws-t.on::after { content: ''; position: absolute; left: 14px; right: 14px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: #e0a21a; }
+.ws-t .x { border: 0; background: none; font: inherit; font-size: 15px; line-height: 1; color: var(--text-faint); cursor: pointer; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; margin-right: -6px; }
+.ws-t .x:hover { background: #fde2e2; color: #b4232f; }
+.ws-add { flex: none; align-self: center; margin: 0 0 4px 4px; width: 32px; height: 32px; border-radius: 10px; border: 1px dashed #e8cf8e; background: rgba(255,255,255,.55); font: inherit; font-size: 18px; font-weight: 700; color: #a86b00; cursor: pointer; }
+.ws-add:hover { background: #fff; border-style: solid; }
+.ws-menu { position: fixed; z-index: 70; background: #fff; border: 1px solid #f0dca6; border-radius: 14px; box-shadow: 0 16px 40px rgba(60,48,25,.2); padding: 6px; min-width: 250px; }
+.ws-menu .h { font-size: 11.5px; font-weight: 700; color: var(--text-faint); text-transform: uppercase; letter-spacing: .05em; padding: 6px 10px 4px; }
+.ws-menu button { display: flex; width: 100%; align-items: center; gap: 10px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--text); text-align: left; padding: 8px 10px; border-radius: 9px; cursor: pointer; }
+.ws-menu button:hover { background: #fff6dc; }
+.ws-menu button .ok { margin-left: auto; font-size: 12px; color: #1f6b3d; }
+.ws-menu hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
+.ws-menu .tip { font-size: 12px; color: var(--text-faint); padding: 4px 10px 6px; }
+.ws-menu .ws-colors { display: flex; flex-wrap: wrap; gap: 7px; padding: 4px 10px 8px; }
+.ws-menu .ws-colors button { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.15); display: block; }
+.ws-menu .ws-colors button.on { box-shadow: 0 0 0 2px var(--text); }
+.ws-menu .ws-colors button.none { background: #fff; color: var(--text-faint); font-size: 12px; line-height: 1; display: grid; place-items: center; }
+.ws-t .l { max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
+.ws-t input.ren { font: inherit; font-size: 13.5px; width: 170px; border: 1px solid #e0a21a; border-radius: 6px; padding: 1px 6px; background: #fff; color: var(--text); outline: none; }
+.ws-t.tc { color: color-mix(in srgb, var(--tc) 72%, #222); background: color-mix(in srgb, var(--tc) 13%, transparent); }
+.ws-t.tc::before { content: ''; position: absolute; left: 12px; right: 12px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--tc); }
+.wst-a .ws-t.tc:hover { background: color-mix(in srgb, var(--tc) 20%, #fff); }
+.wst-a .ws-t.tc.on { background: color-mix(in srgb, var(--tc) 8%, #fff); border-color: color-mix(in srgb, var(--tc) 45%, #f0dca6); }
+.wst-a .ws-t.tc.on::after { background: var(--tc); }
+@media (max-width: 900px) { .ws-t .k, .ws-hint { display: none; } .ws-t .l { font-size: 13px; } }
+`;
+
+  function tabsEl() { return document.getElementById('wsTabs'); }
+  function homeId() { return landingId(USER); }
+  function baseOf(k) { return String(k || '').split('~')[0]; }
+  function menuOf(v) { return WCB_MENU.find(function (m) { return m.id === v; }); }
+  function isMulti(v) { return !!(WCB_VIEWS[v] && WCB_VIEWS[v].multi); }
+  function tabOf(k) { return OPEN.find(function (t) { return t.k === k; }); }
+  function tabKey() { return 'thk_tabs_' + ((USER && USER.username) || ''); }
+  function saveTabs() { try { localStorage.setItem(tabKey(), JSON.stringify(OPEN)); } catch (e) { /* bỏ qua */ } }
+  function okKey(k) {
+    const v = baseOf(k), m = menuOf(v);
+    return !!(m && canSee(USER, m) && WCB_VIEWS[v] && (k === v || (isMulti(v) && /^[a-z]+~\d+$/i.test(k))));
+  }
+  function loadTabs() {
+    let a = []; try { a = JSON.parse(localStorage.getItem(tabKey()) || '[]'); } catch (e) { a = []; }
+    const seen = {};
+    OPEN = [];
+    (Array.isArray(a) ? a : []).forEach(function (t) {
+      if (typeof t === 'string') t = { k: t };
+      if (!t || !t.k || seen[t.k] || !okKey(t.k)) return;
+      seen[t.k] = 1; OPEN.push({ k: t.k, n: t.n || '', c: t.c || '', m: t.m || {} });
+    });
+    const h = tabOf(homeId());
+    OPEN = [h || { k: homeId(), n: '', c: '', m: {} }].concat(OPEN.filter(function (t) { return t.k !== homeId(); }));
+  }
+  function addTab(k) { if (!tabOf(k)) { OPEN.push({ k: k, n: '', c: '', m: {} }); saveTabs(); } }
+  function newKey(v) { let n = 2; while (tabOf(v + '~' + n) || PANES[v + '~' + n]) n++; return v + '~' + n; }
+  function openNew(v) { location.hash = '#' + (isMulti(v) && tabOf(v) ? newKey(v) : v); }
+  function tabLabel(t) {
+    if (t.n) return t.n;
+    const v = baseOf(t.k), m = menuOf(v), P = PANES[t.k];
+    if (isMulti(v) && P && /^📄\s*/.test(P.sub || '')) return P.sub.replace(/^📄\s*/, '');   // tên file đang mở
+    return m.label + (t.k !== v ? ' (' + t.k.split('~')[1] + ')' : '');
+  }
+
+  function ensureTabs() {
+    if (tabsEl()) return;
+    const st = document.createElement('style'); st.id = 'css-wstabs'; st.textContent = TAB_CSS; document.head.appendChild(st);
+    const nav = document.createElement('nav');
+    nav.id = 'wsTabs'; nav.className = 'ws-tabs wst-a'; nav.setAttribute('aria-label', 'Tab làm việc');
+    const head = document.querySelector('.main > .topbar');
+    head.parentNode.insertBefore(nav, head);
+    loadTabs();
+    nav.addEventListener('click', function (e) {
+      if (e.target.closest('input.ren')) { e.preventDefault(); return; }
+      const rl = e.target.closest('[data-wsr]');
+      if (rl) { e.preventDefault(); e.stopPropagation(); reloadPane(rl.dataset.wsr); return; }
+      const x = e.target.closest('[data-wsx]');
+      if (x) { e.preventDefault(); e.stopPropagation(); closeTab(x.dataset.wsx); return; }
+      if (e.target.closest('#wsAdd')) { e.preventDefault(); e.stopPropagation(); addMenu(); }
+    });
+    nav.addEventListener('dblclick', function (e) {
+      const t = e.target.closest('[data-ws]'); if (!t || e.target.closest('button,input')) return;
+      e.preventDefault(); startRename(t.dataset.ws);
+    });
+    nav.addEventListener('contextmenu', function (e) {
+      const t = e.target.closest('[data-ws]'); if (!t) return;
+      e.preventDefault(); tabMenu(t.dataset.ws, e.clientX, e.clientY);
+    });
+    // Bấm nút giữa chuột (con lăn) vào tab = tắt tab, giống trình duyệt
+    nav.addEventListener('auxclick', function (e) {
+      const t = e.target.closest('[data-ws]');
+      if (t && e.button === 1) { e.preventDefault(); closeTab(t.dataset.ws); }
+    });
+    nav.addEventListener('mousedown', function (e) { if (e.button === 1 && e.target.closest('[data-ws]')) e.preventDefault(); });
+    // Alt + số: chuyển nhanh tới tab 1, 2, 3... · Alt + W: tắt tab đang mở
+    document.addEventListener('keydown', function (e) {
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'w' || e.key === 'W') { if (current) { e.preventDefault(); closeTab(current.id); } return; }
+      const n = Number(e.key); if (!n) return;
+      const t = OPEN[n - 1]; if (!t) return;
+      e.preventDefault(); location.hash = '#' + t.k;
+    });
+    document.addEventListener('mousedown', function (e) { if (!e.target.closest('.ws-menu') && !e.target.closest('#wsAdd')) closeMenu(); });
+    window.addEventListener('blur', closeMenu);
+  }
+
+  /* ---------- Menu nhỏ (nút ＋ và chuột phải vào tab) ---------- */
+  function closeMenu() { const m = document.querySelector('.ws-menu'); if (m) m.remove(); }
+  function popMenu(html, x, y, onClick) {
+    closeMenu();
+    const menu = document.createElement('div'); menu.className = 'ws-menu'; menu.innerHTML = html;
+    document.body.appendChild(menu);
+    menu.style.top = Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8)) + 'px';
+    menu.style.left = Math.max(8, Math.min(x, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+    menu.addEventListener('click', function (e) { const b = e.target.closest('button'); if (b) onClick(b); });
+    return menu;
+  }
+  function addMenu() {
+    if (document.querySelector('.ws-menu')) { closeMenu(); return; }
+    const r = document.getElementById('wsAdd').getBoundingClientRect();
+    popMenu('<div class="h">Mở tab mới</div>' + tabItems().map(function (m) {
+      const open = !!tabOf(m.id);
+      const note = open ? (isMulti(m.id) ? '＋ thêm tab' : 'đang mở') : '';
+      return '<button type="button" data-wsopen="' + m.id + '"><span>' + m.icon + '</span>' + esc(m.label) + (note ? '<span class="ok">' + note + '</span>' : '') + '</button>';
+    }).join('') + (OPEN.length > 1 ? '<hr><button type="button" data-wsall>✖ Tắt các tab khác</button>' : '') +
+      '<div class="tip">💡 Chuột phải vào tab để đặt tên tạm, đổi màu</div>', r.left, r.bottom + 6, function (b) {
+      closeMenu();
+      if (b.dataset.wsopen) { openNew(b.dataset.wsopen); return; }
+      if (b.hasAttribute('data-wsall')) OPEN.slice().forEach(function (t) { if (t.k !== homeId() && (!current || t.k !== current.id)) closeTab(t.k); });
+    });
+  }
+  function tabMenu(k, x, y) {
+    const t = tabOf(k); if (!t) return;
+    const v = baseOf(k), m = menuOf(v);
+    popMenu('<div class="h">' + esc(tabLabel(t)) + '</div>' +
+      '<button type="button" data-a="ren"><span>✏️</span>Đặt tên tạm<span class="ok" style="color:var(--text-faint)">đúp chuột</span></button>' +
+      (t.n ? '<button type="button" data-a="unren"><span>↺</span>Bỏ tên tạm</button>' : '') +
+      '<div class="h">Màu tab</div><div class="ws-colors">' + TAB_COLORS.map(function (c) {
+        return '<button type="button" data-col="' + c[0] + '" title="' + c[1] + '" style="background:' + c[0] + '"' + (t.c === c[0] ? ' class="on"' : '') + '></button>';
+      }).join('') + '<button type="button" data-col="" class="none' + (!t.c ? ' on' : '') + '" title="Không màu">✕</button></div><hr>' +
+      (isMulti(v) ? '<button type="button" data-a="dup"><span>⧉</span>Mở thêm 1 tab ' + esc(m.label) + '</button>' : '') +
+      '<button type="button" data-a="reload"><span>↻</span>Tải lại dữ liệu</button>' +
+      (k !== homeId() ? '<button type="button" data-a="close"><span>×</span>Tắt tab<span class="ok" style="color:var(--text-faint)">Alt+W</span></button>' : ''), x, y, function (b) {
+      if (b.hasAttribute('data-col')) { t.c = b.dataset.col; saveTabs(); closeMenu(); renderTabs(); return; }
+      const a = b.dataset.a; closeMenu();
+      if (a === 'ren') startRename(k);
+      else if (a === 'unren') { t.n = ''; saveTabs(); renderTabs(); }
+      else if (a === 'dup') location.hash = '#' + newKey(v);
+      else if (a === 'reload') { if (!current || current.id !== k) location.hash = '#' + k; setTimeout(function () { reloadPane(k); }, 60); }
+      else if (a === 'close') closeTab(k);
+    });
+  }
+  // Đặt tên tạm ngay trên tab
+  function startRename(k) {
+    const t = tabOf(k), el = tabsEl() && tabsEl().querySelector('[data-ws="' + k + '"] .l'); if (!t || !el) return;
+    RENAMING = k;
+    const inp = document.createElement('input'); inp.className = 'ren'; inp.maxLength = 40; inp.value = tabLabel(t);
+    inp.placeholder = menuOf(baseOf(k)).label;
+    el.replaceWith(inp); inp.focus(); inp.select();
+    let done = false;
+    function finish(save) {
+      if (done) return; done = true; RENAMING = '';
+      if (save) { const v = inp.value.trim(); t.n = v && v !== tabLabel({ k: k, n: '' }) ? v : ''; saveTabs(); }
+      renderTabs();
     }
-    if (current && current.id === id) { closeMobile(); return; }
-    const def = WCB_VIEWS[id];
-    const meta = WCB_MENU.find(function (m) { return m.id === id; });
-    const view = document.getElementById('view');
+    inp.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') finish(false); });
+    inp.addEventListener('blur', function () { finish(true); });
+  }
 
-    // Rời mục cũ: dọn dẹp + mờ dần
-    if (current) {
-      view.classList.add('leaving');
-      current.cleanups.forEach(function (fn) { try { fn(); } catch (e) { /* bỏ qua */ } });
-      if (current.def.unmount) { try { current.def.unmount(); } catch (e) { /* bỏ qua */ } }
-      await wait(160);
-    }
+  // Tắt 1 tab: bỏ khỏi thanh tab, xóa dữ liệu đang giữ (mục chính được tải sẵn lại bản mới ở nền)
+  function closeTab(k) {
+    if (k === homeId()) return;               // Trang chủ luôn mở
+    const i = OPEN.findIndex(function (t) { return t.k === k; }); if (i < 0) return;
+    OPEN.splice(i, 1); saveTabs();
+    if (current && current.id === k) {
+      const next = OPEN[i] || OPEN[i - 1] || { k: homeId() };
+      location.hash = '#' + next.k;           // chuyển sang tab bên cạnh
+      setTimeout(function () { closePane(k); renderTabs(); rewarm(k); }, 50);
+    } else { closePane(k); rewarm(k); }
+    renderTabs();
+  }
+  function rewarm(k) {
+    if (!PRELOAD || k !== baseOf(k)) return;
+    setTimeout(function () { if (!PANES[k] && !tabOf(k)) { try { mountPane(k, false); } catch (e) { /* bỏ qua */ } } }, 1500);
+  }
+  function tabItems() { return WCB_MENU.filter(function (m) { return canSee(USER, m) && WCB_VIEWS[m.id]; }); }
+  function renderTabs() {
+    const nav = tabsEl(); if (!nav || RENAMING) return;
+    const cur = current && current.id;
+    nav.innerHTML = OPEN.map(function (t, i) {
+      const k = t.k, m = menuOf(baseOf(k)); if (!m) return '';
+      const P = PANES[k];
+      const cls = 'ws-t' + (k === cur ? ' on' : '') + (P ? (P.ready ? ' ready' : ' loading') : '') + (t.c ? ' tc' : '');
+      const tip = tabLabel(t) + (t.n ? ' · ' + m.label : '') + (P ? (P.ready ? ' · đã tải sẵn' : ' · đang tải…') : '') + (i < 9 ? ' (Alt+' + (i + 1) + ')' : '') + ' · chuột phải: đổi tên, màu';
+      return '<a class="' + cls + '" href="#' + k + '" data-ws="' + k + '" title="' + esc(tip) + '"' + (t.c ? ' style="--tc:' + esc(t.c) + '"' : '') + '>' +
+        '<span class="i">' + m.icon + '</span><span class="l">' + esc(tabLabel(t)) + '</span><span class="st"></span>' +
+        (k === cur ? '<button class="rl" type="button" data-wsr="' + k + '" title="Tải lại dữ liệu tab này">↻</button>' : '') +
+        (k !== homeId() ? '<button class="x" type="button" data-wsx="' + k + '" title="Tắt tab (Alt+W)">×</button>' : '') + '</a>';
+    }).join('') + '<button class="ws-add" id="wsAdd" type="button" title="Mở tab mới">＋</button>' +
+      '<span class="ws-sp"></span><span class="ws-hint">Alt + số: chuyển tab · Alt + W: tắt tab · chuột phải: đổi tên, màu</span>';
+    const on = nav.querySelector('.ws-t.on');
+    if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* bỏ qua */ } }
+  }
 
-    // Khung chờ (skeleton) giống mẫu: khối xám nhấp nháy rồi nội dung hiện dần từ mờ sang rõ
-    view.classList.remove('leaving', 'entering');
-    view.innerHTML = SKELETON;
-    markActive(id);
-    document.getElementById('viewTitle').textContent = def.title || meta.label;
-    document.getElementById('viewSub').textContent = '';
-    document.getElementById('viewActions').innerHTML = '';
-    await wait(220);   // ✏️ thời gian hiện khung chờ (mili giây)
+  function applyHead(P) {
+    document.getElementById('viewTitle').textContent = P.title;
+    document.getElementById('viewSub').textContent = P.sub || '';
+    const badge = (document.title.match(/^\(\d+\+?\)\s*/) || [''])[0];   // giữ số đếm của chuông 🔔
+    document.title = badge + P.title + ' | ' + WCB_CONFIG.APP_NAME;
+  }
+  function hidePane(P) {
+    P.scroll = window.scrollY;
+    P.pane.classList.add('off'); P.acts.classList.add('off');
+    P.bodyCls.forEach(function (c) { document.body.classList.remove(c); });
+  }
+  function showPane(P) {
+    current = P;
+    P.bodyCls.forEach(function (c) { document.body.classList.add(c); });
+    P.pane.classList.remove('off', 'vbg'); P.acts.classList.remove('off');
+    P.pane.classList.remove('entering'); void P.pane.offsetWidth; P.pane.classList.add('entering');
+    applyHead(P); markActive(P.view); renderTabs();
+    P.onShow.forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } });
+    window.scrollTo(0, P.scroll || 0);
+    window.dispatchEvent(new Event('resize'));   // mục tự căn lại (vd thanh ghim của Đăng ký thi)
+  }
 
-    // Vào mục mới
+  // Tạo + chạy 1 mục. visible=false: tải ngầm ở nền (không hiện ra)
+  function mountPane(id, visible) {   // id = khóa tab, vd 'mosreg' hoặc 'mosreg~2'
+    const v = baseOf(id), def = WCB_VIEWS[v], meta = menuOf(v);
     ensureCss(def);
-    markActive(id);
-    closeMobile();
-    const title = def.title || meta.label;
-    document.getElementById('viewTitle').textContent = title;
-    document.getElementById('viewSub').textContent = def.sub || '';
-    document.getElementById('viewActions').innerHTML = def.actions || '';
-    document.title = title + ' | ' + WCB_CONFIG.APP_NAME;
-    view.innerHTML = def.html || '';
-    view.classList.remove('leaving');
-    view.classList.remove('entering'); void view.offsetWidth; view.classList.add('entering');
-    window.scrollTo(0, 0);
-
-    const cleanups = [];
-    current = { id: id, def: def, cleanups: cleanups };
+    const pane = document.createElement('div');
+    pane.className = 'vpane' + (visible ? '' : ' vbg'); pane.dataset.pane = id;
+    if (!visible) pane.style.width = document.getElementById('view').clientWidth + 'px';
+    pane.innerHTML = def.html || '';
+    document.getElementById('view').appendChild(pane);
+    const acts = document.createElement('span');
+    acts.className = 'vacts' + (visible ? '' : ' off'); acts.innerHTML = def.actions || '';
+    document.getElementById('viewActions').appendChild(acts);
+    const P = { id: id, view: v, def: def, pane: pane, acts: acts, sub: def.sub || '', title: def.title || meta.label, cleanups: [], bodyCls: [], onShow: [], ready: false };
+    PANES[id] = P;
+    if (visible) { current = P; applyHead(P); markActive(v); }
+    renderTabs();
+    const before = Array.prototype.slice.call(document.body.classList);
     const ctx = {
       user: USER, esc: esc, toast: toast,
-      setSub: function (t) { document.getElementById('viewSub').textContent = t; },
-      // Gắn sự kiện vào document/window: tự gỡ khi rời mục
-      on: function (target, type, fn) { target.addEventListener(type, fn); cleanups.push(function () { target.removeEventListener(type, fn); }); }
+      setSub: function (t) { P.sub = t; if (current === P) document.getElementById('viewSub').textContent = t; if (isMulti(v)) renderTabs(); },
+      // Tìm phần tử trong khung của CHÍNH tab này (để 1 mục mở được nhiều tab)
+      $: function (x) { const q = '#' + (window.CSS && CSS.escape ? CSS.escape(x) : x); return P.pane.querySelector(q) || P.acts.querySelector(q); },
+      root: {
+        querySelector: function (q) { q = q.replace(/^#view\s+/, ''); return P.pane.querySelector(q) || P.acts.querySelector(q); },
+        querySelectorAll: function (q) { q = q.replace(/^#view\s+/, ''); return Array.prototype.slice.call(P.pane.querySelectorAll(q)).concat(Array.prototype.slice.call(P.acts.querySelectorAll(q))); }
+      },
+      actsEl: acts, instKey: id,
+      onShow: function (fn) { P.onShow.push(fn); },
+      // Ghi nhớ nhỏ của riêng tab (vd file đang mở), giữ cả khi F5
+      memo: function (key, val) {
+        const t = tabOf(id);
+        if (arguments.length < 2) return t && t.m ? t.m[key] : undefined;
+        if (t) { t.m = t.m || {}; if (t.m[key] !== val) { t.m[key] = val; saveTabs(); } }
+      },
+      // Gắn sự kiện vào document/window: chỉ chạy khi mục đang mở, tự gỡ khi đóng mục
+      on: function (target, type, fn) {
+        const g = function (e) { if (current === P) return fn.call(this, e); };
+        target.addEventListener(type, g); P.cleanups.push(function () { target.removeEventListener(type, g); });
+      }
     };
     try { def.mount(ctx); } catch (e) { console.error(e); toast('Lỗi khi mở mục: ' + e.message, 'error'); }
+    document.body.classList.forEach(function (c) { if (before.indexOf(c) < 0) P.bodyCls.push(c); });
+    if (current !== P) P.bodyCls.forEach(function (c) { document.body.classList.remove(c); });
+    // Nút mà mục tự chuyển lên thanh tiêu đề -> gom vào nhóm nút của mục
+    Array.prototype.slice.call(document.getElementById('viewActions').children).forEach(function (el) { if (!el.classList.contains('vacts')) acts.appendChild(el); });
+    // Đánh dấu "đã tải" khi mục hết gọi máy chủ (tối đa 8 giây)
+    const t0 = Date.now();
+    (function chk() {
+      if (PANES[id] !== P) return;
+      if (INFLIGHT === 0 && Date.now() - t0 > 600 || Date.now() - t0 > 8000) {
+        P.ready = true;
+        if (current !== P && P.pane.classList.contains('vbg')) { P.pane.classList.remove('vbg'); P.pane.classList.add('off'); P.pane.style.width = ''; }
+        renderTabs(); return;
+      }
+      setTimeout(chk, 300);
+    })();
+    return P;
+  }
+  function closePane(id) {
+    const P = PANES[id]; if (!P) return;
+    P.cleanups.forEach(function (fn) { try { fn(); } catch (e) { /* bỏ qua */ } });
+    if (P.def.unmount) { try { P.def.unmount(); } catch (e) { /* bỏ qua */ } }
+    P.bodyCls.forEach(function (c) { document.body.classList.remove(c); });
+    P.pane.remove(); P.acts.remove();
+    delete PANES[id];
+    if (current === P) current = null;
+  }
+  function reloadPane(id) {
+    switching = switching.then(function () {
+      closePane(id);
+      const P = mountPane(id, true);
+      P.pane.classList.add('entering');
+      toast('Đang tải lại dữ liệu mới nhất…', 'info');
+    });
+  }
+
+  // Đổi sang mục id (không tải lại trang)
+  async function show(id) {   // id = khóa tab
+    if (!okKey(id)) {
+      id = okKey(baseOf(id)) ? baseOf(id) : landingId(USER);
+      history.replaceState(null, '', '#' + id);
+    }
+    const item = menuOf(baseOf(id));
+    closeMobile(); closeMenu();
+    addTab(id);
+    if (current && current.id === id) { renderTabs(); return; }
+    if (current) hidePane(current);
+    current = null;
+
+    // Mục đã mở trước đó: hiện ngay, không tải lại
+    if (PANES[id]) { showPane(PANES[id]); return; }
+
+    // Mục mở lần đầu: khung chờ (skeleton) rồi nội dung hiện dần
+    const def = WCB_VIEWS[baseOf(id)];
+    markActive(baseOf(id));
+    document.getElementById('viewTitle').textContent = def.title || item.label;
+    document.getElementById('viewSub').textContent = '';
+    const sk = document.createElement('div'); sk.className = 'vpane'; sk.innerHTML = SKELETON;
+    document.getElementById('view').appendChild(sk);
+    await wait(180);   // ✏️ thời gian hiện khung chờ (mili giây)
+    sk.remove();
+    const P = mountPane(id, true);
+    P.pane.classList.add('entering');
+    window.scrollTo(0, 0);
+  }
+
+  // Tải sẵn các mục khác ở nền, lần lượt từng mục
+  async function preload() {
+    if (!PRELOAD) return;
+    await wait(2500);
+    const all = tabItems().map(function (m) { return m.id; });
+    const open = OPEN.map(function (t) { return t.k; });
+    const ids = open.concat(all.filter(function (id) { return open.indexOf(id) < 0; }));   // tab đang mở tải trước
+    for (let i = 0; i < ids.length; i++) {
+      if (PANES[ids[i]] || (ids[i] !== baseOf(ids[i]) && !tabOf(ids[i]))) continue;
+      while (document.hidden) await wait(2000);
+      await switching;
+      if (!PANES[ids[i]]) { try { mountPane(ids[i], false); } catch (e) { console.error(e); } }
+      await wait(PRELOAD_GAP);
+    }
   }
 
   /* ---------- Khởi động app.html ---------- */
@@ -267,7 +606,9 @@ const WCB_LAYOUT = (function () {
       switching = switching.then(function () { return show(id); });
     };
     window.addEventListener('hashchange', go);
+    ensureTabs();
     go();
+    preload();
   }
 
   return {
