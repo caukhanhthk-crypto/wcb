@@ -700,6 +700,12 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         <button class="btn btn-primary" id="mrOffSave" type="button">💾 Lưu phòng thi</button>
       </div>
     </div>
+    <!-- 📤 Đưa vào file chốt năm (bản 2.4): chỉ HN, HCM, ĐN, HP; file APD thì ẩn -->
+    <div class="mr-row hidden" id="mrOffYearBar" style="margin-top:10px">
+      <button class="btn btn-primary btn-sm" id="mrOffYear" type="button" title="Chép danh sách chính thức của mọi khu vực trong file này sang file chốt, mỗi tháng thi 1 thẻ">📤 Đưa vào file chốt năm</button>
+      <span id="mrOffYearLinks"></span>
+      <span class="mr-note" id="mrOffYearMsg">Chép cả 4 khu vực (HN, HCM, ĐN, HP) sang file chốt, mỗi tháng thi 1 thẻ. Bấm lại nhiều lần không bị trùng.</span>
+    </div>
     <div id="mrOffBody" style="margin-top:10px"></div>
   </div>
 
@@ -1719,8 +1725,8 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           ctx.setSub('📄 ' + res.file.name);
           const tNow = new Date();
           $('mrSync').textContent = '● Đã đồng bộ lúc ' + pad2(tNow.getHours()) + ':' + pad2(tNow.getMinutes());
-          if (res.version !== '2.3') {
-            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới (2.3) và Triển khai → Phiên bản mới, nếu không web chưa dùng được 🧾 Môn & lệ phí và 📌 Ghi nhớ.';
+          if (res.version !== '2.4') {
+            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới (2.4) và Triển khai → Phiên bản mới, nếu không web chưa dùng được 🧾 Môn & lệ phí, 📌 Ghi nhớ và 📤 Đưa vào file chốt năm.';
             $('mrErr').classList.remove('hidden');
           }
           if (res.cat && res.cat.source === 'none') {
@@ -2744,11 +2750,11 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         $('mrSetBody').innerHTML = '<div class="mr-note">Đang tải...</div>'; $('mrSetSrc').textContent = '';
         try {
           const res = await WCB.call('mregCfgGet', { profile: profile });
-          if (res.version !== '2.3') { $('mrSetBody').innerHTML = '<div class="alert alert-error" style="margin:0">Apps Script chưa cập nhật MosReg.gs bản 2.3.</div>'; return; }
+          if (res.version !== '2.4') { $('mrSetBody').innerHTML = '<div class="alert alert-error" style="margin:0">Apps Script chưa cập nhật MosReg.gs bản 2.4.</div>'; return; }
           SET = Object.assign({ profile: res.profile, profiles: res.profiles }, setFromRes(res));
           renderSet();
         } catch (err) {
-          $('mrSetBody').innerHTML = '<div class="alert alert-error" style="margin:0">' + esc(/không hợp lệ/i.test(err.message) ? 'Apps Script chưa cập nhật MosReg.gs bản 2.3.' : err.message) + '</div>';
+          $('mrSetBody').innerHTML = '<div class="alert alert-error" style="margin:0">' + esc(/không hợp lệ/i.test(err.message) ? 'Apps Script chưa cập nhật MosReg.gs bản 2.4.' : err.message) + '</div>';
         }
       }
       $('mrSetBtn').addEventListener('click', function () {
@@ -2895,7 +2901,30 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           $('mrOffDate').value = date; renderOfficial();
         } catch (err) { toast(err.message, 'error'); busy(btn, false); }
       }
+      /* ---------- 📤 Đưa vào file chốt năm (bản 2.4) ---------- */
+      function renderYearBar() {
+        $('mrOffYearBar').classList.toggle('hidden', D.file.profile === 'APD');
+        $('mrOffYearLinks').innerHTML = (D.yearFiles || []).map(function (f) {
+          return '<a class="btn btn-ghost btn-sm" href="' + esc(f.url) + '" target="_blank" rel="noopener">🔗 Mở file chốt ' + esc(f.year) + '</a>';
+        }).join(' ');
+      }
+      $('mrOffYear').addEventListener('click', async function () {
+        if (!D.yearFiles) { toast('Apps Script chưa có tính năng này. Hãy dán MosReg.gs bản 2.4 và Triển khai → Phiên bản mới.', 'error'); return; }
+        if (Object.keys(ROOM_EDIT).length) { toast('Có phòng thi chưa lưu. Bấm 💾 Lưu phòng thi trước.', 'error'); return; }
+        const by = {}; (D.official || []).forEach(function (o) { const a = o.cells[0] || '(chưa ghi khu vực)'; by[a] = (by[a] || 0) + 1; });
+        const lines = Object.keys(by).map(function (a) { return '   - ' + a + ': ' + by[a] + ' dòng'; }).join('\n');
+        if (!confirm('Đưa danh sách chính thức của file "' + D.file.name + '" vào file chốt năm?\n' + (lines || '   (danh sách chính thức đang trống)') +
+          '\n\n• Mỗi tháng thi 1 thẻ, chưa có thì tự tạo.\n• Ai đã có thì cập nhật, không thêm trùng.\n• Ai không còn trong danh sách chính thức thì ghi "Đã rút khỏi danh sách", không xóa dòng.')) return;
+        const btn = this, id = S.fileId; busy(btn, true, 'Đang đưa...');
+        try {
+          const res = await WCB.call('mregPushYear', { id: id });
+          if (S.fileId === id) $('mrOffYearMsg').textContent = '✅ ' + res.message;
+          toast(res.message, 'success');
+        } catch (err) { toast(err.message, 'error'); }
+        busy(btn, false);
+      });
       function renderOfficial() {
+        renderYearBar();
         const all = offOf('');
         const dates = []; all.forEach(function (o) { if (dates.indexOf(o.cells[1]) < 0) dates.push(o.cells[1]); });
         dates.sort(function (a, b) { return dkey(a) < dkey(b) ? -1 : 1; });
