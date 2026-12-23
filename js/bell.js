@@ -4,7 +4,8 @@
  *  - Số đỏ cạnh mục "Đăng ký thi MOS" / "Phát chứng chỉ" ở menu, và trên tab trình duyệt "(3) ..."
  *  - Web tự kiểm tra lại mỗi ~1 phút (kể cả khi bạn không bấm tải lại trang)
  *  - Có đăng ký mới: hiện thông báo nhỏ + tiếng "ting", và (nếu bật) báo ra màn hình máy tính
- *  - Bấm 🔔 để xem danh sách → tự đánh dấu đã đọc
+ *  - Bấm 🔔: hiện 2 biểu tượng (Đăng ký thi MOS, Phát chứng chỉ) kèm số mới; bấm biểu tượng để xem chi tiết
+ *  - Số đỏ chỉ về 0 khi bấm nút "✓ Đánh dấu đã đọc hết"
  *  Cần Apps Script có file TinMoi.gs.
  *********************************************************/
 const WCB_BELL = (function () {
@@ -14,11 +15,11 @@ const WCB_BELL = (function () {
   const SOUND = true;                  // ✏️ false = tắt tiếng "ting"
   const TYPES = {
     mos:  { nav: 'mosreg', icon: '📝', label: 'Đăng ký thi MOS', unit: 'đăng ký thi MOS mới' },
-    cert: { nav: 'cert',   icon: '🎓', label: 'Điền form nhận chứng chỉ', unit: 'học viên điền form chứng chỉ' }
+    cert: { nav: 'cert',   icon: '🎓', label: 'Phát chứng chỉ', unit: 'học viên điền form chứng chỉ' }
   };
 
   let USER = null, DATA = null, LAST = 0, BUSY = false, PREV = null, BROKEN = '';
-  let OPEN = false, MORE = {};
+  let OPEN = false, MORE = {}, VIEW = '', SEEN_AT = 0;   // VIEW: mục đang xem chi tiết ('' = màn 2 biểu tượng)
   const esc = function (s) { return WCB_LAYOUT.esc(s); };
   const $ = function (id) { return document.getElementById(id); };
 
@@ -55,6 +56,17 @@ const WCB_BELL = (function () {
 .bell-ft { border-top: 1px solid #f1ede6; padding: 10px 16px; font-size: 12.5px; color: var(--text-faint); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .bell-ft button { border: 1px solid #ece7de; background: #fff; border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--text-soft); cursor: pointer; }
 .bell-err { padding: 14px 16px; font-size: 13.5px; color: #b4232f; }
+.bell-ic { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 14px 16px; }
+.bell-ic button { position: relative; display: grid; justify-items: center; gap: 4px; padding: 16px 10px 13px; border: 1px solid #ece7de; border-radius: 16px; background: #fff; font: inherit; color: var(--text); cursor: pointer; }
+.bell-ic button:hover { background: #fffaf0; border-color: #f0dca6; }
+.bell-ic .ic { font-size: 30px; line-height: 1.2; }
+.bell-ic b { font-size: 14px; }
+.bell-ic small { font-size: 12.5px; color: var(--text-faint); }
+.bell-ic .has small { color: #b4232f; font-weight: 700; }
+.bell-ic .bell-n { top: 8px; right: 8px; }
+.bell-rd { display: block; width: calc(100% - 32px); margin: 0 16px 14px; border: 0; border-radius: 12px; padding: 10px; background: #1f6b3d; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.bell-rd:hover { background: #17512e; }
+.bell-rd:disabled { background: #eeeae2; color: var(--text-faint); cursor: default; }
 @media (max-width: 700px) { .bell-panel { position: fixed; top: 64px; right: 12px; left: 12px; width: auto; } }
 `;
 
@@ -89,9 +101,11 @@ const WCB_BELL = (function () {
   async function poll() {
     if (BUSY) return;
     BUSY = true; LAST = Date.now();
+    const t0 = Date.now();
     try {
       const res = await WCB.call('bellCheck');
       BROKEN = '';
+      if (SEEN_AT >= t0) { BUSY = false; return; }   // vừa bấm "đã đọc hết": bỏ kết quả cũ
       const first = !DATA;
       DATA = res;
       paint();
@@ -201,7 +215,16 @@ const WCB_BELL = (function () {
     if (BROKEN && !DATA) body = '<div class="bell-err">⚠️ ' + esc(BROKEN) + '</div>';
     else if (!DATA) body = '<div class="bell-none">Đang kiểm tra…</div>';
     else {
-      body = DATA.groups.map(function (g) {
+      // Màn đầu: 2 biểu tượng + nút đánh dấu đã đọc
+      if (!DATA.groups.some(function (g) { return g.type === VIEW; })) VIEW = '';
+      if (!VIEW) {
+        const n = totalUnread();
+        body = '<div class="bell-ic">' + DATA.groups.map(function (g) {
+          const T = TYPES[g.type];
+          return '<button type="button" data-view="' + g.type + '" class="' + (g.unread ? 'has' : '') + '" title="Bấm để xem chi tiết"><span class="ic">' + T.icon + '</span><b>' + esc(T.label) + '</b>' +
+            '<small>' + (g.unread ? g.unread + ' đăng ký mới' : 'Không có mới') + '</small>' + (g.unread ? '<span class="bell-n">' + (g.unread > 99 ? '99+' : g.unread) + '</span>' : '') + '</button>';
+        }).join('') + '</div><button class="bell-rd" type="button" data-read' + (n ? '' : ' disabled') + '>' + (n ? '✓ Đánh dấu đã đọc hết' : '✓ Đã đọc hết') + '</button>';
+      } else body = DATA.groups.filter(function (g) { return g.type === VIEW; }).map(function (g) {
         const T = TYPES[g.type];
         const nNew = g.items.filter(function (x) { return x.n; }).length;
         const list = MORE[g.type] ? g.items : g.items.slice(0, Math.max(SHOW_N, nNew));
@@ -212,7 +235,8 @@ const WCB_BELL = (function () {
               '<span>' + esc([x.area, x.sub, x.file].filter(Boolean).join(' · ')) + '</span></div><em>' + ago(x.ts) + '</em></a>';
           }).join('') + (list.length < g.items.length ? '<button class="bell-more" type="button" data-more="' + g.type + '">Xem thêm ' + (g.items.length - list.length) + ' người</button>' : '')
           : '<div class="bell-none" style="padding:10px 16px">Chưa có ai trong ' + DATA.days + ' ngày qua.</div>');
-      }).join('') + (BROKEN ? '<div class="bell-err">⚠️ ' + esc(BROKEN) + '</div>' : '');
+      }).join('');
+      body += (BROKEN ? '<div class="bell-err">⚠️ ' + esc(BROKEN) + '</div>' : '');
     }
     let dk = '';
     if ('Notification' in window) {
@@ -221,30 +245,36 @@ const WCB_BELL = (function () {
         : '<button type="button" data-desk>💻 Bật báo ra màn hình máy tính</button>';
     }
     const t = new Date(LAST);
-    p.innerHTML = '<div class="bell-hd"><b>🔔 Đăng ký mới</b><small>' + (LAST ? 'Cập nhật ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) : '') + '</small>' +
+    p.innerHTML = '<div class="bell-hd">' + (VIEW ? '<button type="button" data-view="" title="Về 2 biểu tượng">←</button>' : '') + '<b>🔔 Đăng ký mới</b><small>' + (LAST ? 'Cập nhật ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) : '') + '</small>' +
       '<button type="button" data-reload title="Kiểm tra ngay">↻</button></div>' +
       '<div class="bell-bd">' + body + '</div><div class="bell-ft">' + dk + '<span style="margin-left:auto">Tự kiểm tra mỗi phút</span></div>';
   }
   async function open() {
-    OPEN = true; MORE = {};
+    OPEN = true; MORE = {}; VIEW = '';
     render();
     $('bellPanel').classList.remove('hidden');
     if (!DATA || Date.now() - LAST > 20000) await poll();
-    markSeen();
   }
   function close() { OPEN = false; $('bellPanel').classList.add('hidden'); }
-  // Mở chuông = đã xem: số đỏ về 0 (các dòng vẫn tô vàng tới khi đóng bảng)
+  // Bấm "Đánh dấu đã đọc hết": số đỏ về 0
   async function markSeen() {
     if (!DATA || !totalUnread()) return;
     const types = [], tops = [];
     DATA.groups.forEach(function (g) { if (g.unread) { types.push(g.type); if (g.items[0]) tops.push(g.items[0].ts); } });
     const upto = Math.max.apply(null, tops.concat([0]));
-    DATA.groups.forEach(function (g) { g.unread = 0; });
+    SEEN_AT = Date.now();
+    DATA.groups.forEach(function (g) { g.unread = 0; g.items.forEach(function (x) { x.n = false; }); });
     PREV = {}; DATA.groups.forEach(function (g) { PREV[g.type] = 0; });
-    paint();
-    try { await WCB.call('bellSeen', { types: types, upto: upto }); } catch (e) { /* lần kiểm tra sau sẽ hiện lại */ }
+    paint(); if (OPEN) render();
+    try { await WCB.call('bellSeen', { types: types, upto: upto }); }
+    catch (e) { WCB_LAYOUT.toast('Chưa lưu được "đã đọc": ' + e.message, 'error'); SEEN_AT = 0; PREV = null; poll(); return; }
+    SEEN_AT = Date.now();
   }
   function onPanelClick(e) {
+    e.stopPropagation();   // vẽ lại bảng không bị hiểu nhầm là bấm ra ngoài
+    const v = e.target.closest('[data-view]');
+    if (v) { VIEW = v.dataset.view; render(); return; }
+    if (e.target.closest('[data-read]')) { markSeen(); return; }
     const m = e.target.closest('[data-more]');
     if (m) { MORE[m.dataset.more] = true; render(); return; }
     if (e.target.closest('[data-reload]')) { poll(); return; }

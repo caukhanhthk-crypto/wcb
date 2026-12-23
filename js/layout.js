@@ -7,6 +7,7 @@
  *********************************************************/
 
 /* ================== DANH SÁCH MỤC ==================
+ * ✏️ Thứ tự các dòng dưới đây = thứ tự trên menu và ở Trang chủ. Muốn đổi thứ tự: cắt cả mục (2 dòng) dán lên / xuống.
  * ✏️ Muốn thêm công việc / mục mới: thêm 1 dòng vào đây + 1 file trong views/.
  *   id       : tên ngắn (cũng là phần sau dấu # trên đường link, vd app.html#codes)
  *   label    : chữ trên sidebar và trên thẻ ở Tổng quan
@@ -19,16 +20,16 @@
  */
 const WCB_MENU = [
   { id: 'dashboard', label: 'Trang chủ',         icon: '🏠', home: true },
-  { id: 'codes',     label: 'Mã kích hoạt',      icon: '🔑', perm: 'codes', group: 'work',
-    desc: 'Cấp, thu hồi, nhập mã kích hoạt MOS và các nhóm khác' },
   { id: 'mosreg',    label: 'Đăng ký thi MOS',   icon: '📝', perm: 'mosreg', group: 'work',
     desc: 'Xem, sửa, xếp ngày & ca thi, theo dõi lệ phí học viên' },
+  { id: 'onthi',     label: 'Ôn thi sinh viên',  icon: '📚', perm: 'onthi', group: 'work',
+    desc: 'Duyệt đăng ký, cấp mã + tài liệu, gửi mail cho học viên ôn thi' },
+  { id: 'codes',     label: 'Mã kích hoạt',      icon: '🔑', perm: 'codes', group: 'work',
+    desc: 'Cấp, thu hồi, nhập mã kích hoạt MOS và các nhóm khác' },
   { id: 'cert',      label: 'Phát chứng chỉ',    icon: '🎓', perm: 'cert', group: 'work',
     desc: 'Học viên điền thông tin nhận chứng chỉ, xem ai đã điền' },
   { id: 'notice',    label: 'Tạo thông báo',     icon: '📣', perm: 'notice', group: 'work',
     desc: 'Ghép thông báo mở đăng ký thi MOS để gửi nhóm Zalo' },
-  { id: 'onthi',     label: 'Ôn thi sinh viên',  icon: '📚', perm: 'onthi', group: 'work',
-    desc: 'Duyệt đăng ký, cấp mã + tài liệu, gửi mail cho học viên ôn thi' },
   { id: 'admin',     label: 'Quản lý tài khoản', icon: '👥', adminOnly: true }
 ];
 WCB_MENU.forEach(function (m) { m.href = 'app.html#' + m.id; });
@@ -254,7 +255,23 @@ const WCB_LAYOUT = (function () {
 .wst-a .ws-t.tc:hover { background: color-mix(in srgb, var(--tc) 20%, #fff); }
 .wst-a .ws-t.tc.on { background: color-mix(in srgb, var(--tc) 8%, #fff); border-color: color-mix(in srgb, var(--tc) 45%, #f0dca6); }
 .wst-a .ws-t.tc.on::after { background: var(--tc); }
-@media (max-width: 900px) { .ws-t .k, .ws-hint { display: none; } .ws-t .l { font-size: 13px; } }
+@media (max-width: 1300px) { .ws-hint { display: none; } }
+@media (max-width: 900px) { .ws-t .k { display: none; } .ws-t .l { font-size: 13px; } }
+/* Hàng trên cùng: các tab (trái) + chuông 🔔, Đăng xuất (phải) */
+.ws-top { display: flex; align-items: center; position: relative; z-index: 60; margin: 6px -6px -12px; border-bottom: 1px solid #f0dca6; }
+.ws-top .ws-tabs { flex: 1; min-width: 0; margin: 0; border-bottom: 0; }
+.ws-top .ws-t { flex: none; }
+.ws-user { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 6px 4px 10px; }
+@media (max-width: 900px) { .ws-user .btn-text { display: none; } .ws-user { gap: 6px; padding-left: 6px; } }
+/* ✏️ Nút "Quay lại" dùng chung (Đăng ký thi MOS, Ôn thi): đổi màu nền ở 2 dòng dưới */
+.btn.back-btn { background: #a4161a; color: #fff; border: 1px solid #a4161a; font-size: 14px; font-weight: 700; padding: 8px 18px; border-radius: 999px; box-shadow: 0 6px 16px rgba(164,22,26,.28); white-space: nowrap; }
+.btn.back-btn:hover { background: #7f1013; border-color: #7f1013; color: #fff; }
+.btn.back-btn.hidden { display: none; }
+/* Luôn ở góc trên bên phải, ngang tiêu đề, kể cả khi các nút khác xuống dòng */
+.main > .topbar { position: relative; }
+.btn.back-btn { position: absolute; top: 12px; right: 2px; }
+.main > .topbar.glass:has(.vacts:not(.off) .back-btn:not(.hidden)) { padding-right: 142px !important; }
+@media (max-width: 700px) { .main > .topbar.glass:has(.vacts:not(.off) .back-btn:not(.hidden)) { padding-right: 2px !important; } .btn.back-btn { padding: 6px 14px; font-size: 13px; } }
 `;
 
   function tabsEl() { return document.getElementById('wsTabs'); }
@@ -297,7 +314,14 @@ const WCB_LAYOUT = (function () {
     const nav = document.createElement('nav');
     nav.id = 'wsTabs'; nav.className = 'ws-tabs wst-a'; nav.setAttribute('aria-label', 'Tab làm việc');
     const head = document.querySelector('.main > .topbar');
-    head.parentNode.insertBefore(nav, head);
+    // Hàng trên cùng: tab bên trái, chuông 🔔 + Đăng xuất bên phải
+    const top = document.createElement('div'); top.className = 'ws-top';
+    const user = document.createElement('div'); user.className = 'ws-user';
+    head.parentNode.insertBefore(top, head);
+    top.appendChild(nav); top.appendChild(user);
+    const bell = document.querySelector('.bell-wrap'), out = document.getElementById('logoutBtn');
+    if (bell) user.appendChild(bell);
+    if (out) user.appendChild(out);
     loadTabs();
     nav.addEventListener('click', function (e) {
       if (e.target.closest('input.ren')) { e.preventDefault(); return; }

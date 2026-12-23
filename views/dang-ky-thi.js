@@ -55,6 +55,8 @@
   const LANG = { TV: 'Tiếng Việt', TA: 'Tiếng Anh' };
   const GENDER = { M: 'Nam', F: 'Nữ' };
   const CAS = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'];
+  /* ✏️ Có thể sửa: giờ các ca KHÓ XẾP (bạn thi 1 môn ngại thi). Gợi ý xếp ca dành các ca này cho bạn thi 2-3 môn. */
+  const HARD_TIMES = ['7h45', '17h00'];
   const BLOCKS = { S: [0, 1, 2], C: [3, 4, 5] };   // buổi sáng C1–C3, buổi chiều C4–C6
   const WEEKDAY = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
   const DEFAULT_FEES = {
@@ -522,7 +524,6 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
     <button class="btn btn-primary btn-sm" id="mrAddOpen" type="button">＋ Thêm file</button>
   </span>
   <span id="mrActWork" class="mr-actg hidden">
-    <button class="btn btn-ghost btn-sm" id="mrBack" type="button" title="Về danh sách file">← File</button>
     <span class="mr-seg" id="mrSideTabs"></span>
     <a class="btn btn-ghost btn-sm" id="mrSheetLink" target="_blank" rel="noopener">🔗 Google Sheet</a>
     <button class="btn btn-ghost btn-sm" id="mrCfgBtn" type="button" title="Bảng mã, khu vực, kiểu xếp">⚙️ Cài đặt</button>
@@ -533,6 +534,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       <div class="mr-np hidden" id="mrNotesPanel"></div></span>
     <button class="btn btn-ghost btn-sm" id="mrSetBtn" type="button" title="Môn thi, lệ phí thi, gợi ý trạng thái">🧾 Môn &amp; lệ phí</button>
   </span>
+  <button class="btn back-btn hidden" id="mrBack" type="button" title="Về danh sách file">← Quay lại</button>
 </div>
 
 <!-- ===== DANH SÁCH FILE ===== -->
@@ -1240,6 +1242,9 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
 
       /* ================= ĐỌC LỊCH ĐĂNG KÝ (chữ tự do) ================= */
       function caFromText(t) {
+        // Ghi từ 2 ca trở lên (vd "Ca 4 14h00; Ca 5: 15h30; Ca 6: 17h00") = liệt kê cả buổi, KHÔNG phải chọn riêng 1 ca
+        const many = {}; (t.match(/ca\s*\d\b/gi) || []).forEach(function (x) { many[x.replace(/\D/g, '')] = 1; });
+        if (Object.keys(many).length > 1) return '';
         const m1 = t.match(/ca\s*(\d)\b/i);
         if (m1 && +m1[1] >= 1 && +m1[1] <= 6) return 'C' + m1[1];
         const m2 = t.match(/(\d{1,2})h(\d{2})?/i);
@@ -1274,12 +1279,26 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         return e ? e.date : '';
       }
 
-      /* ================= GỢI Ý XẾP CA (chia đều các ca) =================
-       * - Đúng ngày + buổi học viên đăng ký (sáng C1–C3, chiều C4–C6; ghi rõ ca thì bắt đầu từ ca đó)
-       * - Nhiều môn: xếp các ca liền nhau trong cùng buổi
-       * - Chọn nhóm ca đang ÍT người nhất (so ca đông nhất trong nhóm, rồi tổng) -> các ca đều nhau
-       * - Không vượt sức chứa; ai đăng ký sớm được xếp trước
-       * - Môn "Dời lịch": xét mọi ngày còn trong lịch, trừ ngày đã bị dời đi            */
+      /* ================= GỢI Ý XẾP CA (bản 3.4: lấp đầy, đỡ thừa slot) =================
+       * - Đúng ngày + buổi học viên đăng ký (sáng C1–C3, chiều C4–C6; ghi rõ 1 ca thì đúng ca đó)
+       * - Ca khó xếp (HARD_TIMES: 7h45, 17h00) dành cho bạn thi 2-3 môn, các môn ở ca SÁT nhau
+       * - Bạn thi 1 môn: vào ca dễ (11h00, 14h00) trước, rồi ca giữa; chỉ vào ca khó khi hết chỗ khác
+       * - Đăng ký nhiều buổi: dồn vào buổi đã có người và còn ÍT slot trống nhất, để buổi đó đỡ thừa
+       * - Xếp bạn 3 môn trước, rồi 2 môn, rồi 1 môn; cùng số môn thì ai đăng ký sớm xếp trước
+       * - Không vượt sức chứa. Môn "Dời lịch": xét mọi ngày còn trong lịch, trừ ngày đã bị dời đi */
+      function hardCa(ca) {
+        const nt = function (t) { const m = String(t || '').match(/(\d{1,2})\s*[h:]\s*(\d{2})?/i); return m ? (+m[1]) * 60 + (+(m[2] || 0)) : -1; };
+        const T = catCaTime();
+        if (!T[ca]) return ca === 'C1' || ca === 'C6';
+        return HARD_TIMES.some(function (h) { return nt(h) === nt(T[ca]); });
+      }
+      // Mức ưu tiên của 1 buổi: [đã có người chưa, số slot còn trống] — nhỏ hơn = nên xếp vào trước
+      function fillOf(side, date, units, used) {
+        let u = 0, left = 0;
+        units.forEach(function (c) { const n = used[date + '|' + c] || 0; u += n; left += Math.max(0, capOf(side, date, c) - n); });
+        return [u > 0 ? 0 : 1, left === Infinity ? 1e6 - u : left];
+      }
+      function planNeed(rec, side) { return rec.subs.filter(function (x) { return SUBJ[x.mon] && x.ttThi !== CANCEL && !(x.date && x.ca && unitsOf(side).indexOf(x.ca) >= 0); }).length; }
       function planFor(s, rec, side, used) {
         const needIdx = [];
         rec.subs.forEach(function (x, i) { if (SUBJ[x.mon] && x.ttThi !== CANCEL && !(x.date && x.ca && unitsOf(side).indexOf(x.ca) >= 0)) needIdx.push(i); });   // ca không hợp kiểu xếp hiện tại -> xếp lại
@@ -1300,7 +1319,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
             us.forEach(function (un, ui) {
               const u = used[c.date + '|' + un] || 0;
               if (u + n > capOf(side, c.date, un)) return;
-              const sc = [u, ci, ui];
+              const sc = fillOf(side, c.date, [un], used).concat([ci, ui]);
               if (!bd || cmp(sc, bd.sc) < 0) bd = { date: c.date, un: un, sc: sc };
             });
           });
@@ -1318,37 +1337,66 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           let starts = null;
           if (c.ca) { const st = CAS.indexOf(c.ca); blocks = [st < 3 ? BLOCKS.S : BLOCKS.C]; starts = [st]; }
           blocks.forEach(function (bl) {
+            const fill = fillOf(side, c.date, bl.map(function (k) { return CAS[k]; }), used);
+            const mine = bl.filter(function (k) { return taken[CAS[k]]; });      // ca bạn này đã có sẵn trong buổi
             for (let a = 0; a + n <= bl.length; a++) {
               const startIdx = bl[a];
               if (starts && starts.indexOf(startIdx) < 0) continue;
-              const win = bl.slice(a, a + n).map(function (k) { return CAS[k]; });
-              let ok = true, mx = 0, sum = 0;
-              win.forEach(function (ca) {
-                const k = c.date + '|' + ca, u = used[k] || 0;
-                if (taken[ca] || u >= capOf(side, c.date, ca)) ok = false;
-                mx = Math.max(mx, u); sum += u;
-              });
-              if (!ok) continue;
-              const score = [mx, sum, ci, startIdx];
-              if (!best || cmp(score, best.score) < 0) best = { score: score, date: c.date, win: win };
+              const idx = bl.slice(a, a + n), win = idx.map(function (k) { return CAS[k]; });
+              if (win.some(function (ca) { return taken[ca] || (used[c.date + '|' + ca] || 0) >= capOf(side, c.date, ca); })) continue;
+              const all = mine.concat(idx);
+              const gap = Math.max.apply(null, all) - Math.min.apply(null, all) + 1 - all.length;   // 0 = các ca sát nhau
+              const hard = all.some(function (k) { return hardCa(CAS[k]); });
+              const multi = all.length > 1;
+              const score = [gap, multi === hard ? 0 : 1].concat(fill, [multi ? 0 : (startIdx === bl[1] ? 1 : 0), ci, startIdx]);
+              if (!best || cmp(score, best.score) < 0) best = { score: score, date: c.date, win: win, lone: !multi && hard };
             }
           });
         });
         if (!best) return { ok: false, rec: rec, text: cands.length ? 'Hết chỗ ở buổi đã đăng ký' : (anyMove(rec) ? 'Không còn ngày nào để dời' : 'Lịch đăng ký không có ngày cụ thể') };
         const nr = clone(rec);
         needIdx.forEach(function (i, j) { nr.subs[i].date = best.date; nr.subs[i].ca = best.win[j]; });
-        return { ok: true, rec: nr, date: best.date, win: best.win,
+        return { ok: true, rec: nr, date: best.date, win: best.win, lone: best.lone,
           text: needIdx.map(function (i, j) { return rec.subs[i].mon + ' → ' + shortDate(best.date) + ' ' + best.win[j]; }).join(' · ') };
       }
       function suggestMany(rows, side) {
-        const used = usedCount(side);
-        return rows.slice().sort(function (a, b) { return tsKey(a.s.ts) < tsKey(b.s.ts) ? -1 : 1; }).map(function (r) {
-          const p = planFor(r.s, r.rec, side, used);
-          if (!p) return null;
-          if (p.ok) p.win.forEach(function (ca) { const k = p.date + '|' + ca; used[k] = (used[k] || 0) + 1; });
-          p.s = r.s;
-          return p;
-        }).filter(Boolean);
+        const early = function (a, b) { return tsKey(a.s.ts) < tsKey(b.s.ts) ? -1 : 1; };
+        const run = function (list) {
+          const used = usedCount(side), touched = {};
+          let placed = 0;
+          const out = list.map(function (r) {
+            const p = planFor(r.s, r.rec, side, used);
+            if (!p) return null;
+            if (p.ok) { placed++; p.win.forEach(function (ca) { const k = p.date + '|' + ca; used[k] = (used[k] || 0) + 1; touched[k] = 1; }); }
+            p.s = r.s;
+            return p;
+          }).filter(Boolean).sort(early);
+          out.used = used; out.touched = touched; out.placed = placed;
+          return out;
+        };
+        const byTime = rows.slice().sort(early);
+        // Xếp bạn nhiều môn trước; nếu cách này làm ít người được xếp hơn thì quay về "ai đăng ký sớm xếp trước"
+        const A = run(byTime.slice().sort(function (a, b) { return (planNeed(b.rec, side) - planNeed(a.rec, side)) || early(a, b); }));
+        const B = run(byTime);
+        return A.placed >= B.placed ? A : B;
+      }
+      // Bảng nhỏ: nếu áp dụng hết gợi ý thì mỗi buổi còn trống bao nhiêu slot
+      function sugFill(sug, side) {
+        const seen = {};
+        Object.keys(sug.touched || {}).forEach(function (k) {
+          const p = k.split('|'), i = CAS.indexOf(p[1]);
+          const us = i < 0 ? [p[1]] : (i < 3 ? BLOCKS.S : BLOCKS.C).map(function (x) { return CAS[x]; });
+          seen[dkey(p[0]) + us[0]] = { date: p[0], us: us };
+        });
+        return Object.keys(seen).sort().map(function (k) {
+          const e = seen[k]; let left = 0;
+          const t = e.us.map(function (c) {
+            const n = sug.used[e.date + '|' + c] || 0, cap = capOf(side, e.date, c);
+            left += Math.max(0, cap - n);
+            return (isHourCa(c) ? c : UNIT_NAME[c]) + ' <b>' + n + (cap === Infinity ? '' : '/' + cap) + '</b>';
+          }).join(' · ');
+          return '<br>📅 ' + shortDate(e.date) + ': ' + t + (left === Infinity ? '' : ' → còn trống <b>' + left + '</b> slot');
+        }).join('');
       }
       function tsKey(ts) {
         const m = String(ts).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
@@ -1464,7 +1512,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         loadPub();
         S.fileId = '';
         if (ctx.memo) ctx.memo('file', '');
-        $('mrActFiles').classList.remove('hidden'); $('mrActWork').classList.add('hidden');
+        $('mrActFiles').classList.remove('hidden'); $('mrActWork').classList.add('hidden'); $('mrBack').classList.add('hidden');
         $('mrWork').classList.add('hidden');
         $('mrFiles').classList.remove('hidden');
         ctx.setSub('Chọn file đăng ký để làm việc');
@@ -1702,7 +1750,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       async function openFile(id) {
         S.fileId = id;
         if (ctx.memo) ctx.memo('file', id);
-        $('mrActFiles').classList.add('hidden'); $('mrActWork').classList.remove('hidden');
+        $('mrActFiles').classList.add('hidden'); $('mrActWork').classList.remove('hidden'); $('mrBack').classList.remove('hidden');
         setTimeout(pinOffset, 0);
         $('mrFiles').classList.add('hidden');
         $('mrWork').classList.remove('hidden');
@@ -2225,7 +2273,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         if (!p) { $('mrDSugMsg').textContent = 'Các môn đã có ngày và ca (hoặc đã hủy). Muốn xếp lại: chọn "—" ở ngày rồi bấm Gợi ý.'; return; }
         if (!p.ok) { $('mrDSugMsg').innerHTML = '⚠️ ' + esc(p.text) + '. Bạn chọn tay ngày và ca nhé.'; return; }
         EDIT.rec = p.rec; renderDSubs(); renderDFee();
-        $('mrDSugMsg').innerHTML = '🪄 Gợi ý: <b>' + esc(p.text) + '</b> (ca đang ít người nhất). Bấm Lưu để ghi lại.';
+        $('mrDSugMsg').innerHTML = '🪄 Gợi ý: <b>' + esc(p.text) + '</b>' + (p.lone ? ' (ca khó xếp, vì các ca khác đã hết chỗ)' : '') + '. Bấm Lưu để ghi lại.';
       });
       $('mrDAmt').addEventListener('input', function () { EDIT.rec.bill = parseMoney(this.value); renderDFee(); refreshFlags(); });
       $('mrDFee').addEventListener('change', function () { EDIT.rec.feeStatus = this.value; });
@@ -2285,15 +2333,18 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const pool = keys.length ? rows.filter(function (r) { return SEL[r.s.key]; }) : rows.filter(function (r) { return !isSched(r); });
         SUG = suggestMany(pool, S.side);
         $('mrSugInfo').innerHTML = (keys.length ? 'Gợi ý cho <b>' + keys.length + '</b> học viên đang chọn.' : 'Gợi ý cho tất cả học viên <b>chưa xếp đủ</b> ở ' + SIDES[S.side] + ' (không gồm hàng đã ẩn).') +
-          ' Đúng buổi đã đăng ký, các môn xếp ca liền nhau, <b>ưu tiên ca đang ít người để các ca đều nhau</b>, không vượt sức chứa, ai đăng ký sớm xếp trước.' +
-          '<br>✅ ' + SUG.filter(function (x) { return x.ok; }).length + ' xếp được · ⚠️ ' + SUG.filter(function (x) { return !x.ok; }).length + ' cần bạn tự xếp';
+          ' Đúng buổi đã đăng ký, không vượt sức chứa. ' + (grouped(S.side) ? '<b>Dồn vào buổi / ngày đã có người</b> để đỡ thừa slot.'
+            : 'Ca <b>' + HARD_TIMES.join(', ') + '</b> dành cho bạn thi 2-3 môn (các ca sát nhau), bạn thi 1 môn vào ca khác trước. Dồn vào buổi đã có người để <b>đỡ thừa slot</b>.') +
+          '<br>✅ ' + SUG.filter(function (x) { return x.ok; }).length + ' xếp được · ⚠️ ' + SUG.filter(function (x) { return !x.ok; }).length + ' cần bạn tự xếp' +
+          (SUG.some(function (x) { return x.lone; }) ? ' · 🕐 ' + SUG.filter(function (x) { return x.lone; }).length + ' bạn 1 môn phải vào ca khó vì hết ca khác' : '') +
+          (SUG.placed ? '<div style="margin-top:6px"><b>Nếu áp dụng hết:</b>' + sugFill(SUG, S.side) + '</div>' : '');
         $('mrSugBody').innerHTML = SUG.map(function (x, i) {
           const r = BYKEY[x.s.key];
           return '<tr><td>' + (x.ok ? '<input type="checkbox" data-sug="' + i + '" checked>' : '') + '</td>' +
             '<td><b>' + esc(x.rec.name) + '</b> ' + (r && r.f.some(function (f) { return f.lv === 'p'; }) ? '<span title="Đang bị đánh dấu trùng">🟣</span>' : '') +
               '<div style="font-size:11.5px">' + subChips(x.rec) + '</div></td>' +
             '<td style="white-space:normal;max-width:260px;font-size:12px">' + esc(x.s.lichDK || '—') + '</td>' +
-            '<td style="font-size:12.5px">' + (x.ok ? '✅ ' + esc(x.text) : '<span style="color:#b45309">⚠️ ' + esc(x.text) + '</span>') + '</td></tr>';
+            '<td style="font-size:12.5px">' + (x.ok ? '✅ ' + esc(x.text) + (x.lone ? ' <span class="mr-chip y">🕐 ca khó</span>' : '') : '<span style="color:#b45309">⚠️ ' + esc(x.text) + '</span>') + '</td></tr>';
         }).join('') || '<tr><td colspan="4" class="mr-note">Không có học viên nào cần xếp.</td></tr>';
         $('mrSugAll').checked = true;
         openModal('mrMSug');
