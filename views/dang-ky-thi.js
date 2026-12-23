@@ -27,6 +27,31 @@
      (12 → thi ngày 20 thì hạn chót ngày 08). Cũng là ngày làm danh sách chốt chính thức. */
   let FEE_DEADLINE_DAYS = 12;   // (bản 3.2: sửa được ở ⚙️ Môn & lệ phí)
   const SUPPORT_ZALO = 'Zalo anh trợ giảng 0981577136';
+
+  /* ✏️ Có thể sửa: 2 MẪU TIN NHẮN mặc định. Cũng sửa được ngay trên web: 🧾 Môn & lệ phí → mục 3.
+     Chữ trong ngoặc nhọn {…} web tự thay bằng thông tin thật. */
+  // Báo hạn chốt lệ phí (hiện khi lọc 1 ngày thi). Dùng được: {thu} {ngay_thi} {han_chot} {khu_vuc}
+  const DUE_TPL = [
+    '📢 HẠN CHỐT LỆ PHÍ THI MOS NGÀY {ngay_thi}',
+    '',
+    'Các bạn đăng ký thi {thu}, ngày {ngay_thi} tại {khu_vuc} lưu ý giúp anh nhé:',
+    '',
+    '⏰ Hạn chót hoàn thành đủ lệ phí thi: {han_chot}.',
+    '✅ Bạn nào mới cọc hoặc còn thiếu, chuyển nốt phần còn lại trước hạn để anh chốt danh sách thi gửi đi.',
+    '🧾 Chuyển xong, bạn gửi ảnh bill cho anh để anh cập nhật.',
+    '⚠️ Quá hạn, bạn nào chưa đủ lệ phí sẽ chưa được đưa vào danh sách thi ngày này.',
+    '',
+    'Bạn nào đã đóng đủ thì bỏ qua tin này nhé. Cần hỗ trợ, bạn nhắn ' + SUPPORT_ZALO + '. Cảm ơn các bạn!'
+  ].join('\n');
+  // Nhắc gửi bill (học viên chưa có bill). Dùng được: {ten} {ho_ten} {khu_vuc} {mon}
+  const BILL_TPL = [
+    'Chào {ten}, anh là trợ giảng MOS Anh The Time đây 😊',
+    '',
+    'Anh đang rà lại danh sách đăng ký thi MOS, thấy phần của em chưa có ảnh bill chuyển khoản lệ phí.',
+    'Em gửi ảnh bill qua đây giúp anh, để anh bổ sung vào hồ sơ thi cho em nhé.',
+    '',
+    'Nếu em chưa chuyển hoặc cần hỗ trợ gì, em cứ nhắn anh. Cảm ơn em nhiều!'
+  ].join('\n');
   /* ✏️ Có thể sửa: hạn trả slot thi = ngày thi trừ đi số ngày này (2 tuần) */
   const RETURN_DAYS = 14;
 
@@ -339,6 +364,25 @@ body.mr-pro #mrSubTabs { position: sticky; top: var(--mr-tbh, 64px); z-index: 35
 .mr-set-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .mr-set-tabs button { border: 1px solid #ece7de; background: #fff; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; color: #3f3a33; }
 .mr-set-tabs button.on { background: #fff4d6; border-color: #e0a21a; color: #7a4f00; }
+/* Bản 3.4: thông báo hạn chốt, nhắc bill, bật tắt slot trống */
+.mr-due-box { margin: 10px 14px 12px; border: 1px solid #f0dca6; background: #fffaf0; border-radius: 10px; padding: 10px 12px; }
+.mr-due-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; }
+.mr-due-h b.t { font-size: 14px; }
+.mr-due-h input[type=date] { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid #e2dbcf; border-radius: 8px; background: #fff; color: inherit; }
+.mr-msg { font: inherit; font-size: 13px; line-height: 1.5; width: 100%; box-sizing: border-box; margin: 8px 0; padding: 9px 11px; border: 1px solid #e2dbcf; border-radius: 8px; background: #fff; color: inherit; resize: vertical; }
+.mr-nobill { margin-top: 10px; border: 1px solid #f0dca6; background: #fffaf0; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.mr-free { border: 1px solid #e2dbcf; background: #fff; color: #5f5a52; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
+.mr-free::before { content: ''; display: inline-block; width: 22px; height: 12px; border-radius: 9px; margin-right: 6px; vertical-align: -2px; background: radial-gradient(circle at 6px 6px, #fff 4px, transparent 4.5px) #cfc8bb; }
+.mr-free.on { border-color: #1f6b3d; color: #1f6b3d; background: #f0f9f3; }
+.mr-free.on::before { background: radial-gradient(circle at 16px 6px, #fff 4px, transparent 4.5px) #1f6b3d; }
+.mr-tag.cd { background: #e7f6ec; color: #1f6b3d; }
+.mr-set-m { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mr-set-m label, .mr-set-d label { font-size: 12.5px; font-weight: 700; color: #3f3a33; display: block; margin-bottom: 4px; }
+.mr-set-m textarea { min-height: 210px; }
+.mr-set-m textarea, .mr-set-d input { font: inherit; font-size: 13px; line-height: 1.5; border: 1px solid #e2dbcf; border-radius: 8px; padding: 7px 9px; width: 100%; box-sizing: border-box; background: #fff; color: inherit; resize: vertical; }
+.mr-set-d { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.mr-set-d label { margin: 0; } .mr-set-d input { width: 70px; text-align: center; }
+@media (max-width: 900px) { .mr-set-m { grid-template-columns: 1fr; } }
 .mr-set-sec { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6a6358; margin: 14px 0 6px; display: flex; align-items: center; gap: 8px; }
 .mr-set-sec .sp { flex: 1; }
 .mr-set-t { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -348,7 +392,7 @@ body.mr-pro #mrSubTabs { position: sticky; top: var(--mr-tbh, 64px); z-index: 35
 .mr-set-t input.n { text-align: right; }
 .mr-set-t input:disabled { background: #f7f4ee; color: #b0a898; }
 .mr-set-t .del { border: 1px solid #ece7de; background: #fff; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; }
-.mr-set-g { display: grid; grid-template-columns: 1fr 1fr 200px; gap: 10px; }
+.mr-set-g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mr-set-g textarea { min-height: 110px; resize: vertical; }
 .mr-set-g label { font-size: 12.5px; font-weight: 700; color: #3f3a33; display: block; margin-bottom: 4px; }
 .mr-set-src { font-size: 12.5px; color: #6a6358; }
@@ -592,12 +636,21 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         <option value="unsched">📅 Chưa xếp đủ</option>
         <option value="sched">✔ Đã xếp đủ</option>
         <option value="unpaid">💸 Chưa đủ lệ phí</option>
+        <option value="nofee">🚫 Chưa có lệ phí</option>
+        <option value="partfee">🪙 Mới cọc / còn thiếu lệ phí</option>
+        <option value="nobill">🧾 Chưa có bill</option>
+        <option value="nocode">🔑 Chưa cấp mã kích hoạt</option>
+        <option value="nozalo">💬 Chưa tích nhóm Zalo thi</option>
         <option value="retake">🔁 Đăng ký thi lại</option>
         <option value="cancel">❌ Hủy thi / ↻ Dời lịch</option>
         <option value="edited">✏️ Đã sửa</option>
         <option value="hidden">🙈 Hàng đã ẩn</option>
       </select>
       <select class="input" id="mrFD" aria-label="Lọc ngày xếp"></select>
+      <select class="input" id="mrSort" aria-label="Thứ tự xem">
+        <option value="">↕ Theo thứ tự form</option>
+        <option value="new">🆕 Mới đăng ký lên đầu</option>
+      </select>
       <span class="mr-grow"></span>
       <button class="btn btn-ghost hidden" id="mrHideSel" type="button">🙈 Ẩn hàng đã chọn</button>
       <button class="btn btn-primary" id="mrSuggest" type="button">✦ Gợi ý xếp ca</button>
@@ -605,6 +658,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
     <div class="mr-stats" id="mrStats" style="margin-bottom:8px"></div>
     <div class="mr-banner hidden" id="mrGroupBar"></div>
     <div class="mr-banner hidden" id="mrDayBar" style="background:rgba(224,242,254,.95);color:#075985"></div>
+    <div class="mr-due-box hidden" id="mrDueBox"></div>
     <div class="table-wrap mr-tw">
       <table class="mr-table">
         <colgroup id="mrCols"></colgroup>
@@ -635,7 +689,9 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         <div class="mr-checks">
           <label title="Người đã thi trước đây (trượt) nay đăng ký thi lại: không tính là đăng ký trùng"><input type="checkbox" id="mrDRetake"> 🔁 Đăng ký thi lại (không tính trùng)</label>
           <label title="Bỏ qua hàng này: không hiện, không tính trùng, không chiếm chỗ ca thi"><input type="checkbox" id="mrDHidden"> 🙈 Ẩn hàng này</label>
+          <label id="mrDCodeL" title="Tự nhận ra khi mã được cấp kèm đúng SĐT hoặc email của học viên. Cấp bằng cách khác thì tích tay."><input type="checkbox" id="mrDCodeOk"> 🔑 Đã cấp mã kích hoạt</label>
         </div>
+        <div class="mr-nobill hidden" id="mrDNoBill"></div>
 
         <div class="mr-sec">Đăng ký & xếp lịch</div>
         <div class="mr-row" style="margin-bottom:6px">
@@ -686,8 +742,8 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
 
   <!-- Lịch & ca -->
   <div class="card glass hidden" id="mrPSlots">
-    <div class="card-title">📊 Lịch & ca đang có</div>
-    <div class="card-sub">Mỗi ô: số môn đã xếp / sức chứa. Bấm ô để xem danh sách. Ô viền nét đứt = ca đóng. Nút <b>↩ Trả slot</b>: trả lại slot chưa dùng, hạn trước ngày thi 2 tuần.</div>
+    <div class="mr-row" style="justify-content:space-between"><div class="card-title">📊 Lịch & ca đang có</div><button class="mr-free" type="button" data-free>Xem slot còn trống</button></div>
+    <div class="card-sub">Mỗi ô: số môn đã xếp / sức chứa (bật nút bên phải để xem số slot còn trống). Bấm ô để xem danh sách. Ô viền nét đứt = ca đóng. Nút <b>↩ Trả slot</b>: trả lại slot chưa dùng, hạn trước ngày thi 2 tuần.</div>
     <div class="table-wrap"><table class="mr-cap"><thead id="mrCapHead"></thead><tbody id="mrCapBody"></tbody></table></div>
   </div>
 
@@ -992,14 +1048,14 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           cccd: s.cccd, email: s.email, phone: s.phone, work: s.work, zalo: s.zalo,
           lang: String(s.lang || '').toUpperCase().trim(),
           subs: parseSubs(s.monText, s.ttText), bill: '', feeStatus: '', note: '',
-          hidden: false, retake: false, movedFrom: '', zaloOk: false
+          hidden: false, retake: false, movedFrom: '', zaloOk: false, codeOk: false
         };
       }
       function recOf(s) {
         const sv = D.saved[s.key];
         if (!sv) return baseRec(s);
         const r = clone(sv);
-        r.hidden = !!r.hidden; r.retake = !!r.retake; r.movedFrom = r.movedFrom || ''; r.zaloOk = !!r.zaloOk;
+        r.hidden = !!r.hidden; r.retake = !!r.retake; r.movedFrom = r.movedFrom || ''; r.zaloOk = !!r.zaloOk; r.codeOk = !!r.codeOk;
         return r;
       }
       const INFO_FIELDS = [
@@ -1761,7 +1817,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         else $('mrBody').innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text-soft)"><span class="spinner" style="display:inline-block;vertical-align:middle;border-color:rgba(3,105,161,.2);border-top-color:var(--primary)"></span> Đang tải dữ liệu từ Google Sheet...</td></tr>';
         await reload();
       }
-      async function reload() {
+      async function reload(force) {
         const id = S.fileId;
         $('mrErr').classList.add('hidden');
         try {
@@ -1773,8 +1829,8 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           ctx.setSub('📄 ' + res.file.name);
           const tNow = new Date();
           $('mrSync').textContent = '● Đã đồng bộ lúc ' + pad2(tNow.getHours()) + ':' + pad2(tNow.getMinutes());
-          if (res.version !== '2.4') {
-            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới (2.4) và Triển khai → Phiên bản mới, nếu không web chưa dùng được 🧾 Môn & lệ phí, 📌 Ghi nhớ và 📤 Đưa vào file chốt năm.';
+          if (res.version !== '2.5') {
+            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới (2.5) và Triển khai → Phiên bản mới, nếu không web chưa lưu được 🧾 Môn & lệ phí, mẫu tin nhắn, hạn chốt và ô "Đã cấp mã".';
             $('mrErr').classList.remove('hidden');
           }
           if (res.cat && res.cat.source === 'none') {
@@ -1782,6 +1838,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
             $('mrErr').classList.remove('hidden');
           }
           renderAll();
+          loadCodeLog(force);
         } catch (e) {
           $('mrErr').textContent = e.message;
           if (/Mos đky/.test(e.message)) {
@@ -1805,7 +1862,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         D = null; GROUP = ''; showFiles();
       });
       $('mrCfgBtn').addEventListener('click', function () { if (S.fileId) openCfg(S.fileId); });
-      $('mrReload').addEventListener('click', async function () { const b = this; busy(b, true); await reload(); busy(b, false); toast('Đã tải lại từ Google Sheet.', 'info'); });
+      $('mrReload').addEventListener('click', async function () { const b = this; busy(b, true); await reload(true); busy(b, false); toast('Đã tải lại từ Google Sheet.', 'info'); });
 
       $('mrSideTabs').addEventListener('click', function (e) {
         const b = e.target.closest('[data-side]'); if (!b) return;
@@ -1874,6 +1931,40 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       }
       function isSched(r) { const us = unitsOf(r.side); return activeSubs(r.rec).every(function (x) { return x.date && x.ca && us.indexOf(x.ca) >= 0; }); }
       function has(r, lv) { return r.f.some(function (x) { return x.lv === lv; }); }
+      // Còn thiếu gì: dùng chung cho bộ lọc và "Việc cần xử lý" (bỏ qua người hủy thi hết)
+      function lacks(r, what) {
+        if (!activeSubs(r.rec).length) return false;
+        if (what === 'nofee') return r.fee === 'Chưa có';
+        if (what === 'partfee') return r.fee !== 'Chưa có' && r.fee !== 'Đủ lệ phí';
+        if (what === 'nobill') return !r.s.billLink;
+        if (what === 'nocode') return !hasCode(r.rec);
+        if (what === 'nozalo') return !r.rec.zaloOk;
+        return false;
+      }
+      /* Ai đã được cấp mã: dò SĐT / email trong lịch sử cấp của mục 🔑 Mã kích hoạt, hoặc ô tích "Đã cấp mã" */
+      function codeText0(t) { return String(t || '').toLowerCase().replace(/[\s.\-]/g, ''); }
+      function setCodeLog(mos) {
+        // Chỉ tính mã của môn thi MOS (nhóm MOS, từ khóa ở 🧾 Môn & lệ phí, môn thêm như GEN AI); không tính mã ôn thi
+        const ok = {}, words = Object.keys(KW).map(function (k) { return KW[k]; }).concat(Object.keys(SUBJ).filter(function (k) { return !MOS6[k]; }))
+          .map(function (w) { return codeText0(w); }).filter(Boolean);
+        ((mos && mos.subjects) || []).forEach(function (x) {
+          const n = codeText0(x.name);
+          ok[x.name] = (x.group || (/\bMOS\b/i.test(x.name) ? 'MOS' : 'Khác')) === 'MOS' || words.some(function (w) { return n.indexOf(w) >= 0; });
+        });
+        CACHE.codeLog = { at: Date.now(), txt: ((mos && mos.history) || []).filter(function (h) { return ok[h.subject]; }).map(function (h) { return codeText0(h.to); }).join('\n') };
+      }
+      function codeFound(rec) {
+        const L = CACHE.codeLog; if (!L || !L.txt) return false;
+        const ph = String(rec.phone || '').replace(/\D/g, '').replace(/^0+/, ''), em = codeText0(rec.email);
+        return (ph.length >= 9 && L.txt.indexOf(ph) >= 0) || (em.length > 5 && L.txt.indexOf(em) >= 0);
+      }
+      function hasCode(rec) { return !!rec.codeOk || codeFound(rec); }
+      async function loadCodeLog(force) {
+        if (!force && CACHE.codeLog && Date.now() - CACHE.codeLog.at < 5 * 60 * 1000) return;
+        try { setCodeLog((await WCB.call('mosOverview')).mos); }
+        catch (e) { CACHE.codeLog = { at: Date.now(), txt: '', err: e.message }; }
+        if (D && S.tab === 'students') { renderStudents(); renderTodo(); if (EDIT) syncCode(); }
+      }
       function filtered() {
         if (GROUP) {
           const g = BYKEY[GROUP] ? BYKEY[GROUP].group : '';
@@ -1894,12 +1985,17 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           if (f === 'unsched' && isSched(r)) return false;
           if (f === 'sched' && (!isSched(r) || !activeSubs(r.rec).length)) return false;
           if (f === 'unpaid' && (r.fee === 'Đủ lệ phí' || allCancel(r.rec))) return false;
+          if ((f === 'nofee' || f === 'partfee' || f === 'nobill' || f === 'nocode' || f === 'nozalo') && !lacks(r, f)) return false;
           if (f === 'retake' && !r.rec.retake) return false;
           if (f === 'cancel' && !allCancel(r.rec) && !anyMove(r.rec)) return false;
           if (f === 'edited' && !r.ed.length && !r.saved) return false;
           if (fd && !r.rec.subs.some(function (x) { return x.date === fd; })) return false;
           return true;
         });
+        if ($('mrSort').value === 'new') {   // mới đăng ký lên đầu (không đọc được giờ thì xuống cuối)
+          const tk = function (r) { const t = tsKey(r.s.ts); return t === 'z' ? '' : t; };
+          list = list.slice().sort(function (a, b) { const x = tk(a), y = tk(b); return x === y ? b.i - a.i : (x < y ? 1 : -1); });
+        }
         if (f === 'p' || f === 'err') {   // dòng trùng nằm cạnh nhau
           const first = {};
           ROWS[S.side].forEach(function (r) { if (first[r.group] == null) first[r.group] = r.i; });
@@ -1929,6 +2025,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         if (r.rec.retake) t.push('<span class="mr-tag re" title="Đăng ký thi lại, không tính trùng">🔁 Thi lại</span>');
         if (allCancel(r.rec)) t.push('<span class="mr-tag cx">❌ Hủy thi</span>');
         else if (anyMove(r.rec)) t.push('<span class="mr-tag mv">↻ Dời lịch</span>');
+        if (hasCode(r.rec)) t.push('<span class="mr-tag cd" title="Đã cấp mã kích hoạt">🔑 Có mã</span>');
         if (r.rec.hidden) t.push('<span class="mr-tag hd">🙈 Đã ẩn</span>');
         return t.join('');
       }
@@ -1973,6 +2070,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
             (offOf(fdv).length ? '<span class="mr-chip g" title="Đã có trong danh sách chính thức">✅ Đã có trong DS (' + offOf(fdv).length + ')</span>' : '');
           db.classList.remove('hidden');
         } else db.classList.add('hidden');
+        renderDue(GROUP || EDIT ? '' : fdv);
 
         const compact = !!EDIT;
         const cols = compact
@@ -1987,7 +2085,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           $('mrMoreRow').classList.add('hidden');
           return;
         }
-        const cross = !!GROUP;
+        const cross = !!GROUP, byNew = $('mrSort').value === 'new';
         body.innerHTML = list.slice(0, SHOWN).map(function (r) {
           const rec = r.rec, s = r.s;
           const amt = Number(rec.bill) || 0;
@@ -1998,7 +2096,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           const st = allCancel(rec) ? 'cx' : has(r, 'r') ? 'err' : has(r, 'p') ? 'dup' : isSched(r) && activeSubs(rec).length ? 'ok' : (activeSubs(rec).some(function (x) { return x.date && x.ca; }) ? 'part' : 'none');
           const cls = ' st-' + st + (rec.hidden ? ' is-hidden' : '') + (allCancel(rec) ? ' is-cancel' : '') + (EDIT && EDIT.s.key === s.key ? ' cur' : '');
           const cName = '<td><div class="c3"><div class="nm" title="' + esc(rec.name) + '">' + mk(r, 'name', esc(rec.name || '(chưa có tên)')) + (r.ed.length ? '<span class="mr-ed" title="Đã sửa: ' + esc(r.ed.join(', ')) + '">✏️</span>' : '') + '</div>' +
-              '<div class="sm l1">#' + r.i + ' · ' + mk(r, 'gender', esc(rec.gender || '?')) + ' · ' + mk(r, 'dob', esc(rec.dob || '?')) + (compact ? ' · ' + mk(r, 'phone', esc(rec.phone || '—')) : '') + '</div>' +
+              '<div class="sm l1">#' + r.i + (byNew ? ' · <b title="Đăng ký lúc ' + esc(s.ts) + '">' + esc(tsShort(s.ts)) + '</b>' : '') + ' · ' + mk(r, 'gender', esc(rec.gender || '?')) + ' · ' + mk(r, 'dob', esc(rec.dob || '?')) + (compact ? ' · ' + mk(r, 'phone', esc(rec.phone || '—')) : '') + '</div>' +
               '<div class="sm l1">' + (compact ? '' : zaloLine) + tagsOf(r, cross) + '</div></div></td>';
           const cAct = '<td><div class="mr-act">' +
               '<button type="button" data-phone="1" title="Sao chép số điện thoại">📞</button>' +
@@ -2016,13 +2114,147 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
             '<td><div class="c3">' + slotLines(rec) + '</div></td>' +
             '<td><div class="c3"><div class="l1"><b style="font-size:12px">' + money(amt) + '</b>' + (dl ? ' <span class="mr-due' + (dl.over ? ' over' : '') + '" title="Hạn chót hoàn thành lệ phí">· hạn ' + esc(dl.text.slice(0, 5)) + '</span>' : '') + '</div>' +
               (r.fee ? '<div><span class="fee-b ' + feeClass(r.fee) + '">' + esc(r.fee) + '</span></div>' : '<div></div>') +
-              (s.billLink ? '<div><span class="mr-billlink" data-bill="1">🧾 Xem bill</span></div>' : '<div class="sm">chưa có bill</div>') + '</div></td>' +
+              (s.billLink ? '<div><span class="mr-billlink" data-bill="1">🧾 Xem bill</span></div>' : '<div class="sm"><span class="mr-billlink" data-askbill="1" title="Chưa có bill. Bấm để sao chép tin nhắn nhờ học viên gửi bill.">📋 Chưa bill</span></div>') + '</div></td>' +
             cAct + '</tr>';
         }).join('');
         $('mrMoreRow').classList.toggle('hidden', list.length <= SHOWN);
         $('mrMore').textContent = 'Xem thêm (còn ' + Math.max(0, list.length - SHOWN) + ')';
         $('mrAll').checked = list.length > 0 && list.every(function (r) { return SEL[r.s.key]; });
       }
+      $('mrSort').value = lsGet('thk_mr_sort') === 'new' ? 'new' : '';
+      $('mrSort').addEventListener('change', function () { lsSet('thk_mr_sort', this.value); SHOWN = PAGE_SIZE; renderStudents(); });
+      function tsShort(ts) { const m = String(ts).match(/(\d{1,2})\/(\d{1,2})\/\d{4}\s+(\d{1,2}):(\d{2})/); return m ? pad2(m[1]) + '/' + pad2(m[2]) + ' ' + pad2(m[3]) + ':' + m[4] : '?'; }
+
+      /* ================= 📣 THÔNG BÁO HẠN CHỐT LỆ PHÍ (hiện khi lọc 1 ngày thi) ================= */
+      const DUES = {};        // nội dung đang sửa theo khu vực + ngày thi (chỉ giữ tới khi tải lại trang)
+      let dueShown = '', dueOpen = lsGet('thk_mr_due') !== '0';
+      function tplOf(k) { return (D && D.tpl && D.tpl[k]) || (k === 'due' ? DUE_TPL : BILL_TPL); }
+      function fillTpl(t, v) { return String(t).replace(/\{(\w+)\}/g, function (a, k) { return v[k] != null ? v[k] : a; }); }
+      function toDate(t) { const m = String(t).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
+      function dmy(d) { return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear(); }
+      function dayGap(exam, due) { return Math.round((toDate(exam) - toDate(due)) / 864e5); }
+      function dueVars(exam, due) {
+        const p = D.cat.places && D.cat.places[S.side];
+        const low = function (t) { const w = weekday(t); return w.charAt(0).toLowerCase() + w.slice(1); };
+        return { ngay_thi: exam, thu: low(exam), han_chot: low(due) + ', ngày ' + due, khu_vuc: (p && p.name) || SIDES[S.side] };
+      }
+      function dueState(exam) {
+        const k = [S.fileId, S.side, exam].join('|');
+        if (!DUES[k]) { const d = toDate(exam); d.setDate(d.getDate() - FEE_DEADLINE_DAYS); DUES[k] = { exam: exam, due: dmy(d), text: '', auto: true }; }
+        const x = DUES[k];
+        if (x.auto) { const d = toDate(exam); d.setDate(d.getDate() - FEE_DEADLINE_DAYS); x.due = dmy(d); }
+        return x;
+      }
+      function dueText(x) { return x.text || fillTpl(tplOf('due'), dueVars(x.exam, x.due)); }
+      function renderDue(exam) {
+        const box = $('mrDueBox');
+        if (!exam || !toDate(exam)) { box.classList.add('hidden'); dueShown = ''; return; }
+        const x = dueState(exam), gap = dayGap(exam, x.due);
+        const now = new Date(); now.setHours(0, 0, 0, 0);
+        const miss = ROWS[S.side].filter(function (r) { return !r.rec.hidden && r.fee !== 'Đủ lệ phí' && !allCancel(r.rec) && r.rec.subs.some(function (y) { return y.date === exam && y.ttThi !== CANCEL; }); }).length;
+        const sig = JSON.stringify([S.side, x, FEE_DEADLINE_DAYS, tplOf('due'), miss, dueOpen]);
+        box.classList.remove('hidden');
+        if (sig === dueShown) return;            // không vẽ lại khi đang gõ
+        dueShown = sig;
+        const iso = x.due.split('/').reverse().join('-');
+        box.innerHTML = '<div class="mr-due-h"><b class="t">📣 Thông báo hạn chốt lệ phí</b>' +
+          '<label>Hạn chốt <input type="date" data-due="date" value="' + esc(iso) + '"></label>' +
+          '<span class="mr-note">trước <b>' + gap + '</b> ngày' + (toDate(x.due) < now ? ' · <span style="color:#b91c1c;font-weight:700">đã qua hạn</span>' : '') + '</span>' +
+          (gap !== FEE_DEADLINE_DAYS && gap > 0 && gap <= 60 ? '<span class="mr-link" data-due="days">💾 Dùng ' + gap + ' ngày cho mọi ngày thi</span>' : '') +
+          '<span style="flex:1"></span>' + (miss ? '<span class="mr-link" data-due="miss">💸 ' + miss + ' bạn chưa đủ lệ phí →</span>' : '<span style="color:#1f6b3d;font-weight:700">✅ Đã đủ lệ phí hết</span>') +
+          '<span class="mr-link" data-due="fold">' + (dueOpen ? 'Thu gọn ▲' : 'Mở ▼') + '</span></div>' +
+          (dueOpen ? '<textarea class="mr-msg" rows="11" data-due="text">' + esc(dueText(x)) + '</textarea>' +
+            '<div class="mr-row"><button class="btn btn-primary btn-sm" type="button" data-due="copy">📋 Sao chép chữ</button>' +
+            '<button class="btn btn-primary btn-sm" type="button" data-due="img">🖼 Sao chép ảnh</button>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-due="save" title="Lấy nội dung đang hiện làm mẫu cho mọi ngày thi (ngày và khu vực tự đổi theo)">💾 Lưu làm mẫu</button>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-due="reset" title="Bỏ phần đang sửa, lấy lại mẫu và hạn chốt chung">↺ Lấy lại mẫu</button>' +
+            '<span class="mr-note">Sửa ở đây chỉ dùng cho ngày này.</span></div>' : '');
+      }
+      function redrawDue() { dueShown = ''; renderDue($('mrFD').value); }
+      $('mrDueBox').addEventListener('input', function (e) {
+        const ta = e.target.closest('[data-due="text"]'); if (!ta) return;
+        const x = dueState($('mrFD').value); x.text = ta.value;
+        dueShown = '';
+      });
+      $('mrDueBox').addEventListener('change', function (e) {
+        const i = e.target.closest('[data-due="date"]'); if (!i || !i.value) return;
+        const x = dueState($('mrFD').value), old = dueVars(x.exam, x.due);
+        x.due = i.value.split('-').reverse().join('/'); x.auto = false;
+        // Đã sửa chữ: chỉ thay ngày hạn chốt cũ trong nội dung
+        if (x.text) x.text = x.text.split(old.han_chot).join(dueVars(x.exam, x.due).han_chot);
+        redrawDue();
+        if (dayGap(x.exam, x.due) < 0) toast('Hạn chốt đang nằm sau ngày thi, bạn kiểm tra lại nhé.', 'error');
+      });
+      async function saveTpl(tpl) {
+        try {
+          const res = await WCB.call('mregTplSave', { profile: (D.cat.profile && D.cat.profile.id) || 'CHUNG', tpl: tpl });
+          D.tpl = res.tpl; if (res.tpl.feeDays) { D.cat.feeDays = res.tpl.feeDays; FEE_DEADLINE_DAYS = res.tpl.feeDays; }
+          return true;
+        } catch (err) { toast(/không hợp lệ/i.test(err.message) ? 'Apps Script chưa cập nhật MosReg.gs bản 2.5.' : err.message, 'error'); return false; }
+      }
+      $('mrDueBox').addEventListener('click', async function (e) {
+        const b = e.target.closest('[data-due]'); if (!b) return;
+        const k = b.dataset.due, x = dueState($('mrFD').value);
+        if (k === 'fold') { dueOpen = !dueOpen; lsSet('thk_mr_due', dueOpen ? '1' : '0'); redrawDue(); }
+        if (k === 'miss') { SEL = {}; $('mrF').value = 'unpaid'; SHOWN = PAGE_SIZE; renderStudents(); }
+        if (k === 'copy') { await copyText(dueText(x)); toast('Đã sao chép thông báo hạn chốt ngày thi ' + x.exam + '.', 'success'); }
+        if (k === 'img') copyImage(dueCardHtml(x), b, 'Đã sao chép ảnh thông báo. Dán (Ctrl + V) vào Zalo.');
+        if (k === 'reset') { x.text = ''; x.auto = true; redrawDue(); }
+        if (k === 'days') {
+          const n = dayGap(x.exam, x.due);
+          if (!confirm('Đổi hạn chốt lệ phí thành trước ngày thi ' + n + ' ngày cho MỌI ngày thi? (đang là ' + FEE_DEADLINE_DAYS + ' ngày)\nHạn chót trong phiếu thông tin và trang tra cứu của học viên cũng đổi theo.')) return;
+          if (await saveTpl({ feeDays: n })) { x.auto = true; toast('Đã đổi hạn chốt thành trước ngày thi ' + n + ' ngày.', 'success'); renderAll(); }
+        }
+        if (k === 'save') {
+          // Đổi ngày / khu vực đang hiện về lại chỗ trống {…} để dùng cho ngày khác
+          const v = dueVars(x.exam, x.due); let t = dueText(x);
+          ['han_chot', 'ngay_thi', 'khu_vuc', 'thu'].forEach(function (n) { if (v[n]) t = t.split(v[n]).join('{' + n + '}'); });
+          if (!t.trim()) { toast('Nội dung đang trống.', 'error'); return; }
+          if (t.indexOf('{han_chot}') < 0 && !confirm('Nội dung không có ngày hạn chốt "' + v.han_chot + '". Vẫn lưu làm mẫu?')) return;
+          busy(b, true); const ok = await saveTpl({ due: t === DUE_TPL ? '' : t }); busy(b, false);
+          if (ok) { x.text = ''; redrawDue(); toast('Đã lưu làm mẫu cho mọi ngày thi.', 'success'); }
+        }
+      });
+      // Ảnh thông báo: dòng đầu là tiêu đề, phần còn lại là nội dung
+      function dueCardHtml(x) {
+        const L = dueText(x).trim().split('\n'), v = dueVars(x.exam, x.due);
+        const title = L.shift(), body = L.join('\n').trim();
+        const cell = function (lab, big, small, c, bg) {
+          return '<div style="flex:1;background:' + bg + ';border-radius:20px;padding:18px 22px"><div style="font-size:17px;font-weight:700;color:' + c + '">' + lab + '</div>' +
+            '<div style="font-size:36px;font-weight:800;line-height:1.3;color:' + c + '">' + esc(big) + '</div><div style="font-size:17px;color:#475569">' + esc(small) + '</div></div>';
+        };
+        return '<div class="ic ic-card" style="width:860px;padding-bottom:28px"><div class="ic-top"></div>' +
+          '<div style="padding:26px 34px 0;font-size:27px;font-weight:800;line-height:1.35">' + esc(title) + '</div>' +
+          '<div style="display:flex;gap:16px;padding:20px 34px 0">' + cell('Ngày thi', x.exam, weekday(x.exam) + ' · ' + v.khu_vuc, '#0369a1', '#e0f2fe') + cell('Hạn chốt lệ phí', x.due, weekday(x.due), '#be123c', '#ffe4e6') + '</div>' +
+          (body ? '<div style="margin:18px 34px 0;padding:20px 24px;background:#fff;border-radius:20px;font-size:19px;line-height:1.6;white-space:pre-wrap">' + esc(body) + '</div>' : '') + '</div>';
+      }
+
+      /* ================= 🧾 TIN NHẮN NHỜ GỬI BILL ================= */
+      function billMsg(rec) {
+        const nm = String(rec.name || '').trim().replace(/\s+/g, ' '), p = D.cat.places && D.cat.places[rec.side];
+        return fillTpl(tplOf('bill'), { ho_ten: nm || 'em', ten: nm.split(' ').pop() || 'em', khu_vuc: (p && p.name) || SIDES[rec.side], mon: activeSubs(rec).map(function (y) { return SUBJ[y.mon]; }).join(', ') });
+      }
+      function renderNoBill() {
+        const box = $('mrDNoBill'), show = !EDIT.s.billLink && !allCancel(EDIT.rec);
+        box.classList.toggle('hidden', !show);
+        box.innerHTML = !show ? '' : '<b>🧾 Học viên chưa có bill.</b> Gửi tin này để nhờ bạn ấy bổ sung:' +
+          '<textarea class="mr-msg" rows="7" id="mrDBillMsg">' + esc(billMsg(EDIT.rec)) + '</textarea>' +
+          '<div class="mr-row"><button class="btn btn-primary btn-sm" type="button" data-nb="copy">📋 Sao chép tin nhắn</button>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-nb="reset">↺ Lấy lại mẫu</button>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-nb="tpl" title="Sửa mẫu dùng cho mọi học viên">✏️ Sửa mẫu chung</button></div>';
+      }
+      $('mrDNoBill').addEventListener('click', async function (e) {
+        const b = e.target.closest('[data-nb]'); if (!b) return;
+        if (b.dataset.nb === 'copy') { await copyText($('mrDBillMsg').value); toast('Đã sao chép tin nhắn nhờ gửi bill.', 'success'); }
+        if (b.dataset.nb === 'reset') $('mrDBillMsg').value = billMsg(EDIT.rec);
+        if (b.dataset.nb === 'tpl') openSet(true);
+      });
+      function syncCode() {
+        const auto = codeFound(EDIT.rec), c = $('mrDCodeOk');
+        c.checked = auto || !!EDIT.rec.codeOk; c.disabled = auto;
+      }
+      $('mrDCodeOk').addEventListener('change', function () { EDIT.rec.codeOk = this.checked; });
+
       ['mrQ', 'mrF', 'mrFD'].forEach(function (id) { $(id).addEventListener('input', function () { GROUP = ''; SHOWN = PAGE_SIZE; if (id === 'mrF') SEL = {}; renderStudents(); }); });
       $('mrMore').addEventListener('click', function () { SHOWN += PAGE_SIZE; renderStudents(); });
       $('mrStats').addEventListener('click', function (e) {
@@ -2065,6 +2297,11 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           return;
         }
         if (e.target.closest('[data-img]')) { copyCardImage(r.s, r.rec, e.target.closest('[data-img]')); return; }
+        if (e.target.closest('[data-askbill]')) {
+          await copyText(billMsg(r.rec));
+          toast('Đã sao chép tin nhắn nhờ ' + (r.rec.name || 'học viên') + ' gửi bill.', 'success');
+          return;
+        }
         if (e.target.closest('[data-copy]')) {
           await copyText(msgText(r.s, r.rec));
           toast('Đã sao chép thông tin ' + (r.rec.name || 'học viên') + '.', 'success');
@@ -2157,6 +2394,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         }).join('');
         $('mrDRetake').checked = !!rec.retake;
         $('mrDHidden').checked = !!rec.hidden;
+        syncCode(); renderNoBill();
         $('mrDLang').value = LANG[rec.lang] ? rec.lang : 'TV';
         lichDKLine();
         renderDSubs();
@@ -2371,6 +2609,20 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
 
       /* ================= TỔNG QUAN CA THI (bên phải) ================= */
       // Bản đồ nhiệt: mỗi hàng 1 ngày thi, mỗi cột 1 ca (hoặc buổi / ngày). Ô càng đậm càng đầy.
+      // Bật / tắt chế độ xem slot còn trống (dùng chung cho khung Sức chứa và tab Lịch & ca)
+      let slotFree = lsGet('thk_mr_free') === '1';
+      function freeTxt(n, cap, small) {
+        const k = cap - n;
+        if (small) return k < 0 ? -k + '<small>vượt</small>' : k + '<small>' + (k ? 'trống' : 'hết') + '</small>';
+        return k < 0 ? 'vượt ' + (-k) : k ? 'còn ' + k : 'hết chỗ';
+      }
+      ['mrPOverWrap', 'mrPSlots'].forEach(function (id) {
+        $(id).addEventListener('click', function (e) {
+          if (!e.target.closest('[data-free]')) return;
+          slotFree = !slotFree; lsSet('thk_mr_free', slotFree ? '1' : '0');
+          if (S.tab === 'slots') renderSlots(); else renderOver();
+        });
+      });
       function renderOver() {
         const box = $('mrPOver');
         const T = catCaTime();
@@ -2378,7 +2630,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const u = usage(S.side);
         const md = modeOf(S.side), US = unitsOf(S.side);
         const head = '<div class="hm-h"><b>Sức chứa ' + (md === 'ca' ? 'ca thi' : md === 'buoi' ? 'buổi thi' : 'ngày thi') + '</b><span class="mr-faint" style="font-size:12px">' + esc(SIDES[S.side]) + '</span>' +
-          '<span style="flex:1"></span><span class="mr-link" style="font-size:12px" data-gotab="slots">Mở rộng ↗</span></div>';
+          '<span style="flex:1"></span><button class="mr-free' + (slotFree ? ' on' : '') + '" type="button" data-free>Slot trống</button><span class="mr-link" style="font-size:12px" data-gotab="slots">Mở rộng ↗</span></div>';
         if (!list.length) { box.innerHTML = head + '<div class="hm-note" style="padding:14px">Chưa có ngày thi. Thêm ở tab <span class="mr-link" data-gotab="lich">Ngày thi</span>.</div>'; renderTodo(); return; }
         let th1 = '', th2 = '<th></th>';
         if (md === 'ca') th1 = '<tr><th></th><th colspan="3">Sáng</th><th colspan="3">Chiều</th></tr>';
@@ -2393,14 +2645,14 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
             if (cap === Infinity) return '<td><div class="hm-c cu" data-slot="' + esc(e.date + '|' + c) + '" title="' + esc(tip) + '">' + n + '<small>∞</small></div></td>';
             const r = n / cap;
             const cls = n === 0 ? 'c0' : r >= 1 ? 'c4' : r >= 0.8 ? 'c3' : r >= 0.5 ? 'c2' : 'c1';
-            return '<td><div class="hm-c ' + cls + '" data-slot="' + esc(e.date + '|' + c) + '" title="' + esc(tip) + '">' + n + '<small>/' + cap + '</small></div></td>';
+            return '<td><div class="hm-c ' + cls + '" data-slot="' + esc(e.date + '|' + c) + '" title="' + esc(tip) + '">' + (slotFree ? freeTxt(n, cap, true) : n + '<small>/' + cap + '</small>') + '</div></td>';
           }).join('');
           return '<tr><td class="dl">' + esc(shortDate(e.date)) + '<small>' + esc(weekday(e.date)) + '</small></td>' + cells + '</tr>';
         }).join('');
         box.innerHTML = head + '<div class="hm-wrap"><table class="hm"><thead>' + th1 + '<tr>' + th2 + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
           '<div class="hm-leg"><span><i style="background:#f3f0ea"></i>Trống</span><span><i style="background:#f3ead6"></i>&lt;50%</span><span><i style="background:#e2c98f"></i>50–80%</span>' +
           '<span><i style="background:#fde68a"></i>Gần đầy</span><span><i style="background:#fecaca"></i>Đầy</span><span><i style="border:1px dashed #cbd5e1"></i>Không giới hạn</span></div>' +
-          '<div class="hm-note">Bấm 1 ô để xem danh sách học viên của ca đó.</div>';
+          '<div class="hm-note">' + (slotFree ? 'Số trong ô = <b>slot còn trống</b>. ' : '') + 'Bấm 1 ô để xem danh sách học viên của ca đó.</div>';
         renderTodo();
       }
       // Việc cần xử lý: gom lỗi, trùng, môn chưa xếp, chưa đủ phí. Bấm để lọc ngay.
@@ -2411,12 +2663,17 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const P = rows.filter(function (r) { return has(r, 'p'); });
         const U = rows.filter(function (r) { return !allCancel(r.rec) && !isSched(r); });
         const nU = U.reduce(function (a, r) { return a + activeSubs(r.rec).filter(function (x) { return !(x.date && x.ca); }).length; }, 0);
-        const F = rows.filter(function (r) { return r.fee !== 'Đủ lệ phí' && !allCancel(r.rec); });
+        const L = function (k) { return rows.filter(function (r) { return lacks(r, k); }); };
+        const F0 = L('nofee'), F1 = L('partfee'), C0 = L('nocode'), Z0 = L('nozalo');
+        const cl = CACHE.codeLog;
         const items = [];
         if (R.length) items.push(['r', R.length, '#fef2f2', '#b91c1c', 'Sai thông tin' + nm(R), 'Sửa →']);
         if (P.length) items.push(['p', P.length, '#f5f3ff', '#6d28d9', 'Trùng đăng ký' + nm(P), 'Xem →']);
         if (U.length) items.push(['unsched', U.length, '#fffbeb', '#b45309', 'Học viên chưa xếp đủ ca' + (nU ? ' · ' + nU + ' môn' : ''), 'Lọc →']);
-        if (F.length) items.push(['unpaid', F.length, '#f3f0ea', '#5f5a52', 'Chưa đủ lệ phí', 'Lọc →']);
+        if (F0.length) items.push(['nofee', F0.length, '#ffe4e6', '#be123c', 'Chưa có lệ phí thi' + nm(F0), 'Lọc →']);
+        if (F1.length) items.push(['partfee', F1.length, '#f3f0ea', '#5f5a52', 'Mới cọc / còn thiếu lệ phí' + nm(F1), 'Lọc →']);
+        if (cl && C0.length) items.push(['nocode', C0.length, '#e0f2fe', '#0369a1', 'Chưa cấp mã kích hoạt' + nm(C0) + (cl.err ? ' <span class="mr-faint" title="' + esc(cl.err) + '">(chưa đọc được kho mã)</span>' : ''), 'Lọc →']);
+        if (Z0.length) items.push(['nozalo', Z0.length, '#e7f6ec', '#1f6b3d', 'Chưa tích nhóm Zalo thi' + nm(Z0), 'Lọc →']);
         const total = items.reduce(function (a, x) { return a + x[1]; }, 0);
         $('mrTodo').innerHTML = '<div class="hm-h"><b>Việc cần xử lý</b><span style="flex:1"></span>' + (total ? '<span class="fee-b fee-bad">' + items.length + ' việc</span>' : '') + '</div>' +
           (items.length ? items.map(function (x) {
@@ -2652,6 +2909,14 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           const res = await WCB.call('mosIssue', { subjects: names, to: $('mrCTo').value.trim() });
           MOSD = res.mos;
           CODE_RES = res.issued;
+          setCodeLog(MOSD);
+          // Mã cấp không kèm SĐT / email của học viên -> tự tích "Đã cấp mã"
+          if (EDIT && BYKEY[EDIT.s.key] && !hasCode(EDIT.rec)) {
+            const cr = clone(BYKEY[EDIT.s.key].rec), clean = !isDirty(); cr.codeOk = true; EDIT.rec.codeOk = true;
+            if (clean) EDIT.orig = JSON.stringify(EDIT.rec);
+            saveRecs([cr]).catch(function (er) { toast('Chưa lưu được ô "Đã cấp mã": ' + er.message, 'error'); });
+          } else if (D) { renderStudents(); renderTodo(); }
+          if (EDIT) syncCode();
           renderCodeModal(); renderCodeResult();
           toast('Đã cấp ' + res.issued.length + ' mã.', 'success');
         } catch (err) { toast(err.message, 'error'); }
@@ -2737,7 +3002,8 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       function setFromRes(res) {
         const c = res.cfg, b = res.base || {};
         const F = b.fees || DEFAULT_FEES;
-        if (c) return { rows: c.subjects.map(function (x) { return Object.assign({}, x); }), pack: c.pack, ttFee: c.ttFee || [], ttThi: c.ttThi || [], feeDays: c.feeDays || 12, fromWeb: true };
+        const more = { tpl: res.tpl || { due: '', bill: '' } };
+        if (c) return { rows: c.subjects.map(function (x) { return Object.assign({}, x); }), pack: c.pack, ttFee: c.ttFee || [], ttThi: c.ttThi || [], feeDays: res.feeDays || c.feeDays || 12, fromWeb: true, tpl: more.tpl };
         // Chưa cài trên web: điền sẵn từ thẻ Hạng Mục (6 môn MOS + môn thêm)
         const rows = Object.keys(MOS6).map(function (k) { return { code: k, name: MOS6[k], kind: 'mos', l1: 0, tl: 0, kw: '' }; });
         (b.subjects || []).forEach(function (x) {
@@ -2747,7 +3013,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         });
         return { rows: rows, pack: { l1: F.l1Total || {}, tl: F.tlTotal || {}, dep: F.deposit || {} },
           ttFee: (b.ttFee && b.ttFee.length) ? b.ttFee : ['Đủ lệ phí', 'Đã cọc', 'Chưa có', 'Đủ 1 môn', 'Đủ 2 môn', 'Chưa đủ cọc'],
-          ttThi: (b.ttThi && b.ttThi.length) ? b.ttThi : ['Thi lần đầu', 'Thi lại', MOVE, CANCEL], feeDays: FEE_DEADLINE_DAYS || 12, fromWeb: false };
+          ttThi: (b.ttThi && b.ttThi.length) ? b.ttThi : ['Thi lần đầu', 'Thi lại', MOVE, CANCEL], feeDays: res.feeDays || 12, fromWeb: false, tpl: more.tpl };
       }
       function setRow(x) {
         const r = x.kind === 'rieng';
@@ -2779,10 +3045,14 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           '<div class="mr-set-sec">2. Lệ phí gói môn MOS (nghìn đồng)</div>' +
           '<table class="mr-set-t" style="max-width:620px"><thead><tr><th style="width:80px">Gói</th><th>Tổng lệ phí lần đầu</th><th>Tổng lệ phí thi lại</th><th>Cọc</th></tr></thead><tbody>' + [1, 2, 3, 4].map(packRow).join('') + '</tbody></table>' +
           '<div class="mr-note" style="margin-top:4px">Ô trống = không dùng. Thi lại tính mỗi môn theo giá "thi lại 1 môn". Không có cọc (vd APD) thì để trống cột Cọc.</div>' +
-          '<div class="mr-set-sec">3. Gợi ý</div>' +
+          '<div class="mr-set-sec" id="mrSetMsg">3. Hạn chốt lệ phí &amp; mẫu tin nhắn<span class="sp"></span><button class="btn btn-primary btn-sm" type="button" id="mrSetTplSave" title="Chỉ lưu phần 3, không đụng tới môn và lệ phí">💾 Lưu riêng phần 3</button></div>' +
+          '<div class="mr-set-d"><label for="mrSetDays">Hạn chốt lệ phí: trước ngày thi</label><input id="mrSetDays" inputmode="numeric" value="' + esc(SET.feeDays) + '"><span>ngày</span><span class="mr-note">12 → thi ngày 20 thì hạn chót ngày 08. Cũng là ngày làm danh sách chốt.</span></div>' +
+          '<div class="mr-set-m"><div><label>📣 Báo hạn chốt (hiện khi lọc 1 ngày thi)</label><textarea id="mrSetDue" maxlength="2000">' + esc(SET.tpl.due || DUE_TPL) + '</textarea><div class="mr-note">Web tự điền: <b>{ngay_thi}</b> <b>{thu}</b> <b>{han_chot}</b> <b>{khu_vuc}</b></div></div>' +
+          '<div><label>🧾 Nhờ gửi bill (học viên chưa có bill)</label><textarea id="mrSetBill" maxlength="2000">' + esc(SET.tpl.bill || BILL_TPL) + '</textarea><div class="mr-note">Web tự điền: <b>{ten}</b> <b>{ho_ten}</b> <b>{khu_vuc}</b> <b>{mon}</b></div></div></div>' +
+          '<div class="mr-note" style="margin-top:4px">Muốn lấy lại mẫu có sẵn: xóa trắng ô đó rồi lưu.</div>' +
+          '<div class="mr-set-sec">4. Gợi ý</div>' +
           '<div class="mr-set-g"><div><label>Trạng thái lệ phí (mỗi dòng 1 gợi ý)</label><textarea id="mrSetFee">' + esc(SET.ttFee.join('\n')) + '</textarea></div>' +
-          '<div><label>Trạng thái thi (mỗi dòng 1 gợi ý)</label><textarea id="mrSetTt">' + esc(SET.ttThi.join('\n')) + '</textarea></div>' +
-          '<div><label>Hạn chót lệ phí: trước ngày thi (ngày)</label><input id="mrSetDays" inputmode="numeric" value="' + esc(SET.feeDays) + '"><div class="mr-note" style="margin-top:4px">12 → thi ngày 20 thì hạn chót ngày 08. Cũng là ngày làm danh sách chốt.</div></div></div>';
+          '<div><label>Trạng thái thi (mỗi dòng 1 gợi ý)</label><textarea id="mrSetTt">' + esc(SET.ttThi.join('\n')) + '</textarea></div></div>';
       }
       function readSet() {
         const n1000 = function (v) { const x = parseFloat(String(v).replace(/[^\d.]/g, '')); return x ? Math.round(x * 1000) : 0; };
@@ -2795,28 +3065,47 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         SET.pack = pack;
         const lines = function (id) { return $(id).value.split('\n').map(function (t) { return t.trim(); }).filter(Boolean); };
         SET.ttFee = lines('mrSetFee'); SET.ttThi = lines('mrSetTt');
+        readTpl();
+      }
+      function readTpl() {
+        const v = function (id, def) { const t = $(id).value.trim(); return t === def ? '' : t; };
         SET.feeDays = parseInt($('mrSetDays').value, 10) || 12;
+        SET.tpl = { feeDays: SET.feeDays, due: v('mrSetDue', DUE_TPL), bill: v('mrSetBill', BILL_TPL) };
       }
       async function loadSet(profile) {
         $('mrSetBody').innerHTML = '<div class="mr-note">Đang tải...</div>'; $('mrSetSrc').textContent = '';
         try {
           const res = await WCB.call('mregCfgGet', { profile: profile });
-          if (res.version !== '2.4') { $('mrSetBody').innerHTML = '<div class="alert alert-error" style="margin:0">Apps Script chưa cập nhật MosReg.gs bản 2.4.</div>'; return; }
+          if (res.version !== '2.5') { $('mrSetBody').innerHTML = '<div class="alert alert-error" style="margin:0">Apps Script chưa cập nhật MosReg.gs bản 2.5.</div>'; return; }
           SET = Object.assign({ profile: res.profile, profiles: res.profiles }, setFromRes(res));
           renderSet();
         } catch (err) {
-          $('mrSetBody').innerHTML = '<div class="alert alert-error" style="margin:0">' + esc(/không hợp lệ/i.test(err.message) ? 'Apps Script chưa cập nhật MosReg.gs bản 2.4.' : err.message) + '</div>';
+          $('mrSetBody').innerHTML = '<div class="alert alert-error" style="margin:0">' + esc(/không hợp lệ/i.test(err.message) ? 'Apps Script chưa cập nhật MosReg.gs bản 2.5.' : err.message) + '</div>';
         }
       }
-      $('mrSetBtn').addEventListener('click', function () {
+      async function openSet(toMsg) {   // toMsg: kéo tới phần 3 (mẫu tin nhắn)
         openModal('mrMSet');
-        loadSet((D && D.cat && D.cat.profile && D.cat.profile.id) || (SET && SET.profile) || 'CHUNG');
-      });
+        await loadSet((D && D.cat && D.cat.profile && D.cat.profile.id) || (SET && SET.profile) || 'CHUNG');
+        if (toMsg && $('mrSetMsg')) $('mrSetMsg').scrollIntoView({ block: 'start' });
+      }
+      $('mrSetBtn').addEventListener('click', function () { openSet(false); });
       $('mrSetTabs').addEventListener('click', function (e) { const b = e.target.closest('[data-sprof]'); if (b && (!SET || b.dataset.sprof !== SET.profile)) loadSet(b.dataset.sprof); });
       $('mrSetBody').addEventListener('click', function (e) {
         if (e.target.closest('#mrSetAdd')) {
           $('mrSetRows').insertAdjacentHTML('beforeend', setRow({ kind: 'mos' }));
           $('mrSetRows').lastElementChild.querySelector('input').focus(); return;
+        }
+        const sv = e.target.closest('#mrSetTplSave');
+        if (sv) {
+          readTpl(); busy(sv, true, 'Đang lưu...');
+          WCB.call('mregTplSave', { profile: SET.profile, tpl: SET.tpl }).then(function (r) {
+            toast(r.message, 'success'); busy(sv, false);
+            if (D && D.cat.profile && D.cat.profile.id === SET.profile) {   // áp dụng ngay cho file đang mở
+              D.tpl = r.tpl; D.cat.feeDays = FEE_DEADLINE_DAYS = r.tpl.feeDays; renderAll();
+              if (EDIT) { renderNoBill(); renderDFee(); }
+            }
+          }).catch(function (er) { toast(/không hợp lệ/i.test(er.message) ? 'Apps Script chưa cập nhật MosReg.gs bản 2.5.' : er.message, 'error'); busy(sv, false); });
+          return;
         }
         const d = e.target.closest('[data-sdel]'); if (d) d.closest('tr').remove();
       });
@@ -2837,7 +3126,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         if (noFee) { toast('Môn ' + noFee.code + ' tính riêng nhưng chưa có lệ phí lần đầu.', 'error'); return; }
         const btn = this; busy(btn, true, 'Đang lưu...');
         try {
-          const r = await WCB.call('mregCfgSave', { profile: SET.profile, cfg: { subjects: SET.rows, pack: SET.pack, ttFee: SET.ttFee, ttThi: SET.ttThi, feeDays: SET.feeDays } });
+          const r = await WCB.call('mregCfgSave', { profile: SET.profile, cfg: { subjects: SET.rows, pack: SET.pack, ttFee: SET.ttFee, ttThi: SET.ttThi, feeDays: SET.feeDays }, tpl: SET.tpl });
           toast(r.message + ' Đang tải lại file…', 'success'); closeModals(); await afterSetSaved();
         } catch (err) { toast(err.message, 'error'); }
         busy(btn, false);
@@ -2865,19 +3154,21 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const list = lichOf(S.side);
         const u = usage(S.side);
         const US = unitsOf(S.side);
-        $('mrCapHead').innerHTML = '<tr><th style="text-align:left">Ngày</th>' + US.map(function (c) { return '<th>' + unitHead(c) + '</th>'; }).join('') + '<th>Tổng</th><th>Trả slot</th></tr>';
+        $('mrCapHead').innerHTML = '<tr><th style="text-align:left">Ngày</th>' + US.map(function (c) { return '<th>' + unitHead(c) + '</th>'; }).join('') + '<th>' + (slotFree ? 'Còn trống' : 'Tổng') + '</th><th>Trả slot</th></tr>';
+        const fb = ROOT.querySelector('#mrPSlots [data-free]'); if (fb) fb.classList.toggle('on', slotFree);
         if (!list.length) { $('mrCapBody').innerHTML = '<tr><td colspan="' + (US.length + 3) + '" class="mr-note">Chưa có ngày thi. Thêm ở mục 🗓 Ngày thi.</td></tr>'; return; }
         $('mrCapBody').innerHTML = list.map(function (e) {
-          let tot = 0;
+          let tot = 0, left = 0, inf = false;
           const cells = US.map(function (c, k) {
             const n = (u[e.date + '|' + c] || []).length; tot += n;
             const capRaw = e.caps[k];
             const cap = (capRaw === '' || capRaw == null) ? Infinity : (parseInt(capRaw, 10) || 0);
+            if (cap === Infinity) inf = true; else left += Math.max(0, cap - n);
             if (cap === 0) return '<td><span class="mr-cell closed">' + (n ? n + ' (đóng)' : 'đóng') + '</span></td>';
             const cls = n >= cap ? 'full' : (cap !== Infinity && n >= cap * 0.8 ? 'near' : (n ? 'used' : ''));
-            return '<td><span class="mr-cell ' + cls + '" data-slot="' + esc(e.date + '|' + c) + '">' + n + (cap === Infinity ? '' : ' / ' + cap) + '</span></td>';
+            return '<td><span class="mr-cell ' + cls + '" data-slot="' + esc(e.date + '|' + c) + '">' + (slotFree && cap !== Infinity ? freeTxt(n, cap) : n + (cap === Infinity ? (slotFree ? ' · không giới hạn' : '') : ' / ' + cap)) + '</span></td>';
           }).join('');
-          return '<tr><td class="d">' + esc(e.date) + (e.note ? '<div class="sm" style="font-weight:500;font-size:11px;color:var(--text-faint)">' + esc(e.note) + '</div>' : '') + '</td>' + cells + '<td><b>' + tot + '</b></td>' +
+          return '<tr><td class="d">' + esc(e.date) + (e.note ? '<div class="sm" style="font-weight:500;font-size:11px;color:var(--text-faint)">' + esc(e.note) + '</div>' : '') + '</td>' + cells + '<td><b>' + (slotFree ? (inf ? '∞' : left) : tot) + '</b></td>' +
             '<td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" type="button" data-ret="' + esc(e.date) + '">↩ Trả slot</button>' +
             '<div class="mr-due' + (retDeadline(e.date).over ? ' over' : '') + '">hạn ' + esc(retDeadline(e.date).text) + '</div></td></tr>';
         }).join('');
