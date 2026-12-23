@@ -265,6 +265,11 @@ body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index
 .ws-top .ws-t { flex: none; }
 .ws-user { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 6px 4px 10px; }
 @media (max-width: 900px) { .ws-user .btn-text { display: none; } .ws-user { gap: 6px; padding-left: 6px; } }
+/* ✏️ Ô lọc / ô tìm ĐANG LỌC: đổi màu đỏ ở 3 dòng dưới (viền, nền, chữ) */
+.input.is-filtering, body .input.input.is-filtering, body.mr-pro .input.input.is-filtering, .is-filtering-box { border-color: #d92d20 !important; background-color: #fde8e8 !important; color: #a4161a !important; }
+.input.is-filtering, body .input.input.is-filtering { font-weight: 700; box-shadow: 0 0 0 2px rgba(217,45,32,.28) !important; }
+.input.is-filtering option { background: #fff; color: #2b2620; font-weight: 400; }
+.is-filtering-box { border: 1px solid #d92d20; border-radius: 8px; padding: 3px 8px; font-weight: 700; }
 /* ✏️ Nút "Quay lại" dùng chung (Đăng ký thi MOS, Ôn thi): đổi màu nền ở 2 dòng dưới */
 .btn.back-btn { background: #a4161a; color: #fff; border: 1px solid #a4161a; font-size: 14px; font-weight: 700; padding: 8px 18px; border-radius: 999px; box-shadow: 0 6px 16px rgba(164,22,26,.28); white-space: nowrap; }
 .btn.back-btn:hover { background: #7f1013; border-color: #7f1013; color: #fff; }
@@ -275,6 +280,31 @@ body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index
 .main > .topbar.glass:has(.vacts:not(.off) .back-btn:not(.hidden)) { padding-right: 142px !important; }
 @media (max-width: 700px) { .main > .topbar.glass:has(.vacts:not(.off) .back-btn:not(.hidden)) { padding-right: 2px !important; } .btn.back-btn { padding: 6px 14px; font-size: 13px; } }
 `;
+
+  /* ✏️ Các ô lọc trong web: khi đang lọc (khác "Tất cả") thì ô chuyển sang màu đỏ. Thêm ô lọc mới thì ghi thêm id vào đây. */
+  const FILTER_IDS = [
+    'mrQ', 'mrF', 'mrFD', 'mrOffDate',                                   // Đăng ký thi MOS
+    'otQ', 'otHow', 'otMQ', 'otMF', 'otMaQ',                             // Ôn thi
+    'ccWhere', 'ccSearch', 'pkSearch', 'pkArea', 'pkColor', 'pkDoneOnly', // Phát chứng chỉ
+    'pkQ', 'hSearch', 'hSubject',                                        // Mã kích hoạt
+    'tbTQ',                                                              // Tạo thông báo
+    'search', 'filterStatus', 'filterRole'                               // Quản lý tài khoản
+  ];
+  const FILTER_SEL = FILTER_IDS.map(function (x) { return '#' + x; }).join(',');
+  function markFilters() {
+    document.querySelectorAll(FILTER_SEL).forEach(function (el) {
+      if (el.type === 'checkbox') { (el.closest('label') || el).classList.toggle('is-filtering-box', el.checked); return; }
+      const v = String(el.value || '').trim();
+      el.classList.toggle('is-filtering', v !== '' && v !== 'all');
+    });
+  }
+  let markTimer = 0;
+  function markSoon() { if (!markTimer) markTimer = setTimeout(function () { markTimer = 0; markFilters(); }, 40); }
+  function watchFilters() {
+    ['input', 'change', 'click'].forEach(function (ev) { document.addEventListener(ev, markSoon, true); });
+    new MutationObserver(markSoon).observe(document.getElementById('view'), { childList: true, subtree: true });   // web tự đổi ô lọc
+    markSoon();
+  }
 
   function tabsEl() { return document.getElementById('wsTabs'); }
   function homeId() { return landingId(USER); }
@@ -313,6 +343,7 @@ body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index
   function ensureTabs() {
     if (tabsEl()) return;
     const st = document.createElement('style'); st.id = 'css-wstabs'; st.textContent = TAB_CSS; document.head.appendChild(st);
+    watchFilters();
     const nav = document.createElement('nav');
     nav.id = 'wsTabs'; nav.className = 'ws-tabs wst-a'; nav.setAttribute('aria-label', 'Tab làm việc');
     const head = document.querySelector('.main > .topbar');
