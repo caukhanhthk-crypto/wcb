@@ -258,7 +258,9 @@ const WCB_LAYOUT = (function () {
 @media (max-width: 1300px) { .ws-hint { display: none; } }
 @media (max-width: 900px) { .ws-t .k { display: none; } .ws-t .l { font-size: 13px; } }
 /* Hàng trên cùng: các tab (trái) + chuông 🔔, Đăng xuất (phải) */
-.ws-top { display: flex; align-items: center; position: relative; z-index: 60; margin: 6px -6px -12px; border-bottom: 1px solid #f0dca6; }
+.ws-top { display: flex; align-items: center; position: relative; z-index: 45; margin: 6px -6px -12px; border-bottom: 1px solid #f0dca6; }
+/* Đang mở bảng nổi: menu trái và hàng tab nằm dưới bảng */
+body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index: 0; }
 .ws-top .ws-tabs { flex: 1; min-width: 0; margin: 0; border-bottom: 0; }
 .ws-top .ws-t { flex: none; }
 .ws-user { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 6px 4px 10px; }
