@@ -12,13 +12,14 @@
  *  (2.1) 📚 Môn học: xem môn Có phí / Miễn phí, thêm / sửa môn, thêm mã kích hoạt (sheet Dữ liệu)
  *        ✋ Cấp tay: cấp môn cho người không đăng ký qua Form · ✏️ Sửa thông tin học viên
  *        📖 Hướng dẫn chi tiết (đi kèm từng bản web, sửa web là sửa luôn hướng dẫn)
+ *  (2.3) Cần CapQuyenTaiLieu.gs 3.1: cấp quyền tài liệu im lặng (Google không gửi mail cho học viên)
  *  (2.2) Lưu môn cần OnThi.gs 1.3 (gửi ID tài liệu bằng tên docId, không trùng với id của đợt)
  *  (2.2) ✋ Cấp tay và 📚 Môn học nằm ngang tiêu đề, dùng được ngay khi CHƯA mở đợt (chọn đợt trong ô Đợt)
  *  Cấp quyền Drive + gửi mail chạy bằng GMAIL CHỦ TÀI LIỆU (script trong file Sheet).
  *********************************************************/
 (function () {
-  const NEED = '3.0';   // phiên bản CapQuyenTaiLieu.gs cần có
-  const WEB_VER = '2.2';
+  const NEED = '3.1';   // phiên bản CapQuyenTaiLieu.gs cần có
+  const WEB_VER = '2.3';
   const STORE_DOT = 'thk_ot_dot';   // đợt dùng gần nhất cho Cấp tay / Môn học
   const STORE_ARC = 'thk_ot_arc';
   // ✏️ Có thể sửa: mẫu tin nhắn mặc định (khi đợt chưa lưu mẫu)
@@ -53,6 +54,7 @@
     ['script', '3. Dán script vào file Sheet', `
       <ol><li>Mở file Sheet (bằng gmail chủ tài liệu) → <b>Tiện ích mở rộng → Apps Script</b>.</li>
         <li>Xóa hết code cũ trong file <code>Mã.gs</code> → dán code <b>CapQuyenTaiLieu.gs bản ${NEED}</b> → bấm 💾 <b>Lưu</b>.</li>
+        <li>Cột trái, cạnh chữ <b>Dịch vụ</b> bấm dấu <b>＋</b> → chọn <b>Drive API</b> → <b>Thêm</b> (để cấp quyền tài liệu <b>im lặng</b>, Google không gửi mail cho học viên).</li>
         <li>Chọn hàm <code>onOpen</code> ở thanh trên → bấm <b>▶ Chạy</b> → <b>Xem lại quyền</b> → chọn gmail chủ tài liệu → <b>Nâng cao → Đi tới … (không an toàn)</b> → <b>Cho phép</b>.</li>
         <li>Quay lại tab Sheet, tải lại trang (F5) → thấy menu <b>Anh The Time</b> là xong.</li></ol>
       <div class="note">Script cần quyền: Google Sheet, Drive (chia sẻ tài liệu), Gmail (gửi mail), Google Form (thêm môn vào Form), gọi web bên ngoài.</div>`],
@@ -106,6 +108,7 @@
         <tr><td>Không có quyền UrlFetchApp…</td><td>Trong Apps Script <b>wcb-api</b> chạy hàm <code>ontCapQuyen</code> một lần, rồi triển khai Phiên bản mới.</td></tr>
         <tr><td>"Đã xảy ra lỗi không xác định" khi cấp quyền</td><td>Mở cửa sổ ẩn danh, chỉ đăng nhập đúng 1 tài khoản rồi làm lại.</td></tr>
         <tr><td>Chia sẻ tài liệu: Lỗi</td><td>Gmail chủ tài liệu phải là chủ / người chỉnh sửa file; gmail học viên phải là tài khoản Google. Sửa xong bấm 🔁 Chia sẻ lại.</td></tr>
+        <tr><td>Lỗi: chưa bật Drive API</td><td>Làm bước <b>Dịch vụ ＋ → Drive API</b> ở mục 3, triển khai Phiên bản mới, rồi bấm 🔁 Chia sẻ lại.</td></tr>
         <tr><td>Hết mã</td><td>Nút 📚 Môn học → chọn đợt → bấm môn → dán mã mới.</td></tr>
         <tr><td>Chưa sửa được Google Form</td><td>File chưa gắn Form, hoặc script chưa có quyền Form: chạy lại 1 hàm trong Apps Script để cho phép.</td></tr></table>
       <div class="note">ℹ️ Google đôi khi đổi tên nút / vị trí menu. Nếu không thấy đúng chữ trong hướng dẫn, tìm nút có ý nghĩa tương tự.</div>`]
