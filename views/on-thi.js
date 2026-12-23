@@ -12,14 +12,16 @@
  *  (2.1) 📚 Môn học: xem môn Có phí / Miễn phí, thêm / sửa môn, thêm mã kích hoạt (sheet Dữ liệu)
  *        ✋ Cấp tay: cấp môn cho người không đăng ký qua Form · ✏️ Sửa thông tin học viên
  *        📖 Hướng dẫn chi tiết (đi kèm từng bản web, sửa web là sửa luôn hướng dẫn)
+ *  (2.5) Cần CapQuyenTaiLieu.gs 3.3: ↩ đưa học viên / môn đã loại trở lại Duyệt
+ *  (2.4) Cần CapQuyenTaiLieu.gs 3.2: 🧾 điền bill (link / ảnh / ghi chú); môn miễn phí màu vàng; đánh dấu bạn có phí chưa có bill
  *  (2.3) Cần CapQuyenTaiLieu.gs 3.1: cấp quyền tài liệu im lặng (Google không gửi mail cho học viên)
  *  (2.2) Lưu môn cần OnThi.gs 1.3 (gửi ID tài liệu bằng tên docId, không trùng với id của đợt)
  *  (2.2) ✋ Cấp tay và 📚 Môn học nằm ngang tiêu đề, dùng được ngay khi CHƯA mở đợt (chọn đợt trong ô Đợt)
  *  Cấp quyền Drive + gửi mail chạy bằng GMAIL CHỦ TÀI LIỆU (script trong file Sheet).
  *********************************************************/
 (function () {
-  const NEED = '3.1';   // phiên bản CapQuyenTaiLieu.gs cần có
-  const WEB_VER = '2.3';
+  const NEED = '3.3';   // phiên bản CapQuyenTaiLieu.gs cần có
+  const WEB_VER = '2.5';
   const STORE_DOT = 'thk_ot_dot';   // đợt dùng gần nhất cho Cấp tay / Môn học
   const STORE_ARC = 'thk_ot_arc';
   // ✏️ Có thể sửa: mẫu tin nhắn mặc định (khi đợt chưa lưu mẫu)
@@ -84,8 +86,9 @@
         <li>Ô <b>Phiên bản</b> → chọn <b>Phiên bản mới</b> → <b>Triển khai</b>.</li></ol>
       <div class="note">✅ Làm theo cách này thì <b>link /exec và mã kết nối giữ nguyên</b>, không phải sửa gì trên web. Nếu script mới cần thêm quyền, Google sẽ hỏi → bấm Cho phép.</div>`],
     ['quy-trinh', '8. Làm hằng ngày', `
-      <ol><li><b>🧾 Duyệt</b> → <b>↻ Lấy danh sách chờ cấp</b>. Xem bill, ghi chú; tích ô để <b>Loại bỏ</b> môn không cấp; ✏️ <b>Sửa</b> nếu học viên ghi sai tên / gmail / SĐT.</li>
+      <ol><li><b>🧾 Duyệt</b> → <b>↻ Lấy danh sách chờ cấp</b>. Học viên <b>viền đỏ</b> = có môn tính phí mà chưa có bill: dán link, dán ảnh bill (Ctrl + V) hoặc ghi chú vào ô rồi bấm <b>💾 Lưu bill</b>. Môn <b>nền vàng</b> = miễn phí, không cần bill. Tích ô để <b>Loại bỏ</b> môn không cấp; ✏️ <b>Sửa</b> nếu học viên ghi sai tên / gmail / SĐT.</li>
         <li>Bấm <b>✅ Cấp dữ liệu</b>.</li>
+        <li>Lỡ loại nhầm: vào <b>🗂 Loại / thu hồi</b> → bấm <b>↩ Đưa lại Duyệt</b>, học viên trở về tab 🧾 Duyệt để cấp tiếp.</li>
         <li><b>📤 Cần gửi</b>: bấm 1 học viên → kiểm tra nội dung → <b>📋 Sao chép tin nhắn</b> dán vào Zalo rồi bấm <b>✔ Đánh dấu đã gửi</b>, hoặc bấm <b>✉️ Gửi mail</b>. Gửi nhiều người: tích chọn → nút ở thanh dưới.</li>
         <li><b>✅ Đã gửi</b>: tìm lại học viên đã gửi; bấm ↩ Bỏ đánh dấu nếu cần gửi lại.</li>
         <li><b>✉️ Mẫu tin nhắn</b>: sửa mẫu dùng chung cho mail và Zalo.</li></ol>`],
@@ -200,6 +203,27 @@
 .ot-chip.gray { background: #eceae6; color: #6a6358; }
 .ot-chip.zalo { background: #e7f0ff; color: #0052cc; }
 .ot-code { font: 700 13px ui-monospace, Consolas, monospace; background: #fff8e1; border: 1px dashed #e8cf8e; border-radius: 8px; padding: 2px 8px; cursor: pointer; }
+/* ✏️ Môn MIỄN PHÍ: nền vàng, chữ nâu */
+.ot-free { background: #ffe04d !important; color: #5a4300 !important; border-color: #e9c300 !important; border-radius: 8px; padding: 2px 9px; font-weight: 700; }
+.ot-r.out .ot-free { opacity: .55; }
+/* ✏️ Có phí mà CHƯA CÓ BILL: viền và nền đỏ */
+.ot-g.nobill { border: 2px solid #d92d20; box-shadow: 0 0 0 3px rgba(217,45,32,.12); }
+.ot-g.nobill .ot-gh { background: #fde8e8; }
+.ot-g.nobill .ot-gh > b, .ot-st.nobill .who b { color: #b42318; }
+.ot-st.nobill { border: 2px solid #d92d20; background: #fff5f5; }
+.ot-st.nobill:hover { border-color: #b42318; background: #fdeaea; }
+.ot-st .who b .ot-chip { display: inline-block; font-size: 12px; }
+.ot-back { border: 1px solid #1f6b3d; background: #1f6b3d; color: #fff; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 700; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
+.ot-back:hover { background: #17522e; }
+.ot-chip.miss { background: #d92d20; color: #fff; }
+.ot-chip.free { background: #ffe04d; color: #5a4300; }
+.ot-bill { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 9px 14px; border-top: 1px solid var(--line); }
+.ot-info .ot-bill { padding: 0; border: 0; }
+.ot-bill input { flex: 1; min-width: 200px; height: 34px; font: inherit; font-size: 13.5px; border: 1px solid #e2b4b0; border-radius: 10px; padding: 0 11px; background: #fff; color: var(--text); }
+.ot-info .ot-bill input { min-width: 100%; }
+.ot-nb { border: 1px solid #d92d20; background: #fff; color: #b42318; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; padding: 6px 13px; cursor: pointer; white-space: nowrap; }
+.ot-nb.on { background: #d92d20; color: #fff; }
+.ot-nb.hidden { display: none; }
 .ot-small { font-size: 12.5px; color: var(--text-faint); }
 .ot-empty { text-align: center; padding: 34px 16px; color: var(--text-faint); }
 .ot-empty .big { font-size: 40px; }
@@ -222,7 +246,7 @@
 .ot-sub .t .sp { flex: 1; }
 .ot-sub .l { margin-top: 5px; display: flex; gap: 6px; align-items: baseline; color: var(--text-soft); word-break: break-all; }
 .ot-sub .l a { color: #a86b00; }
-.ot-sub.off { opacity: .6; }
+.ot-sub.off .t > span:not(.ot-chip), .ot-sub.off .l { opacity: .6; }
 .ot-sm .lab { font-size: 13px; font-weight: 700; margin: 8px 0 4px; display: flex; align-items: center; gap: 8px; }
 .ot-sm .lab .sp { flex: 1; }
 .ot-sm textarea { min-height: 330px; resize: vertical; font-family: system-ui, Arial, sans-serif; font-size: 13.5px; }
@@ -333,7 +357,7 @@
   <div id="otPDuyet" class="ot-card">
     <div class="ot-bar">
       <button class="btn btn-ghost" type="button" id="otRefresh" title="Đọc lại sheet Data, lọc học viên hợp lệ (tự bỏ trùng)">↻ Lấy danh sách chờ cấp</button>
-      <span class="ot-sum" id="otDSum"></span><span class="sp"></span>
+      <span class="ot-sum" id="otDSum"></span><button class="ot-nb hidden" type="button" data-nobill></button><span class="sp"></span>
       <button class="btn btn-primary" type="button" id="otCap" disabled>✅ Cấp dữ liệu</button>
     </div>
     <div id="otDList"></div>
@@ -343,6 +367,7 @@
     <div class="ot-bar">
       <input class="input" id="otQ" placeholder="🔍 Tìm tên, gmail, SĐT, môn, mã kích hoạt…" style="flex:1;min-width:220px" autocomplete="off">
       <select class="input hidden" id="otHow"><option value="">Mọi cách gửi</option><option value="mail">✉️ Gửi mail</option><option value="zalo">💬 Gửi Zalo</option></select>
+      <button class="ot-nb hidden" type="button" data-nobill></button>
       <span id="otSendActs" class="ot-actg">
         <button class="btn btn-ghost" type="button" id="otShare">🔁 Chia sẻ lại tài liệu lỗi</button>
         <button class="btn btn-ghost" type="button" id="otFillAll" title="Điền nội dung theo mẫu cho các học viên chưa có nội dung">✨ Điền nội dung theo mẫu</button>
@@ -353,6 +378,7 @@
     <div class="ot-selbar hidden" id="otSel"><b id="otSelN"></b><span style="flex:1"></span>
       <button class="btn btn-ghost btn-sm" type="button" id="otSelClear">Bỏ chọn</button>
       <button class="btn btn-ghost btn-sm" type="button" id="otSelMail">✉️ Gửi mail</button>
+      <button class="btn btn-primary btn-sm" type="button" id="otSelBack">↩ Đưa lại Duyệt</button>
       <button class="btn btn-primary btn-sm" type="button" id="otSelMark">✔ Đánh dấu đã gửi (Zalo)</button></div>
   </div>
 
@@ -448,6 +474,7 @@
         <div><label>Số điện thoại (Zalo)</label><input class="input" id="otMaSdt" maxlength="20"></div>
         <div><label>Khóa / lớp</label><input class="input" id="otMaKhoa" maxlength="40"></div>
       </div>
+      <label>Bill (nếu có môn tính phí)</label><input class="input" id="otMaBill" maxlength="500" placeholder="Dán link bill hoặc ghi chú, vd: đã chuyển khoản 120k. Ảnh bill: thêm sau khi cấp.">
       <label>Ghi chú</label><input class="input" id="otMaNote" maxlength="200" placeholder="vd: học viên cũ, tặng môn…">
       <label style="display:flex;align-items:center;gap:10px">Chọn môn <span class="sp" style="flex:1"></span>
         <input class="input" id="otMaQ" placeholder="🔍 Tìm môn" style="height:32px;width:220px;font-weight:400"></label>
@@ -647,12 +674,14 @@
           const sentRow = rows.find(function (x) { return String(x.mail).indexOf('Đã gửi') === 0; });
           const sent = sentRow ? sentRow.mail : '';
           const kind = !cap.length ? 'other' : sent ? 'sent' : 'send';
-          return { ma: g[0], rows: rows, cap: cap, x: rows[0], sent: sent, zalo: /^Đã gửi Zalo/.test(sent), kind: kind,
+          return { ma: g[0], rows: rows, cap: cap, loai: rows.filter(function (y) { return y.tt === 'Loại bỏ'; }), x: rows[0], bs: billState(rows, function (y) { return y.tt === 'Đã cấp'; }), sent: sent, zalo: /^Đã gửi Zalo/.test(sent), kind: kind,
             hasBody: cap.some(function (y) { return String(y.noiDung).trim(); }),
             shareErr: cap.some(function (y) { return /^(Lỗi|Chờ)/.test(y.share); }),
             mailErr: (rows.find(function (y) { return /^Lỗi/.test(y.mail); }) || {}).mail || '' };
         });
       }
+      // Tab 🗂: không còn môn nào được cấp, hoặc có ít nhất 1 môn bị loại
+      function inOther(s) { return s.kind === 'other' || s.loai.length > 0; }
       function drawStrip() {
         const S = students(), n = function (k) { return S.filter(function (s) { return s.kind === k; }).length; };
         $('otStrip').innerHTML = '✉️ Cấp quyền &amp; gửi mail bằng <span class="acc">' + esc(INFO.account || '?') + '</span>' +
@@ -660,7 +689,7 @@
           '<span>📤 Cần gửi <b>' + n('send') + '</b> · ✅ Đã gửi <b>' + n('sent') + '</b></span><span class="sp"></span><span>📄 ' + esc(INFO.ssName || '') + '</span>';
         $('otNDuyet').textContent = DUYET.length;
         $('otNSend').textContent = n('send'); $('otNSend').classList.toggle('hot', n('send') > 0);
-        $('otNSent').textContent = n('sent'); $('otNOther').textContent = n('other');
+        $('otNSent').textContent = n('sent'); $('otNOther').textContent = S.filter(inOther).length;
       }
 
       /* ---------- Tabs ---------- */
@@ -680,21 +709,113 @@
         $('otDSum').innerHTML = DUYET.length ? 'Sẽ cấp <b>' + nCap + '</b> môn · Loại bỏ <b>' + nLoai + '</b> môn · ' + groupBy(DUYET).length + ' lượt đăng ký' : '';
         $('otCap').disabled = !DUYET.length;
         $('otCap').textContent = '✅ Cấp dữ liệu' + (DUYET.length ? ' (' + nCap + ' môn)' : '');
+        nbBtn('otPDuyet', 0);
         if (!DUYET.length) { $('otDList').innerHTML = '<div class="ot-empty"><div class="big">✅</div>Không có học viên hợp lệ nào chờ cấp.<br>Bấm <b>↻ Lấy danh sách chờ cấp</b> để đọc lại đăng ký mới.</div>'; return; }
-        $('otDList').innerHTML = groupBy(DUYET).map(function (g) {
-          const x = g[1][0];
-          return '<div class="ot-g"><div class="ot-gh"><b>' + esc(x.zalo || '(không tên)') + '</b><span>' + esc(x.gmail) + '</span><span>📞 ' + esc(x.sdt) + '</span>' +
+        const G = groupBy(DUYET).map(function (g) { return { ma: g[0], rows: g[1], bs: billState(g[1], function (r) { return !r.loai; }) }; });
+        const miss = G.filter(function (g) { return g.bs === 'miss'; }).length;
+        nbBtn('otPDuyet', miss);
+        $('otDList').innerHTML = G.filter(function (g) { return !NOBILL || !miss || g.bs === 'miss'; }).map(function (o) {
+          const g = [o.ma, o.rows], x = g[1][0];
+          return '<div class="ot-g' + (o.bs === 'miss' ? ' nobill' : '') + '"><div class="ot-gh"><b>' + esc(x.zalo || '(không tên)') + '</b><span>' + esc(x.gmail) + '</span><span>📞 ' + esc(x.sdt) + '</span>' +
             (x.khoa ? '<span>Khóa ' + esc(x.khoa) + '</span>' : '') + '<span>🕒 ' + esc(x.time) + '</span><span class="sp"></span>' +
-            billHtml(x.bill) + '<button class="btn btn-ghost btn-sm" type="button" data-ed="' + esc(x.ma) + '" title="Sửa thông tin học viên">✏️ Sửa</button></div>' +
+            billChip(o.bs, x) + '<button class="btn btn-ghost btn-sm" type="button" data-ed="' + esc(x.ma) + '" title="Sửa thông tin học viên">✏️ Sửa</button></div>' +
+            (o.bs === 'miss' || BOPEN[x.ma] ? billBox(x) : '') +
             (x.note ? '<div class="ot-r" style="grid-template-columns:1fr"><span class="note">💬 ' + esc(x.note) + '</span></div>' : '') +
             g[1].map(function (r) {
               return '<label class="ot-r' + (r.loai ? ' out' : '') + '"><input type="checkbox" data-tick="' + esc(r.ma) + '|' + r.stt + '"' + (r.loai ? ' checked' : '') + ' title="Tích = Loại bỏ, không cấp môn này">' +
-                '<span class="mon">' + esc(r.mon) + '</span><span>' + (r.loai ? '<span class="ot-chip bad">Loại bỏ</span>' : '<span class="ot-chip ok">Sẽ cấp</span>') + '</span></label>';
+                '<span><span class="mon' + (r.fee === 0 ? ' ot-free' : '') + '">' + esc(r.mon) + '</span>' + feeNote(r) + '</span><span>' + (r.loai ? '<span class="ot-chip bad">Loại bỏ</span>' : '<span class="ot-chip ok">Sẽ cấp</span>') + '</span></label>';
             }).join('') + '</div>';
-        }).join('') + '<div class="ot-small" style="margin-top:6px">Tích ô = <b>Loại bỏ</b> môn đó (ghi luôn vào sheet Duyệt). Học viên trùng đã được tự loại, không hiện ở đây.</div>';
+        }).join('') + '<div class="ot-small" style="margin-top:6px">Tích ô = <b>Loại bỏ</b> môn đó (ghi luôn vào sheet Duyệt). Lỡ loại sau khi đã cấp: vào tab 🗂 Loại / thu hồi, bấm ↩ Đưa lại Duyệt. Học viên trùng đã được tự loại, không hiện ở đây.</div>';
       }
       $('otDList').addEventListener('click', function (e) {
         const b = e.target.closest('[data-ed]'); if (b) { e.preventDefault(); openEdit(b.dataset.ed); }
+      });
+
+      /* ---------- 🧾 BILL ---------- */
+      let NOBILL = false;                 // đang lọc "chưa có bill"
+      const BDRAFT = {}, BOPEN = {};      // chữ đang gõ dở trong ô bill; các ô bill đang mở để sửa
+      function hasBill(b) { b = String(b || '').trim(); return !!b && b !== 'Cấp tay'; }
+      // miss: có môn tính phí mà chưa có bill · ok: đã có bill · free: toàn môn miễn phí · unk: chưa rõ học phí · none: không còn môn nào được cấp
+      function billState(rows, isOn) {
+        const on = rows.filter(isOn);
+        if (!on.length) return 'none';
+        const bill = rows.some(function (r) { return hasBill(r.bill); });
+        if (on.some(function (r) { return Number(r.fee) > 0; })) return bill ? 'ok' : 'miss';
+        if (on.every(function (r) { return r.fee === 0; })) return 'free';
+        return bill ? 'ok' : 'unk';
+      }
+      function feeNote(r) { return Number(r.fee) > 0 ? ' <span class="ot-small">' + Number(r.fee) + 'k</span>' : r.fee === 0 ? ' <span class="ot-small">Miễn phí</span>' : ''; }
+      function billChip(bs, x) {
+        if (bs === 'free') return '<span class="ot-chip free">🎁 Miễn phí</span>';
+        if (bs === 'miss') return '<span class="ot-chip miss">⚠ Chưa có bill</span>';
+        return billHtml(x.bill) + (bs === 'none' || BOPEN[x.ma] ? '' : '<button class="btn btn-ghost btn-sm" type="button" data-bopen="' + esc(x.ma) + '" title="Điền / sửa bill">🧾 ' + (hasBill(x.bill) ? 'Sửa bill' : 'Điền bill') + '</button>');
+      }
+      function billBox(x) {
+        const v = BDRAFT[x.ma] != null ? BDRAFT[x.ma] : hasBill(x.bill) ? x.bill : '';
+        return '<div class="ot-bill" data-bill="' + esc(x.ma) + '"><input maxlength="500" value="' + esc(v) + '" placeholder="Dán link bill, dán ảnh bill (Ctrl + V), hoặc ghi chú: đã nhận tiền mặt…" aria-label="Bill">' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-bimg>🖼 Chọn ảnh</button><button class="btn btn-primary btn-sm" type="button" data-bsave>💾 Lưu bill</button>' +
+          (BOPEN[x.ma] ? '<button class="btn btn-ghost btn-sm" type="button" data-bclose>Hủy</button>' : '') + '</div>';
+      }
+      function nbBtn(box, n) {   // nút lọc "chưa có bill"
+        const b = $(box).querySelector('[data-nobill]');
+        b.classList.toggle('hidden', !n); b.classList.toggle('on', NOBILL && n > 0);
+        b.textContent = '⚠ ' + n + ' bạn có phí chưa có bill' + (NOBILL ? ' · bấm để xem tất cả' : '');
+      }
+      async function saveBill(ma, args, btn) {
+        busy(btn, true, 'Đang lưu…');
+        try {
+          const r = await api('billSet', Object.assign({ ma: ma }, args));
+          [DUYET, CP].forEach(function (L) { L.forEach(function (y) { if (y.ma === ma) y.bill = r.bill; }); });
+          delete BDRAFT[ma]; delete BOPEN[ma];
+          toast(r.message, 'success'); drawAll();
+        } catch (er) { toast(needNew(er), 'error'); busy(btn, false); }
+      }
+      // Thu nhỏ ảnh trước khi gửi cho nhẹ (cạnh dài tối đa 1600px, JPG)
+      function shrink(file) {
+        return new Promise(function (ok, no) {
+          const u = URL.createObjectURL(file), im = new Image();
+          im.onload = function () {
+            const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+            c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+            const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.85));
+          };
+          im.onerror = function () { URL.revokeObjectURL(u); no(new Error('Không đọc được ảnh này. Hãy dùng ảnh JPG hoặc PNG.')); };
+          im.src = u;
+        });
+      }
+      async function sendImg(ma, file, btn) {
+        try { const img = await shrink(file); await saveBill(ma, { img: img }, btn); } catch (er) { toast(er.message, 'error'); }
+      }
+      const FILE_IN = document.createElement('input'); FILE_IN.type = 'file'; FILE_IN.accept = 'image/*';
+      ['otDList', 'otSInfo'].forEach(function (id) {
+        const box = $(id);
+        box.addEventListener('click', function (e) {
+          const op = e.target.closest('[data-bopen]');
+          if (op) { BOPEN[op.dataset.bopen] = 1; drawAll(); return; }
+          const w = e.target.closest('[data-bill]'); if (!w) return;
+          const ma = w.dataset.bill, inp = w.querySelector('input');
+          if (e.target.closest('[data-bclose]')) { delete BOPEN[ma]; delete BDRAFT[ma]; drawAll(); }
+          const im = e.target.closest('[data-bimg]');
+          if (im) { FILE_IN.value = ''; FILE_IN.onchange = function () { if (FILE_IN.files[0]) sendImg(ma, FILE_IN.files[0], im); }; FILE_IN.click(); }
+          const sv = e.target.closest('[data-bsave]');
+          if (sv) {
+            const v = inp.value.trim();
+            if (!v && !BOPEN[ma]) { toast('Hãy dán link bill, dán ảnh hoặc ghi chú.', 'error'); inp.focus(); return; }
+            if (!v && !confirm('Ô bill đang trống. Xóa bill của học viên này?')) return;
+            saveBill(ma, { bill: v }, sv);
+          }
+        });
+        box.addEventListener('input', function (e) { const w = e.target.closest('[data-bill]'); if (w) BDRAFT[w.dataset.bill] = e.target.value; });
+        box.addEventListener('keydown', function (e) { const w = e.target.closest('[data-bill]'); if (w && e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); w.querySelector('[data-bsave]').click(); } });
+        box.addEventListener('paste', function (e) {   // dán ảnh chụp bill từ Zalo
+          const w = e.target.closest('[data-bill]'); if (!w || !e.clipboardData) return;
+          const f = Array.prototype.find.call(e.clipboardData.files || [], function (x) { return /^image\//.test(x.type); });
+          if (f) { e.preventDefault(); sendImg(w.dataset.bill, f, w.querySelector('[data-bimg]')); }
+        });
+      });
+      ['otPDuyet', 'otPList'].forEach(function (id) {
+        $(id).querySelector('[data-nobill]').addEventListener('click', function () { NOBILL = !NOBILL; drawDuyet(); drawList(); });
       });
       $('otDList').addEventListener('change', async function (e) {
         const cb = e.target.closest('[data-tick]'); if (!cb) return;
@@ -712,7 +833,8 @@
       });
       $('otCap').addEventListener('click', async function () {
         const nLoai = DUYET.filter(function (x) { return x.loai; }).length, nCap = DUYET.length - nLoai;
-        if (!confirm('Cấp dữ liệu?\n- Cấp: ' + nCap + ' môn\n- Loại bỏ: ' + nLoai + ' môn\n\nWeb sẽ cấp mã, ghi sheet Cấp phát và chia sẻ tài liệu Drive bằng ' + (INFO && INFO.account) + '.')) return;
+        const mb = groupBy(DUYET).filter(function (g) { return billState(g[1], function (r) { return !r.loai; }) === 'miss'; }).map(function (g) { return g[1][0].zalo || g[1][0].gmail; });
+        if (!confirm('Cấp dữ liệu?\n- Cấp: ' + nCap + ' môn\n- Loại bỏ: ' + nLoai + ' môn' + (mb.length ? '\n\n⚠ ' + mb.length + ' bạn có môn tính phí nhưng CHƯA CÓ BILL, vẫn sẽ được cấp: ' + mb.slice(0, 8).join(', ') + (mb.length > 8 ? '…' : '') : '') + '\n\nWeb sẽ cấp mã, ghi sheet Cấp phát và chia sẻ tài liệu Drive bằng ' + (INFO && INFO.account) + '.')) return;
         const b = this; busy(b, true, 'Đang cấp… (có thể mất 1 phút)');
         try { const r = await api('cap', { expect: { cap: nCap, loai: nLoai } }); alert(r.message + '\n\nHọc viên vừa cấp nằm ở tab 📤 Cần gửi.'); await loadAll(); }
         catch (er) { toast(er.message, 'error'); }
@@ -734,8 +856,11 @@
         $('otMailAll').textContent = '✉️ Gửi mail ' + nReady + ' học viên sẵn sàng'; $('otMailAll').disabled = !nReady;
 
         const q = $('otQ').value.trim().toLowerCase(), how = $('otHow').value;
+        const miss = S.filter(function (s) { return s.kind === TAB && s.bs === 'miss'; }).length;
+        nbBtn('otPList', miss);
         const list = S.filter(function (s) {
-          if (s.kind !== TAB) return false;
+          if (TAB === 'other' ? !inOther(s) : s.kind !== TAB) return false;
+          if (NOBILL && miss && s.bs !== 'miss') return false;
           if (TAB === 'sent' && how === 'zalo' && !s.zalo) return false;
           if (TAB === 'sent' && how === 'mail' && s.zalo) return false;
           if (q && s.rows.map(function (x) { return [x.zalo, x.gmail, x.sdt, x.mon, x.code, x.ma].join(' '); }).join(' ').toLowerCase().indexOf(q) < 0) return false;
@@ -746,20 +871,20 @@
             (q || how ? 'Không có học viên nào khớp.' : TAB === 'send' ? 'Đã gửi hết cho mọi học viên.' : TAB === 'sent' ? 'Chưa gửi cho học viên nào.' : 'Không có học viên bị loại / thu hồi.') + '</div>';
           drawSel(); return;
         }
-        const canSel = TAB === 'send';
+        const canSel = function (s) { return TAB === 'send' || (TAB === 'other' && s.loai.length > 0); };
         $('otSList').innerHTML = '<div class="ot-st head"><span></span><span>Học viên</span><span>Môn đăng ký</span><span style="text-align:right">Trạng thái</span></div>' +
           list.map(function (s) {
             const x = s.x;
-            const st = s.kind === 'sent' ? (s.zalo ? '<span class="ot-chip zalo">💬 ' + esc(s.sent.replace(/^Đã gửi Zalo/, 'Đã gửi Zalo')) + '</span>' : '<span class="ot-chip ok">✉️ ' + esc(s.sent) + '</span>')
-              : s.kind === 'send' ? (s.hasBody ? '<span class="ot-chip wait">Sẵn sàng gửi</span>' : '<span class="ot-chip gray">Chưa soạn nội dung</span>')
+            const st = TAB !== 'other' && s.kind === 'sent' ? (s.zalo ? '<span class="ot-chip zalo">💬 ' + esc(s.sent.replace(/^Đã gửi Zalo/, 'Đã gửi Zalo')) + '</span>' : '<span class="ot-chip ok">✉️ ' + esc(s.sent) + '</span>')
+              : TAB !== 'other' && s.kind === 'send' ? (s.hasBody ? '<span class="ot-chip wait">Sẵn sàng gửi</span>' : '<span class="ot-chip gray">Chưa soạn nội dung</span>')
               : '<span class="ot-chip gray">' + esc(s.rows.map(function (y) { return y.tt; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ')) + '</span>';
-            return '<div class="ot-st" data-stu="' + esc(s.ma) + '">' +
-              (canSel ? '<input type="checkbox" data-sel="' + esc(s.ma) + '"' + (SEL[s.ma] ? ' checked' : '') + ' title="Chọn">' : '<span></span>') +
+            return '<div class="ot-st' + (s.bs === 'miss' ? ' nobill' : '') + '" data-stu="' + esc(s.ma) + '">' +
+              (canSel(s) ? '<input type="checkbox" data-sel="' + esc(s.ma) + '"' + (SEL[s.ma] ? ' checked' : '') + ' title="Chọn">' : '<span></span>') +
               '<div class="who"><b>' + esc(x.zalo || '(không tên)') + (/^TAY/.test(s.ma) ? ' <span class="ot-chip" title="Cấp tay, không qua Form">✋ cấp tay</span>' : '') + '</b><span>' + esc(x.gmail) + '</span><span>📞 ' + esc(x.sdt) + ' · 🕒 ' + esc(x.time) + '</span></div>' +
               '<div class="ot-mons">' + s.rows.map(function (y) {
-                return '<span class="ot-mon' + (y.tt !== 'Đã cấp' ? ' off' : /^(Lỗi|Chờ)/.test(y.share) ? ' err' : '') + '" title="' + esc(y.mon + (y.share ? ' · ' + y.share : '')) + '">' + esc(short(y.mon.replace(/^Hệ đại trà:\s*/, 'HĐT: ').replace(/^Chất lượng cao:\s*/, 'CLC: '), 38)) + '</span>';
+                return '<span class="ot-mon' + (y.fee === 0 ? ' ot-free' : '') + (y.tt !== 'Đã cấp' ? ' off' : /^(Lỗi|Chờ)/.test(y.share) ? ' err' : '') + '" title="' + esc(y.mon + (y.share ? ' · ' + y.share : '')) + '">' + esc(short(y.mon.replace(/^Hệ đại trà:\s*/, 'HĐT: ').replace(/^Chất lượng cao:\s*/, 'CLC: '), 38)) + '</span>';
               }).join('') + '</div>' +
-              '<div class="stt">' + st + (s.shareErr ? '<span class="ot-chip bad">📂 Lỗi chia sẻ</span>' : '') + (s.mailErr ? '<span class="ot-chip bad" title="' + esc(s.mailErr) + '">Lỗi mail</span>' : '') + '</div></div>';
+              '<div class="stt">' + st + (TAB === 'other' && s.loai.length ? '<button class="ot-back" type="button" data-back="' + esc(s.ma) + '" title="Đưa ' + s.loai.length + ' môn đã loại trở lại tab Duyệt">↩ Đưa lại Duyệt</button>' : '') + (s.bs === 'miss' ? '<span class="ot-chip miss">⚠ Chưa có bill</span>' : '') + (s.shareErr ? '<span class="ot-chip bad">📂 Lỗi chia sẻ</span>' : '') + (s.mailErr ? '<span class="ot-chip bad" title="' + esc(s.mailErr) + '">Lỗi mail</span>' : '') + '</div></div>';
           }).join('');
         drawSel();
       }
@@ -767,6 +892,7 @@
       $('otHow').addEventListener('change', drawList);
       $('otSList').addEventListener('click', function (e) {
         if (e.target.closest('[data-sel]')) return;
+        const bk = e.target.closest('[data-back]'); if (bk) { backDuyet(loaiOf([bk.dataset.back]), bk); return; }
         const r = e.target.closest('[data-stu]'); if (r) openStu(r.dataset.stu);
       });
       $('otSList').addEventListener('change', function (e) {
@@ -776,9 +902,27 @@
       });
       function drawSel() {
         const n = Object.keys(SEL).length;
-        $('otSel').classList.toggle('hidden', !n || TAB !== 'send');
+        $('otSel').classList.toggle('hidden', !n || (TAB !== 'send' && TAB !== 'other'));
+        $('otSelBack').classList.toggle('hidden', TAB !== 'other'); $('otSelMail').classList.toggle('hidden', TAB === 'other'); $('otSelMark').classList.toggle('hidden', TAB === 'other');
         $('otSelN').textContent = 'Đã chọn ' + n + ' học viên';
       }
+      /* ---------- ↩ ĐƯA MÔN ĐÃ LOẠI TRỞ LẠI DUYỆT ---------- */
+      function loaiOf(mas) { return CP.filter(function (x) { return mas.indexOf(x.ma) >= 0 && x.tt === 'Loại bỏ'; }); }
+      async function backDuyet(rows, btn) {
+        if (!rows.length) return;
+        const ten = groupBy(rows).map(function (g) { return g[1][0].zalo || g[1][0].gmail; });
+        if (!confirm('Đưa ' + rows.length + ' môn của ' + ten.slice(0, 6).join(', ') + (ten.length > 6 ? '…' : '') + ' trở lại Duyệt?\nChưa cấp ngay: bạn kiểm tra ở tab 🧾 Duyệt rồi bấm ✅ Cấp dữ liệu.')) return;
+        busy(btn, true, 'Đang đưa lại…');
+        try {
+          const r = await api('unLoai', { items: rows.map(function (x) { return { row: x.row, ma: x.ma, stt: x.stt }; }) });
+          SEL = {}; closeM(true);
+          if (r.ket && r.ket.length) alert(r.message); else toast(r.message, 'success');
+          await loadAll();
+          if (r.n) { NOBILL = false; drawDuyet(); $('otTabs').querySelector('[data-tab="duyet"]').click(); }
+        } catch (er) { toast(needNew(er), 'error'); }
+        busy(btn, false);
+      }
+      $('otSelBack').addEventListener('click', function () { backDuyet(loaiOf(Object.keys(SEL)), this); });
       $('otSelClear').addEventListener('click', function () { SEL = {}; drawList(); });
       async function sendMail(mas, btn) {
         const S = students().filter(function (s) { return mas.indexOf(s.ma) >= 0; });
@@ -860,7 +1004,8 @@
         $('otSTitle').textContent = '👤 ' + (x.zalo || x.gmail);
         $('otSInfo').innerHTML = [['Tên Zalo', x.zalo], ['Gmail', x.gmail], ['SĐT Zalo', x.sdt], ['Khóa', x.khoa], ['Đăng ký lúc', x.time], ['Mã đăng ký', x.ma]]
           .map(function (p) { return '<span>' + p[0] + '</span><b>' + esc(p[1] || '—') + '</b>'; }).join('') +
-          (x.bill ? '<span>Bill</span><b>' + billHtml(x.bill) + '</b>' : '') +
+          (s.bs === 'free' ? '' : '<span>Bill</span><b>' + billChip(s.bs, x) + '</b>') +
+          (s.bs === 'miss' || BOPEN[ma] ? '<span></span>' + billBox(x) : '') +
           '<span></span><b><button class="btn btn-ghost btn-sm" type="button" id="otSEdit">✏️ Sửa thông tin</button></b>';
         $('otSEdit').onclick = function () { openEdit(ma); };
         $('otSSubs').innerHTML = s.rows.map(function (r) {
@@ -870,8 +1015,9 @@
             return '<div class="l">' + ic + ' <span style="flex:none">' + label + ':</span> ' + (link ? '<a href="' + esc(val) + '" target="_blank" rel="noopener">' + esc(short(val, 60)) + '</a>' : '<span>' + esc(val) + '</span>') +
               ' <button class="btn btn-ghost btn-sm" type="button" data-cp="' + esc(val) + '" title="Sao chép" style="padding:0 8px;height:24px">⧉</button></div>';
           };
-          return '<div class="ot-sub' + (on ? '' : ' off') + '"><div class="t">📘 ' + esc(r.mon) + '<span class="sp"></span>' +
+          return '<div class="ot-sub' + (on ? '' : ' off') + '"><div class="t">📘 <span' + (r.fee === 0 ? ' class="ot-free"' : '') + '>' + esc(r.mon) + '</span>' + feeNote(r) + '<span class="sp"></span>' +
             (on ? '' : '<span class="ot-chip gray">' + esc(r.tt) + '</span>') +
+            (r.tt === 'Loại bỏ' ? '<button class="ot-back" type="button" data-back1="' + r.row + '" title="Đưa riêng môn này trở lại tab Duyệt">↩ Đưa lại Duyệt</button>' : '') +
             (on && r.id ? '<button class="btn btn-ghost btn-sm" type="button" data-revoke="' + r.row + '" title="Gỡ quyền xem tài liệu Drive của môn này">↩ Thu hồi</button>' : '') + '</div>' +
             (r.code ? '<div class="l">🔑 <span>Mã kích hoạt:</span> <span class="ot-code" data-cp="' + esc(r.code) + '">' + esc(r.code) + '</span></div>' : '') +
             line('📂', 'Tài liệu', r.link, /^https?:/.test(r.link)) + line('💬', 'Nhóm Zalo ' + esc(r.nhom || ''), r.linkZalo, true) +
@@ -894,6 +1040,8 @@
       $('otSSubs').addEventListener('click', async function (e) {
         const c = e.target.closest('[data-cp]');
         if (c) { await copy(c.dataset.cp); toast('Đã sao chép.', 'success'); return; }
+        const b1 = e.target.closest('[data-back1]');
+        if (b1) { backDuyet(CP.filter(function (x) { return x.row === Number(b1.dataset.back1); }), b1); return; }
         const rv = e.target.closest('[data-revoke]');
         if (rv) {
           const r = CP.find(function (x) { return x.row === Number(rv.dataset.revoke); }); if (!r) return;
@@ -977,12 +1125,13 @@
 
       function billHtml(b) {
         b = String(b || '');
-        if (/^https?:/i.test(b)) return '<a href="' + esc(b) + '" target="_blank" rel="noopener" style="color:#a86b00">🧾 Xem bill</a>';
+        const L = b.match(/https?:\/\/[^\s,;]+/gi);   // Form có thể gửi nhiều ảnh, cách nhau bằng dấu phẩy
+        if (L) return L.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="color:#a86b00">🧾 Xem bill' + (L.length > 1 ? ' ' + (i + 1) : '') + '</a>'; }).join(' ');
         if (b === 'Cấp tay') return '<span class="ot-chip">✋ Cấp tay</span>';
         return b ? '<span class="ot-chip">' + esc(b) + '</span>' : '<span class="ot-chip bad">Chưa có bill</span>';
       }
       function needNew(e) {
-        return /không hợp lệ: (dl|manual|stuEdit)/i.test(e.message)
+        return /không hợp lệ: (dl|manual|stuEdit|billSet|unLoai)/i.test(e.message)
           ? 'Script trong file Sheet chưa phải bản ' + NEED + '. Dán CapQuyenTaiLieu.gs mới rồi Triển khai → Quản lý tác vụ triển khai → ✏️ → Phiên bản mới.' : e.message;
       }
 
@@ -1057,7 +1206,7 @@
               const left = m.codes - m.used;
               const code = !m.codes ? '<span class="ot-small">không dùng mã</span>' : '<span class="ot-chip ' + (left <= 0 ? 'bad' : left <= 10 ? 'wait' : 'ok') + '">còn ' + left + '/' + m.codes + '</span>';
               const ln = function (ok, ic, t, href) { return ok ? (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener" title="' + t + '" data-noedit>' + ic + '</a>' : '<span title="' + t + '">' + ic + '</span>') : '<span class="no" title="Chưa có ' + t.toLowerCase() + '">' + ic + '</span>'; };
-              return '<tr class="r" data-mon="' + m.stt + '"><td>' + m.stt + '</td><td><b>' + esc(m.tenWeb || m.tenDK) + '</b><span class="sub" title="' + esc(m.tenDK) + '">Form: ' + esc(m.tenDK) + '</span></td>' +
+              return '<tr class="r" data-mon="' + m.stt + '"><td>' + m.stt + '</td><td><b' + (kindOf(m) === 'free' ? ' class="ot-free"' : '') + '>' + esc(m.tenWeb || m.tenDK) + '</b><span class="sub" title="' + esc(m.tenDK) + '">Form: ' + esc(m.tenDK) + '</span></td>' +
                 '<td>' + feeTxt(m) + '</td><td>' + code + '</td><td>' + m.hv + ' HV</td><td><span class="ot-ln">' +
                 ln(/^https?:/.test(m.link), '📂', 'Tài liệu', /^https?:/.test(m.link) ? m.link : '') + ln(!!m.linkZalo, '💬', 'Nhóm Zalo', m.linkZalo) + ln(!!m.id, '🔐', 'File cấp quyền') + '</span></td></tr>';
             }).join('') + '</tbody></table>';
@@ -1124,7 +1273,7 @@
       /* ---------- ✋ CẤP TAY ---------- */
       $('otManBtn').addEventListener('click', function () {
         if (!pickDot()) { toast(NO_DOT, 'error'); return; }
-        ['otMaTen', 'otMaMail', 'otMaSdt', 'otMaKhoa', 'otMaNote', 'otMaQ'].forEach(function (id) { $(id).value = ''; });
+        ['otMaTen', 'otMaMail', 'otMaSdt', 'otMaKhoa', 'otMaBill', 'otMaNote', 'otMaQ'].forEach(function (id) { $(id).value = ''; });
         $('otMMan').classList.remove('hidden');
         if (MON) drawPick(true);
         manLoad();
@@ -1153,7 +1302,7 @@
             const left = m.codes - m.used, out = m.codes && left <= 0;
             const hide = q && [m.tenDK, m.tenWeb].join(' ').toLowerCase().indexOf(q) < 0;
             return '<label class="' + (out ? 'dis' : '') + '"' + (hide ? ' style="display:none"' : '') + '><input type="checkbox" value="' + m.stt + '"' + (keep[m.stt] ? ' checked' : '') + (out ? ' disabled' : '') + '>' +
-              '<span>' + esc(m.tenWeb || m.tenDK) + '</span><span class="p">' + feeTxt(m) + (m.codes ? ' · <span class="ot-small">' + (out ? 'hết mã' : 'còn ' + left + ' mã') + '</span>' : '') + '</span></label>';
+              '<span' + (kindOf(m) === 'free' ? ' class="ot-free"' : '') + '>' + esc(m.tenWeb || m.tenDK) + '</span><span class="p">' + feeTxt(m) + (m.codes ? ' · <span class="ot-small">' + (out ? 'hết mã' : 'còn ' + left + ' mã') + '</span>' : '') + '</span></label>';
           }).join('');
         }).join('');
         manSum();
@@ -1169,7 +1318,7 @@
       $('otMaPick').addEventListener('change', manSum);
       $('otMaGo').addEventListener('click', async function () {
         const st = manSum();
-        const d = { zalo: $('otMaTen').value.trim(), gmail: $('otMaMail').value.trim(), sdt: $('otMaSdt').value.trim(), khoa: $('otMaKhoa').value.trim(), note: $('otMaNote').value.trim(), stts: st };
+        const d = { zalo: $('otMaTen').value.trim(), gmail: $('otMaMail').value.trim(), sdt: $('otMaSdt').value.trim(), khoa: $('otMaKhoa').value.trim(), note: $('otMaNote').value.trim(), bill: $('otMaBill').value.trim(), stts: st };
         if (!d.zalo) { toast('Chưa nhập họ tên.', 'error'); return; }
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.gmail)) { toast('Gmail chưa đúng.', 'error'); return; }
         if (!st.length) { toast('Chưa chọn môn nào.', 'error'); return; }

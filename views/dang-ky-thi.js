@@ -375,6 +375,9 @@ body.mr-pro #mrSubTabs { position: sticky; top: var(--mr-tbh, 64px); z-index: 35
 .mr-free::before { content: ''; display: inline-block; width: 22px; height: 12px; border-radius: 9px; margin-right: 6px; vertical-align: -2px; background: radial-gradient(circle at 6px 6px, #fff 4px, transparent 4.5px) #cfc8bb; }
 .mr-free.on { border-color: #1f6b3d; color: #1f6b3d; background: #f0f9f3; }
 .mr-free.on::before { background: radial-gradient(circle at 16px 6px, #fff 4px, transparent 4.5px) #1f6b3d; }
+.mr-codebtn { border: 1px solid #1f6b3d !important; background: #1f6b3d !important; color: #fff !important; border-radius: 999px !important; font: inherit; font-size: 12px !important; font-weight: 700; padding: 4px 11px !important; width: auto !important; height: auto !important; white-space: nowrap; cursor: pointer; opacity: 1 !important; }
+.mr-codebtn:hover { background: #17522e !important; }
+.mr-codebtn.undo { background: #fff !important; color: #6b655b !important; border-color: #d8d2c6 !important; }
 .mr-tag.cd { background: #e7f6ec; color: #1f6b3d; }
 .mr-set-m { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mr-set-m label, .mr-set-d label { font-size: 12.5px; font-weight: 700; color: #3f3a33; display: block; margin-bottom: 4px; }
@@ -640,6 +643,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         <option value="partfee">🪙 Mới cọc / còn thiếu lệ phí</option>
         <option value="nobill">🧾 Chưa có bill</option>
         <option value="nocode">🔑 Chưa cấp mã kích hoạt</option>
+        <option value="hascode">✅ Đã cấp mã kích hoạt</option>
         <option value="nozalo">💬 Chưa tích nhóm Zalo thi</option>
         <option value="retake">🔁 Đăng ký thi lại</option>
         <option value="cancel">❌ Hủy thi / ↻ Dời lịch</option>
@@ -652,6 +656,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         <option value="new">🆕 Mới đăng ký lên đầu</option>
       </select>
       <span class="mr-grow"></span>
+      <button class="btn btn-ghost hidden" id="mrCodeSel" type="button">✅ Đã cấp mã cho hàng đã chọn</button>
       <button class="btn btn-ghost hidden" id="mrHideSel" type="button">🙈 Ẩn hàng đã chọn</button>
       <button class="btn btn-primary" id="mrSuggest" type="button">✦ Gợi ý xếp ca</button>
     </div>
@@ -1455,8 +1460,10 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         }).join('');
       }
       function tsKey(ts) {
-        const m = String(ts).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
-        return m ? m[3] + pad2(m[2]) + pad2(m[1]) + pad2(m[4]) + m[5] + (m[6] || '00') : 'z';
+        // Sheet có thể hiện giờ không kèm năm (vd "05/12 15:11"): tháng lớn hơn tháng này = năm trước
+        const m = String(ts).match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+        const now = new Date();
+        return m ? (m[3] || String(now.getFullYear() - (+m[2] > now.getMonth() + 1 ? 1 : 0))) + pad2(m[2]) + pad2(m[1]) + pad2(m[4]) + m[5] + (m[6] || '00') : 'z';
       }
 
       /* ================= TIN NHẮN ĐẦY ĐỦ (không viết tắt) ================= */
@@ -1986,6 +1993,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           if (f === 'sched' && (!isSched(r) || !activeSubs(r.rec).length)) return false;
           if (f === 'unpaid' && (r.fee === 'Đủ lệ phí' || allCancel(r.rec))) return false;
           if ((f === 'nofee' || f === 'partfee' || f === 'nobill' || f === 'nocode' || f === 'nozalo') && !lacks(r, f)) return false;
+          if (f === 'hascode' && !hasCode(r.rec)) return false;
           if (f === 'retake' && !r.rec.retake) return false;
           if (f === 'cancel' && !allCancel(r.rec) && !anyMove(r.rec)) return false;
           if (f === 'edited' && !r.ed.length && !r.saved) return false;
@@ -2048,6 +2056,8 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           (nHidden ? chip('#94a3b8', 'hidden', 'Đã ẩn', nHidden) : '') +
           (Object.keys(SEL).length ? '<span class="mr-chip on">☑ Đang chọn <b>' + Object.keys(SEL).length + '</b></span>' : '');
         $('mrHideSel').classList.toggle('hidden', !Object.keys(SEL).length);
+        $('mrCodeSel').classList.toggle('hidden', f !== 'nocode' || !Object.keys(SEL).length);
+        $('mrCodeSel').textContent = '✅ Đã cấp mã cho ' + Object.keys(SEL).length + ' bạn đã chọn';
         $('mrHideSel').textContent = f === 'hidden' ? '👁 Hiện lại hàng đã chọn' : '🙈 Ẩn hàng đã chọn';
 
         const gb = $('mrGroupBar');
@@ -2098,7 +2108,10 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           const cName = '<td><div class="c3"><div class="nm" title="' + esc(rec.name) + '">' + mk(r, 'name', esc(rec.name || '(chưa có tên)')) + (r.ed.length ? '<span class="mr-ed" title="Đã sửa: ' + esc(r.ed.join(', ')) + '">✏️</span>' : '') + '</div>' +
               '<div class="sm l1">#' + r.i + (byNew ? ' · <b title="Đăng ký lúc ' + esc(s.ts) + '">' + esc(tsShort(s.ts)) + '</b>' : '') + ' · ' + mk(r, 'gender', esc(rec.gender || '?')) + ' · ' + mk(r, 'dob', esc(rec.dob || '?')) + (compact ? ' · ' + mk(r, 'phone', esc(rec.phone || '—')) : '') + '</div>' +
               '<div class="sm l1">' + (compact ? '' : zaloLine) + tagsOf(r, cross) + '</div></div></td>';
-          const cAct = '<td><div class="mr-act">' +
+          // Lọc "Chưa cấp mã": nút xác nhận đã cấp ở ngoài web. Lọc "Đã cấp mã": bỏ được phần tự đánh dấu
+          const codeBtn = f === 'nocode' ? '<button type="button" class="mr-codebtn" data-gave="1" title="Tôi đã cấp mã cho bạn này ở ngoài web">✅ Đã cấp</button>'
+            : f === 'hascode' && rec.codeOk && !codeFound(rec) ? '<button type="button" class="mr-codebtn undo" data-gave="0" title="Bỏ đánh dấu đã cấp mã">↩ Bỏ đánh dấu</button>' : '';
+          const cAct = '<td>' + (codeBtn ? '<div style="display:flex;justify-content:flex-end;margin-bottom:4px">' + codeBtn + '</div>' : '') + '<div class="mr-act">' +
               '<button type="button" data-phone="1" title="Sao chép số điện thoại">📞</button>' +
               '<button type="button" data-img="1" title="Sao chép ẢNH thông tin học viên (dán vào Zalo)">🖼</button>' +
               '<button type="button" data-copy="1" title="Sao chép thông tin đầy đủ để nhắn tin">📋</button>' +
@@ -2123,7 +2136,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       }
       $('mrSort').value = lsGet('thk_mr_sort') === 'new' ? 'new' : '';
       $('mrSort').addEventListener('change', function () { lsSet('thk_mr_sort', this.value); SHOWN = PAGE_SIZE; renderStudents(); });
-      function tsShort(ts) { const m = String(ts).match(/(\d{1,2})\/(\d{1,2})\/\d{4}\s+(\d{1,2}):(\d{2})/); return m ? pad2(m[1]) + '/' + pad2(m[2]) + ' ' + pad2(m[3]) + ':' + m[4] : '?'; }
+      function tsShort(ts) { const m = String(ts).match(/(\d{1,2})\/(\d{1,2})(?:\/\d{4})?\s+(\d{1,2}):(\d{2})/); return m ? pad2(m[1]) + '/' + pad2(m[2]) + ' ' + pad2(m[3]) + ':' + m[4] : '?'; }
 
       /* ================= 📣 THÔNG BÁO HẠN CHỐT LỆ PHÍ (hiện khi lọc 1 ngày thi) ================= */
       const DUES = {};        // nội dung đang sửa theo khu vực + ngày thi (chỉ giữ tới khi tải lại trang)
@@ -2297,6 +2310,13 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           return;
         }
         if (e.target.closest('[data-img]')) { copyCardImage(r.s, r.rec, e.target.closest('[data-img]')); return; }
+        const gv = e.target.closest('[data-gave]');
+        if (gv) {
+          const on = gv.dataset.gave === '1'; busy(gv, true);
+          try { await markCode([r.s.key], on); toast(on ? 'Đã đánh dấu ' + (r.rec.name || 'học viên') + ' được cấp mã. Xem lại ở bộ lọc "Đã cấp mã kích hoạt".' : 'Đã bỏ đánh dấu cấp mã của ' + (r.rec.name || 'học viên') + '.', 'success'); }
+          catch (err) { toast(err.message, 'error'); }
+          return;
+        }
         if (e.target.closest('[data-askbill]')) {
           await copyText(billMsg(r.rec));
           toast('Đã sao chép tin nhắn nhờ ' + (r.rec.name || 'học viên') + ' gửi bill.', 'success');
@@ -2316,6 +2336,25 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         if (e.target.closest('[data-bill]')) { billOn = true; lsSet('thk_mr_bill', '1'); }
         if (EDIT && EDIT.s.key === key) { renderBill(); return; }
         openDetail(key);
+      });
+      // Đánh dấu / bỏ đánh dấu "Đã cấp mã" cho nhiều học viên
+      async function markCode(keys, on) {
+        const recs = keys.filter(function (k) { return BYKEY[k]; }).map(function (k) { const r = clone(BYKEY[k].rec); r.codeOk = on; return r; });
+        if (!recs.length) return 0;
+        await saveRecs(recs);
+        if (EDIT && keys.indexOf(EDIT.s.key) >= 0) {   // hồ sơ đang mở: đổi riêng ô này, phần đang sửa dở giữ nguyên
+          const o = JSON.parse(EDIT.orig); o.codeOk = on; EDIT.orig = JSON.stringify(o); EDIT.rec.codeOk = on; syncCode();
+        }
+        if (on && recs.some(function (r) { return !(D.saved[r.key] || {}).codeOk; })) throw new Error('Apps Script chưa lưu được ô "Đã cấp mã". Hãy cập nhật MosReg.gs bản 2.5.');
+        return recs.length;
+      }
+      $('mrCodeSel').addEventListener('click', async function () {
+        const keys = Object.keys(SEL);
+        if (!confirm('Đánh dấu ' + keys.length + ' bạn đã chọn là ĐÃ CẤP mã kích hoạt?')) return;
+        const btn = this; busy(btn, true); let ok = 0;
+        try { ok = await markCode(keys, true); SEL = {}; } catch (err) { toast(err.message, 'error'); }
+        busy(btn, false); renderStudents();
+        if (ok) toast('Đã đánh dấu ' + ok + ' bạn được cấp mã.', 'success');
       });
       $('mrHideSel').addEventListener('click', async function () {
         const hide = $('mrF').value !== 'hidden';
