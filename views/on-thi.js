@@ -12,6 +12,7 @@
  *  (2.1) 📚 Môn học: xem môn Có phí / Miễn phí, thêm / sửa môn, thêm mã kích hoạt (sheet Dữ liệu)
  *        ✋ Cấp tay: cấp môn cho người không đăng ký qua Form · ✏️ Sửa thông tin học viên
  *        📖 Hướng dẫn chi tiết (đi kèm từng bản web, sửa web là sửa luôn hướng dẫn)
+ *  (2.9) Mail nhiều môn chỉ có 1 hướng dẫn chung; 📋 Sao chép chỉ lấy mã, tài liệu, nhóm Zalo, hướng dẫn (không lời chào, kết thư)
  *  (2.8) Câu hỏi và thông báo hiện ở giữa màn hình (js/hop-thoai.js); cấp mã: ấn nút thêm lần nữa
  *  (2.7) Bỏ nút chọn ảnh và ô link bill: chỉ điền số tiền. Link bill học viên gửi qua Form vẫn giữ nguyên
  *  (2.6) 🧾 Xem bill ngay trong web, điền số tiền đã chuyển (gõ 120 = 120.000đ)
@@ -24,7 +25,7 @@
  *********************************************************/
 (function () {
   const NEED = '3.3';   // phiên bản CapQuyenTaiLieu.gs cần có
-  const WEB_VER = '2.8';
+  const WEB_VER = '2.9';
   const STORE_DOT = 'thk_ot_dot';   // đợt dùng gần nhất cho Cấp tay / Môn học
   const STORE_ARC = 'thk_ot_arc';
   // ✏️ Có thể sửa: mẫu tin nhắn mặc định (khi đợt chưa lưu mẫu)
@@ -92,9 +93,9 @@
       <ol><li><b>🧾 Duyệt</b> → <b>↻ Lấy danh sách chờ cấp</b>. Học viên <b>viền đỏ</b> = có môn tính phí mà chưa có bill: gõ <b>số tiền</b> (120 = 120.000đ) rồi Enter là xong. Bạn nào đã gửi bill thì bấm <b>🧾 Xem bill</b> để xem ngay trong web và điền số tiền. Môn <b>nền vàng</b> = miễn phí, không cần bill. Tích ô để <b>Loại bỏ</b> môn không cấp; ✏️ <b>Sửa</b> nếu học viên ghi sai tên / gmail / SĐT.</li>
         <li>Bấm <b>✅ Cấp dữ liệu</b>.</li>
         <li>Lỡ loại nhầm: vào <b>🗂 Loại / thu hồi</b> → bấm <b>↩ Đưa lại Duyệt</b>, học viên trở về tab 🧾 Duyệt để cấp tiếp.</li>
-        <li><b>📤 Cần gửi</b>: bấm 1 học viên → kiểm tra nội dung → <b>📋 Sao chép tin nhắn</b> dán vào Zalo rồi bấm <b>✔ Đánh dấu đã gửi</b>, hoặc bấm <b>✉️ Gửi mail</b>. Gửi nhiều người: tích chọn → nút ở thanh dưới.</li>
+        <li><b>📤 Cần gửi</b>: bấm 1 học viên → kiểm tra nội dung → <b>📋 Sao chép gửi Zalo</b> (chỉ gồm mã, tài liệu, nhóm Zalo, hướng dẫn) dán vào Zalo rồi bấm <b>✔ Đánh dấu đã gửi</b>, hoặc bấm <b>✉️ Gửi mail</b>. Gửi nhiều người: tích chọn → nút ở thanh dưới.</li>
         <li><b>✅ Đã gửi</b>: tìm lại học viên đã gửi; bấm ↩ Bỏ đánh dấu nếu cần gửi lại.</li>
-        <li><b>✉️ Mẫu tin nhắn</b>: sửa mẫu dùng chung cho mail và Zalo.</li></ol>`],
+        <li><b>✉️ Mẫu tin nhắn</b>: sửa mẫu mail. Chữ sao chép gửi Zalo lấy từ phần <b>Mỗi môn</b>. Bạn đăng ký nhiều môn thì hướng dẫn được gộp thành 1.</li></ol>`],
     ['mon-hoc', '9. Môn học (sheet Dữ liệu)', `
       <p>Nút <b>📚 Môn học</b> cạnh tiêu đề (không cần mở đợt, chọn đợt ở ô <b>Đợt</b>) chia môn thành <b>💰 Có phí</b> và <b>🎁 Miễn phí</b>, xem mã kích hoạt còn lại, số học viên đã cấp.</p>
       <ol><li>Lần đầu: bấm <b>⬆️ Nâng cấp sheet Dữ liệu</b> (chèn dòng 10 "Học phí", tự điền theo tên môn).</li>
@@ -393,7 +394,7 @@
   <div id="otPTpl" class="ot-card hidden">
     <div class="ot-tpl">
       <div>
-        <div style="color:var(--text-soft);font-size:13.5px">Dùng chung cho <b>mail</b> và <b>tin nhắn Zalo</b>. Nội dung = <b>Mở đầu</b> + <b>mỗi môn 1 khối</b> + <b>Kết thư</b>. Bấm vào chữ trong ngoặc nhọn để chèn. Dòng nào có chỗ {…} trống (vd môn miễn phí không có mã) tự bỏ.</div>
+        <div style="color:var(--text-soft);font-size:13.5px"><b>Mail</b> = <b>Mở đầu</b> + <b>mỗi môn 1 khối</b> + <b>Kết thư</b>. <b>Sao chép gửi Zalo</b> chỉ lấy phần <b>Mỗi môn</b>. Bạn đăng ký nhiều môn thì {HD} gộp thành 1 hướng dẫn chung ở cuối. Bấm vào chữ trong ngoặc nhọn để chèn. Dòng nào có chỗ {…} trống (vd môn miễn phí không có mã) tự bỏ.</div>
         <div class="ot-ph" id="otPh"></div>
         <label>Tiêu đề mail</label><input class="input" id="otTSubj" maxlength="200">
         <label>Mở đầu</label><textarea id="otTHead"></textarea>
@@ -401,7 +402,7 @@
         <label>Kết thư</label><textarea id="otTFoot"></textarea>
         <div class="ot-bar" style="margin-top:12px"><button class="btn btn-primary" type="button" id="otTSave">💾 Lưu mẫu</button></div>
       </div>
-      <div><label>Xem trước (học viên mới nhất)</label><div class="ot-prev" id="otTPrev">Chưa có học viên đã cấp.</div></div>
+      <div><label>Xem trước mail (học viên mới nhất)</label><div class="ot-prev" id="otTPrev">Chưa có học viên đã cấp.</div><label>Khi bấm 📋 Sao chép gửi Zalo</label><div class="ot-prev" id="otTPrev2"></div></div>
     </div>
   </div>
 </div>
@@ -419,7 +420,7 @@
       <div>
         <div id="otSSent"></div>
         <div class="lab">✉️ Tiêu đề mail</div><input class="input" id="otSSubj" maxlength="200">
-        <div class="lab">💬 Nội dung (sao chép gửi Zalo, hoặc gửi mail)<span class="sp"></span>
+        <div class="lab">💬 Nội dung mail<span class="sp"></span>
           <button class="btn btn-ghost btn-sm" type="button" id="otSFill" title="Điền lại theo mẫu">✨ Theo mẫu</button></div>
         <textarea id="otSText"></textarea>
       </div>
@@ -428,7 +429,7 @@
       <button class="btn btn-ghost" type="button" id="otSUnmark" style="margin-right:auto">↩ Bỏ đánh dấu đã gửi</button>
       <button class="btn btn-ghost" type="button" data-ot-close>Đóng</button>
       <button class="btn btn-ghost" type="button" id="otSSave">💾 Lưu nội dung</button>
-      <button class="btn btn-ghost" type="button" id="otSCopy">📋 Sao chép tin nhắn</button>
+      <button class="btn btn-ghost" type="button" id="otSCopy" title="Chỉ lấy mã kích hoạt, tài liệu, nhóm Zalo và hướng dẫn. Không có lời chào, kết thư.">📋 Sao chép gửi Zalo</button>
       <button class="btn btn-ghost" type="button" id="otSMark">✔ Đánh dấu đã gửi (Zalo)</button>
       <button class="btn btn-primary" type="button" id="otSMail">✉️ Gửi mail</button>
     </div>
@@ -1022,12 +1023,48 @@
           return !ks || ks.some(function (k) { return !(k in map) || String(map[k] || '').trim(); });
         }).map(function (line) { return line.replace(/\{[A-Z]+\}/g, function (k) { return k in map ? String(map[k] || '') : k; }); }).join('\n');
       }
+      /* Gộp hướng dẫn của nhiều môn thành 1:
+         - dòng giống nhau: ghi 1 lần · dòng "... khóa học <tên môn>": liệt kê đủ tên môn
+         - dòng khác nhau (vd môn miễn phí bấm Tham gia): giữ cả hai, ghi rõ của môn nào */
+      function uniq(a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }); }
+      function noiTen(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' và ' + a[a.length - 1]; }
+      function gopHD(rows) {
+        const nhom = {};
+        rows.forEach(function (x) {
+          const L = String(x.hd || '').trim().split(/\r?\n/).map(function (t) { return t.trim(); });
+          if (!L[0]) return;
+          const k = L.length + '|' + (L.length > 1 ? L[0] : L[0].replace(/(khóa học:?\s+).+$/i, '$1')); (nhom[k] = nhom[k] || []).push({ mon: x.mon, L: L });
+        });
+        const ks = Object.keys(nhom);
+        return ks.map(function (k) {
+          const G = nhom[k], ra = [];
+          G[0].L.forEach(function (_, i) {
+            const v = uniq(G.map(function (g) { return g.L[i]; }));
+            if (v.length === 1) { ra.push(v[0]); return; }
+            const m = v.map(function (t) { return t.match(/^(.*?khóa học:?\s+)(.+)$/i); });
+            if (m.every(function (y) { return y && y[1] === m[0][1]; })) { ra.push(m[0][1] + noiTen(m.map(function (y) { return y[2]; }))); return; }
+            v.forEach(function (t) { ra.push(t + ' (' + noiTen(uniq(G.filter(function (g) { return g.L[i] === t; }).map(function (g) { return g.mon; }))) + ')'); });
+          });
+          return (ks.length > 1 ? '▪️ ' + noiTen(uniq(G.map(function (g) { return g.mon; }))) + ':\n' : '') + ra.join('\n');
+        }).join('\n');
+      }
+      // Mỗi môn 1 khối (không kèm hướng dẫn), khối cuối là hướng dẫn chung
+      function monMsg(rows, tpl) {
+        const L = String(tpl.each || '').split('\n'), coHD = function (t) { return t.indexOf('{HD}') >= 0; };
+        const rieng = L.filter(function (t) { return !coHD(t); }).join('\n'), hd = L.filter(coHD).join('\n');
+        const ten = noiTen(uniq(rows.map(function (x) { return x.mon; })));
+        return rows.map(function (x) { return fillTpl(rieng, x); }).concat(hd ? fillTpl(hd, Object.assign({}, rows[0], { mon: ten, hd: gopHD(rows) })) : '')
+          .map(function (t) { return t.trim(); }).filter(Boolean);
+      }
+      // Chữ để sao chép gửi Zalo: chỉ mã kích hoạt, tài liệu, nhóm Zalo, hướng dẫn
+      function copyMsg(ma, tpl) { return monMsg(CP.filter(function (x) { return x.ma === ma && x.tt === 'Đã cấp'; }), tpl).join('\n\n'); }
       function buildMsg(ma, tpl) {   // -> { subj, text } cho các môn Đã cấp của học viên
         const rows = CP.filter(function (x) { return x.ma === ma && x.tt === 'Đã cấp'; });
         if (!rows.length) return { subj: '', text: '' };
         const parts = [];
         if (String(tpl.head || '').trim()) parts.push(fillTpl(tpl.head, rows[0]));
-        rows.forEach(function (x) { parts.push(fillTpl(tpl.each, x)); });
+        // 1 môn: đúng như mẫu · nhiều môn: hướng dẫn gộp lại 1 lần ở cuối
+        if (rows.length === 1) parts.push(fillTpl(tpl.each, rows[0])); else monMsg(rows, tpl).forEach(function (t) { parts.push(t); });
         if (String(tpl.foot || '').trim()) parts.push(fillTpl(tpl.foot, rows[0]));
         return { subj: fillTpl(tpl.subj, rows[0]), text: parts.join('\n\n') };
       }
@@ -1102,10 +1139,10 @@
       });
       function stuMsg() { return { subj: $('otSSubj').value.trim(), text: $('otSText').value.trim() }; }
       $('otSCopy').addEventListener('click', async function () {
-        const t = stuMsg().text;
-        if (!t) { toast('Nội dung đang trống.', 'error'); return; }
+        const t = copyMsg(STU, TPL || DEF_TPL);
+        if (!t) { toast('Học viên chưa có môn nào được cấp.', 'error'); return; }
         await copy(t);
-        toast('Đã sao chép! Dán vào Zalo của học viên, gửi xong bấm ✔ Đánh dấu đã gửi.', 'success');
+        toast('Đã sao chép mã, tài liệu, nhóm Zalo, hướng dẫn! Dán vào Zalo của học viên, gửi xong bấm ✔ Đánh dấu đã gửi.', 'success');
         $('otSMark').classList.add('btn-primary'); $('otSMark').classList.remove('btn-ghost');
       });
       $('otSSave').addEventListener('click', async function () {
@@ -1150,6 +1187,7 @@
         if (!last) { $('otTPrev').textContent = 'Chưa có học viên đã cấp để xem trước.'; return; }
         const m = buildMsg(last.ma, curTpl());
         $('otTPrev').textContent = 'Đến: ' + last.gmail + '\nTiêu đề: ' + m.subj + '\n────────\n' + m.text;
+        $('otTPrev2').textContent = copyMsg(last.ma, curTpl());
       }
       let LAST_TA = null;
       ['otTSubj', 'otTHead', 'otTEach', 'otTFoot'].forEach(function (id) {
