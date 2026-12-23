@@ -12,6 +12,8 @@
  *  (2.1) 📚 Môn học: xem môn Có phí / Miễn phí, thêm / sửa môn, thêm mã kích hoạt (sheet Dữ liệu)
  *        ✋ Cấp tay: cấp môn cho người không đăng ký qua Form · ✏️ Sửa thông tin học viên
  *        📖 Hướng dẫn chi tiết (đi kèm từng bản web, sửa web là sửa luôn hướng dẫn)
+ *  (2.7) Bỏ nút chọn ảnh và ô link bill: chỉ điền số tiền. Link bill học viên gửi qua Form vẫn giữ nguyên
+ *  (2.6) 🧾 Xem bill ngay trong web, điền số tiền đã chuyển (gõ 120 = 120.000đ)
  *  (2.5) Cần CapQuyenTaiLieu.gs 3.3: ↩ đưa học viên / môn đã loại trở lại Duyệt
  *  (2.4) Cần CapQuyenTaiLieu.gs 3.2: 🧾 điền bill (link / ảnh / ghi chú); môn miễn phí màu vàng; đánh dấu bạn có phí chưa có bill
  *  (2.3) Cần CapQuyenTaiLieu.gs 3.1: cấp quyền tài liệu im lặng (Google không gửi mail cho học viên)
@@ -21,7 +23,7 @@
  *********************************************************/
 (function () {
   const NEED = '3.3';   // phiên bản CapQuyenTaiLieu.gs cần có
-  const WEB_VER = '2.5';
+  const WEB_VER = '2.7';
   const STORE_DOT = 'thk_ot_dot';   // đợt dùng gần nhất cho Cấp tay / Môn học
   const STORE_ARC = 'thk_ot_arc';
   // ✏️ Có thể sửa: mẫu tin nhắn mặc định (khi đợt chưa lưu mẫu)
@@ -86,7 +88,7 @@
         <li>Ô <b>Phiên bản</b> → chọn <b>Phiên bản mới</b> → <b>Triển khai</b>.</li></ol>
       <div class="note">✅ Làm theo cách này thì <b>link /exec và mã kết nối giữ nguyên</b>, không phải sửa gì trên web. Nếu script mới cần thêm quyền, Google sẽ hỏi → bấm Cho phép.</div>`],
     ['quy-trinh', '8. Làm hằng ngày', `
-      <ol><li><b>🧾 Duyệt</b> → <b>↻ Lấy danh sách chờ cấp</b>. Học viên <b>viền đỏ</b> = có môn tính phí mà chưa có bill: dán link, dán ảnh bill (Ctrl + V) hoặc ghi chú vào ô rồi bấm <b>💾 Lưu bill</b>. Môn <b>nền vàng</b> = miễn phí, không cần bill. Tích ô để <b>Loại bỏ</b> môn không cấp; ✏️ <b>Sửa</b> nếu học viên ghi sai tên / gmail / SĐT.</li>
+      <ol><li><b>🧾 Duyệt</b> → <b>↻ Lấy danh sách chờ cấp</b>. Học viên <b>viền đỏ</b> = có môn tính phí mà chưa có bill: gõ <b>số tiền</b> (120 = 120.000đ) rồi Enter là xong. Bạn nào đã gửi bill thì bấm <b>🧾 Xem bill</b> để xem ngay trong web và điền số tiền. Môn <b>nền vàng</b> = miễn phí, không cần bill. Tích ô để <b>Loại bỏ</b> môn không cấp; ✏️ <b>Sửa</b> nếu học viên ghi sai tên / gmail / SĐT.</li>
         <li>Bấm <b>✅ Cấp dữ liệu</b>.</li>
         <li>Lỡ loại nhầm: vào <b>🗂 Loại / thu hồi</b> → bấm <b>↩ Đưa lại Duyệt</b>, học viên trở về tab 🧾 Duyệt để cấp tiếp.</li>
         <li><b>📤 Cần gửi</b>: bấm 1 học viên → kiểm tra nội dung → <b>📋 Sao chép tin nhắn</b> dán vào Zalo rồi bấm <b>✔ Đánh dấu đã gửi</b>, hoặc bấm <b>✉️ Gửi mail</b>. Gửi nhiều người: tích chọn → nút ở thanh dưới.</li>
@@ -218,9 +220,14 @@
 .ot-chip.miss { background: #d92d20; color: #fff; }
 .ot-chip.free { background: #ffe04d; color: #5a4300; }
 .ot-bill { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 9px 14px; border-top: 1px solid var(--line); }
-.ot-info .ot-bill { padding: 0; border: 0; }
-.ot-bill input { flex: 1; min-width: 200px; height: 34px; font: inherit; font-size: 13.5px; border: 1px solid #e2b4b0; border-radius: 10px; padding: 0 11px; background: #fff; color: var(--text); }
-.ot-info .ot-bill input { min-width: 100%; }
+.ot-info .ot-bill, #otBBox .ot-bill { padding: 0; border: 0; }
+.ot-bill .amt { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+.ot-bill .amt input, .ot-info .ot-bill .amt input { flex: none; width: 104px; min-width: 0; font-weight: 700; border-color: #d92d20; }
+.ot-bill .amt span { color: #1f6b3d; min-width: 78px; }
+#otBInfo { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 14px; margin-bottom: 10px; }
+#otBView { margin-top: 12px; max-height: 64vh; overflow: auto; }
+#otBView iframe { width: 100%; height: 58vh; border: 1px solid var(--line); border-radius: 12px; background: #fff; display: block; margin-bottom: 8px; }
+.ot-bill input { height: 34px; font: inherit; font-size: 13.5px; border: 1px solid #e2b4b0; border-radius: 10px; padding: 0 11px; background: #fff; color: var(--text); }
 .ot-nb { border: 1px solid #d92d20; background: #fff; color: #b42318; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; padding: 6px 13px; cursor: pointer; white-space: nowrap; }
 .ot-nb.on { background: #d92d20; color: #fff; }
 .ot-nb.hidden { display: none; }
@@ -474,7 +481,7 @@
         <div><label>Số điện thoại (Zalo)</label><input class="input" id="otMaSdt" maxlength="20"></div>
         <div><label>Khóa / lớp</label><input class="input" id="otMaKhoa" maxlength="40"></div>
       </div>
-      <label>Bill (nếu có môn tính phí)</label><input class="input" id="otMaBill" maxlength="500" placeholder="Dán link bill hoặc ghi chú, vd: đã chuyển khoản 120k. Ảnh bill: thêm sau khi cấp.">
+      <label>Số tiền đã chuyển (nếu có môn tính phí)</label><input class="input" id="otMaBill" inputmode="numeric" maxlength="14" placeholder="Gõ 120 = 120.000đ">
       <label>Ghi chú</label><input class="input" id="otMaNote" maxlength="200" placeholder="vd: học viên cũ, tặng môn…">
       <label style="display:flex;align-items:center;gap:10px">Chọn môn <span class="sp" style="flex:1"></span>
         <input class="input" id="otMaQ" placeholder="🔍 Tìm môn" style="height:32px;width:220px;font-weight:400"></label>
@@ -507,6 +514,17 @@
       <button class="btn btn-ghost" type="button" data-ot-close>Đóng</button>
       <button class="btn btn-primary" type="button" id="otEdSave">💾 Lưu</button>
     </div>
+  </div>
+</div>
+
+<!-- Cửa sổ: xem bill -->
+<div class="modal-backdrop hidden" id="otMBill">
+  <div class="modal glass" style="max-width:900px">
+    <h3 id="otBTitle">🧾 Bill</h3>
+    <div id="otBInfo"></div>
+    <div id="otBBox"></div>
+    <div id="otBView"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" type="button" data-ot-close>Đóng</button></div>
   </div>
 </div>
 
@@ -551,10 +569,10 @@
       function err(msg) { $('otErr').textContent = msg || ''; $('otErr').classList.toggle('hidden', !msg); }
       async function api(op, args) { return WCB.call('ontCall', Object.assign({ id: CUR, op: op }, args || {})); }
       async function apiM(op, args) { return WCB.call('ontCall', Object.assign({ id: MID, op: op }, args || {})); }
-      const MODALS = ['otMStu', 'otMConn', 'otMMon', 'otMMan', 'otMEdit', 'otMGuide'];
+      const MODALS = ['otMStu', 'otMConn', 'otMMon', 'otMMan', 'otMEdit', 'otMBill', 'otMGuide'];
       // Đóng cửa sổ trên cùng (cửa sổ Sửa / Hướng dẫn có thể mở chồng lên cửa sổ học viên)
       function closeM(all) {
-        const top = ['otMGuide', 'otMEdit'].filter(function (id) { return !$(id).classList.contains('hidden'); });
+        const top = ['otMGuide', 'otMBill', 'otMEdit'].filter(function (id) { return !$(id).classList.contains('hidden'); });
         if (all !== true && top.length) { $(top[0]).classList.add('hidden'); return; }
         MODALS.forEach(function (id) { $(id).classList.add('hidden'); });
       }
@@ -719,7 +737,7 @@
           return '<div class="ot-g' + (o.bs === 'miss' ? ' nobill' : '') + '"><div class="ot-gh"><b>' + esc(x.zalo || '(không tên)') + '</b><span>' + esc(x.gmail) + '</span><span>📞 ' + esc(x.sdt) + '</span>' +
             (x.khoa ? '<span>Khóa ' + esc(x.khoa) + '</span>' : '') + '<span>🕒 ' + esc(x.time) + '</span><span class="sp"></span>' +
             billChip(o.bs, x) + '<button class="btn btn-ghost btn-sm" type="button" data-ed="' + esc(x.ma) + '" title="Sửa thông tin học viên">✏️ Sửa</button></div>' +
-            (o.bs === 'miss' || BOPEN[x.ma] ? billBox(x) : '') +
+            (o.bs === 'miss' ? billBox(x) : '') +
             (x.note ? '<div class="ot-r" style="grid-template-columns:1fr"><span class="note">💬 ' + esc(x.note) + '</span></div>' : '') +
             g[1].map(function (r) {
               return '<label class="ot-r' + (r.loai ? ' out' : '') + '"><input type="checkbox" data-tick="' + esc(r.ma) + '|' + r.stt + '"' + (r.loai ? ' checked' : '') + ' title="Tích = Loại bỏ, không cấp môn này">' +
@@ -733,7 +751,8 @@
 
       /* ---------- 🧾 BILL ---------- */
       let NOBILL = false;                 // đang lọc "chưa có bill"
-      const BDRAFT = {}, BOPEN = {};      // chữ đang gõ dở trong ô bill; các ô bill đang mở để sửa
+      const BDRAFT = {};                  // số tiền đang gõ dở: { mã đăng ký: { amt } }
+      let BILL_MA = '';                   // học viên đang mở ở cửa sổ xem bill
       function hasBill(b) { b = String(b || '').trim(); return !!b && b !== 'Cấp tay'; }
       // miss: có môn tính phí mà chưa có bill · ok: đã có bill · free: toàn môn miễn phí · unk: chưa rõ học phí · none: không còn môn nào được cấp
       function billState(rows, isOn) {
@@ -745,74 +764,97 @@
         return bill ? 'ok' : 'unk';
       }
       function feeNote(r) { return Number(r.fee) > 0 ? ' <span class="ot-small">' + Number(r.fee) + 'k</span>' : r.fee === 0 ? ' <span class="ot-small">Miễn phí</span>' : ''; }
+      /* Ô bill trong Sheet = "link hoặc ghi chú | Đã chuyển 120.000đ" (thiếu phần nào thì bỏ phần đó) */
+      function parseBill(b) {
+        b = String(b || '').trim(); if (b === 'Cấp tay') b = '';
+        const m = b.match(/(?:^|\s*\|\s*)Đã chuyển ([\d.]+)đ$/);
+        return { txt: m ? b.slice(0, m.index).trim() : b, amt: m ? Number(m[1].replace(/\./g, '')) : 0 };
+      }
+      function vnd(n) { return Number(n || 0).toLocaleString('vi-VN') + 'đ'; }
+      // ✏️ Quy tắc gõ tiền: 120 = 120.000đ · 120k = 120.000đ · 120000 hoặc 120.000 = 120.000đ
+      function toMoney(t) {
+        t = String(t || '').trim().toLowerCase().replace(/\s|vnđ|vnd|đ/g, '');
+        if (!/^\d[\d.,]*k?$/.test(t)) return 0;
+        const n = Number(t.replace(/\D/g, ''));
+        return /k$/.test(t) || n < 10000 ? n * 1000 : n;
+      }
+      function joinBill(txt, amt) { return [String(txt || '').trim(), amt ? 'Đã chuyển ' + vnd(amt) : ''].filter(Boolean).join(' | '); }
+      function rowsOf(ma) { return DUYET.filter(function (y) { return y.ma === ma && !y.loai; }).concat(CP.filter(function (y) { return y.ma === ma && y.tt === 'Đã cấp'; })); }
+      function feeSum(ma) { return rowsOf(ma).reduce(function (a, r) { return a + (Number(r.fee) > 0 ? Number(r.fee) * 1000 : 0); }, 0); }
+      function amtChip(ma, amt) {
+        if (!amt) return '';
+        const lack = feeSum(ma) - amt;
+        return '<span class="ot-chip ' + (lack > 0 ? 'wait' : 'ok') + '">💰 ' + vnd(amt) + (lack > 0 ? ' · thiếu ' + vnd(lack) : '') + '</span>';
+      }
       function billChip(bs, x) {
         if (bs === 'free') return '<span class="ot-chip free">🎁 Miễn phí</span>';
         if (bs === 'miss') return '<span class="ot-chip miss">⚠ Chưa có bill</span>';
-        return billHtml(x.bill) + (bs === 'none' || BOPEN[x.ma] ? '' : '<button class="btn btn-ghost btn-sm" type="button" data-bopen="' + esc(x.ma) + '" title="Điền / sửa bill">🧾 ' + (hasBill(x.bill) ? 'Sửa bill' : 'Điền bill') + '</button>');
+        return billHtml(x) + (bs === 'none' ? '' : ' <button class="btn btn-ghost btn-sm" type="button" data-view="' + esc(x.ma) + '" title="Xem bill, điền số tiền">' + (parseBill(x.bill).amt ? '✏️ Sửa tiền' : '💰 Điền tiền') + '</button>');
       }
+      function moneyHint(v) { const n = toMoney(v); return n ? '= ' + vnd(n) : String(v || '').trim() ? 'chưa đúng số tiền' : ''; }
       function billBox(x) {
-        const v = BDRAFT[x.ma] != null ? BDRAFT[x.ma] : hasBill(x.bill) ? x.bill : '';
-        return '<div class="ot-bill" data-bill="' + esc(x.ma) + '"><input maxlength="500" value="' + esc(v) + '" placeholder="Dán link bill, dán ảnh bill (Ctrl + V), hoặc ghi chú: đã nhận tiền mặt…" aria-label="Bill">' +
-          '<button class="btn btn-ghost btn-sm" type="button" data-bimg>🖼 Chọn ảnh</button><button class="btn btn-primary btn-sm" type="button" data-bsave>💾 Lưu bill</button>' +
-          (BOPEN[x.ma] ? '<button class="btn btn-ghost btn-sm" type="button" data-bclose>Hủy</button>' : '') + '</div>';
+        const p = parseBill(x.bill), d = BDRAFT[x.ma] || { amt: p.amt ? p.amt.toLocaleString('vi-VN') : '' }, fee = feeSum(x.ma);
+        return '<div class="ot-bill" data-bill="' + esc(x.ma) + '"><label class="amt">💰 Số tiền <input data-bamt inputmode="numeric" maxlength="14" value="' + esc(d.amt) + '" placeholder="' + (fee ? 'vd ' + fee / 1000 : 'vd 120') + '" title="Gõ 120 = 120.000đ"><span data-bhint>' + esc(moneyHint(d.amt)) + '</span></label>' +
+          '<button class="btn btn-primary btn-sm" type="button" data-bsave>💾 Lưu</button></div>';
       }
       function nbBtn(box, n) {   // nút lọc "chưa có bill"
         const b = $(box).querySelector('[data-nobill]');
         b.classList.toggle('hidden', !n); b.classList.toggle('on', NOBILL && n > 0);
         b.textContent = '⚠ ' + n + ' bạn có phí chưa có bill' + (NOBILL ? ' · bấm để xem tất cả' : '');
       }
-      async function saveBill(ma, args, btn) {
+      async function saveBill(ma, bill, btn) {
         busy(btn, true, 'Đang lưu…');
         try {
-          const r = await api('billSet', Object.assign({ ma: ma }, args));
+          const r = await api('billSet', { ma: ma, bill: bill });
           [DUYET, CP].forEach(function (L) { L.forEach(function (y) { if (y.ma === ma) y.bill = r.bill; }); });
-          delete BDRAFT[ma]; delete BOPEN[ma];
+          delete BDRAFT[ma];
           toast(r.message, 'success'); drawAll();
+          if (BILL_MA === ma && !$('otMBill').classList.contains('hidden')) $('otMBill').classList.add('hidden');
         } catch (er) { toast(needNew(er), 'error'); busy(btn, false); }
       }
-      // Thu nhỏ ảnh trước khi gửi cho nhẹ (cạnh dài tối đa 1600px, JPG)
-      function shrink(file) {
-        return new Promise(function (ok, no) {
-          const u = URL.createObjectURL(file), im = new Image();
-          im.onload = function () {
-            const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas');
-            c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-            const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-            URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.85));
-          };
-          im.onerror = function () { URL.revokeObjectURL(u); no(new Error('Không đọc được ảnh này. Hãy dùng ảnh JPG hoặc PNG.')); };
-          im.src = u;
-        });
+      /* ---------- Cửa sổ xem bill ngay trong web ---------- */
+      function driveId(u) { const m = u.match(/[?&]id=([\w-]{10,})/) || u.match(/\/d\/([\w-]{10,})/); return m ? m[1] : ''; }
+      function openBill(ma) {
+        const x = DUYET.concat(CP).find(function (y) { return y.ma === ma; }); if (!x) return;
+        BILL_MA = ma;
+        const L = links(x.bill), p = parseBill(x.bill), fee = feeSum(ma);
+        $('otBTitle').textContent = '🧾 Bill của ' + (x.zalo || x.gmail);
+        $('otBInfo').innerHTML = (fee ? '<span>Học phí cần đóng: <b>' + vnd(fee) + '</b></span>' : '') + (p.amt ? amtChip(ma, p.amt) : '<span class="ot-small">Chưa điền số tiền.</span>') +
+          '<span style="flex:1"></span>' + L.map(function (u, i) { return '<a class="btn btn-ghost btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener">↗ Mở tab mới' + (L.length > 1 ? ' ' + (i + 1) : '') + '</a>'; }).join('');
+        $('otBBox').innerHTML = billBox(x);
+        $('otBView').innerHTML = (L.map(function (u) {
+          const id = driveId(u);
+          return id ? '<iframe src="https://drive.google.com/file/d/' + esc(id) + '/preview" title="Ảnh bill" allow="autoplay"></iframe>' : '<div class="ot-small">Link này không phải Google Drive, web không xem trực tiếp được. Bấm ↗ Mở tab mới.</div>';
+        }).join('') || '<div class="ot-empty">Học viên chưa gửi ảnh bill.</div>') +
+          (L.some(driveId) ? '<div class="ot-small">Không thấy ảnh? Trình duyệt cần đăng nhập gmail có quyền xem file bill.</div>' : '');
+        $('otMBill').classList.remove('hidden');
       }
-      async function sendImg(ma, file, btn) {
-        try { const img = await shrink(file); await saveBill(ma, { img: img }, btn); } catch (er) { toast(er.message, 'error'); }
+      function amtOf(w) {   // số tiền trong ô; -1 = gõ sai
+        const v = w.querySelector('[data-bamt]').value.trim(); return !v ? 0 : toMoney(v) || -1;
       }
-      const FILE_IN = document.createElement('input'); FILE_IN.type = 'file'; FILE_IN.accept = 'image/*';
-      ['otDList', 'otSInfo'].forEach(function (id) {
+      ['otDList', 'otSInfo', 'otMBill'].forEach(function (id) {
         const box = $(id);
         box.addEventListener('click', function (e) {
-          const op = e.target.closest('[data-bopen]');
-          if (op) { BOPEN[op.dataset.bopen] = 1; drawAll(); return; }
+          const op = e.target.closest('[data-view]');
+          if (op) { e.preventDefault(); openBill(op.dataset.view); return; }
           const w = e.target.closest('[data-bill]'); if (!w) return;
-          const ma = w.dataset.bill, inp = w.querySelector('input');
-          if (e.target.closest('[data-bclose]')) { delete BOPEN[ma]; delete BDRAFT[ma]; drawAll(); }
-          const im = e.target.closest('[data-bimg]');
-          if (im) { FILE_IN.value = ''; FILE_IN.onchange = function () { if (FILE_IN.files[0]) sendImg(ma, FILE_IN.files[0], im); }; FILE_IN.click(); }
-          const sv = e.target.closest('[data-bsave]');
-          if (sv) {
-            const v = inp.value.trim();
-            if (!v && !BOPEN[ma]) { toast('Hãy dán link bill, dán ảnh hoặc ghi chú.', 'error'); inp.focus(); return; }
-            if (!v && !confirm('Ô bill đang trống. Xóa bill của học viên này?')) return;
-            saveBill(ma, { bill: v }, sv);
+          const sv = e.target.closest('[data-bsave]'); if (!sv) return;
+          const ma = w.dataset.bill, inp = w.querySelector('[data-bamt]'), amt = amtOf(w);
+          if (amt < 0) { toast('Số tiền chưa đúng. Ví dụ gõ 120 = 120.000đ.', 'error'); inp.focus(); return; }
+          const cur = DUYET.concat(CP).find(function (y) { return y.ma === ma; }), p = parseBill(cur && cur.bill);
+          if (!amt) {
+            if (!p.amt) { toast('Hãy điền số tiền. Ví dụ gõ 120 = 120.000đ.', 'error'); inp.focus(); return; }
+            if (!confirm('Xóa số tiền của học viên này?' + (p.txt ? ' Bill học viên gửi vẫn được giữ.' : ''))) return;
           }
+          saveBill(ma, joinBill(p.txt, amt), sv);   // p.txt = link bill học viên gửi, luôn giữ nguyên
         });
-        box.addEventListener('input', function (e) { const w = e.target.closest('[data-bill]'); if (w) BDRAFT[w.dataset.bill] = e.target.value; });
+        box.addEventListener('input', function (e) {
+          const w = e.target.closest('[data-bill]'); if (!w) return;
+          const am = w.querySelector('[data-bamt]').value;
+          BDRAFT[w.dataset.bill] = { amt: am };
+          w.querySelector('[data-bhint]').textContent = moneyHint(am);
+        });
         box.addEventListener('keydown', function (e) { const w = e.target.closest('[data-bill]'); if (w && e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); w.querySelector('[data-bsave]').click(); } });
-        box.addEventListener('paste', function (e) {   // dán ảnh chụp bill từ Zalo
-          const w = e.target.closest('[data-bill]'); if (!w || !e.clipboardData) return;
-          const f = Array.prototype.find.call(e.clipboardData.files || [], function (x) { return /^image\//.test(x.type); });
-          if (f) { e.preventDefault(); sendImg(w.dataset.bill, f, w.querySelector('[data-bimg]')); }
-        });
       });
       ['otPDuyet', 'otPList'].forEach(function (id) {
         $(id).querySelector('[data-nobill]').addEventListener('click', function () { NOBILL = !NOBILL; drawDuyet(); drawList(); });
@@ -1005,7 +1047,7 @@
         $('otSInfo').innerHTML = [['Tên Zalo', x.zalo], ['Gmail', x.gmail], ['SĐT Zalo', x.sdt], ['Khóa', x.khoa], ['Đăng ký lúc', x.time], ['Mã đăng ký', x.ma]]
           .map(function (p) { return '<span>' + p[0] + '</span><b>' + esc(p[1] || '—') + '</b>'; }).join('') +
           (s.bs === 'free' ? '' : '<span>Bill</span><b>' + billChip(s.bs, x) + '</b>') +
-          (s.bs === 'miss' || BOPEN[ma] ? '<span></span>' + billBox(x) : '') +
+          (s.bs === 'miss' ? '<span></span>' + billBox(x) : '') +
           '<span></span><b><button class="btn btn-ghost btn-sm" type="button" id="otSEdit">✏️ Sửa thông tin</button></b>';
         $('otSEdit').onclick = function () { openEdit(ma); };
         $('otSSubs').innerHTML = s.rows.map(function (r) {
@@ -1123,12 +1165,13 @@
         busy(b, false);
       });
 
-      function billHtml(b) {
-        b = String(b || '');
-        const L = b.match(/https?:\/\/[^\s,;]+/gi);   // Form có thể gửi nhiều ảnh, cách nhau bằng dấu phẩy
-        if (L) return L.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener" style="color:#a86b00">🧾 Xem bill' + (L.length > 1 ? ' ' + (i + 1) : '') + '</a>'; }).join(' ');
+      function links(b) { return String(b || '').match(/https?:\/\/[^\s,;|]+/gi) || []; }   // Form có thể gửi nhiều ảnh
+      function billHtml(x) {
+        const b = String(x.bill || ''), L = links(b), p = parseBill(b);
         if (b === 'Cấp tay') return '<span class="ot-chip">✋ Cấp tay</span>';
-        return b ? '<span class="ot-chip">' + esc(b) + '</span>' : '<span class="ot-chip bad">Chưa có bill</span>';
+        if (!b) return '<span class="ot-chip bad">Chưa có bill</span>';
+        return (L.length ? '<a href="' + esc(L[0]) + '" data-view="' + esc(x.ma) + '" style="color:#a86b00;font-weight:700" title="Xem ngay trong web">🧾 Xem bill' + (L.length > 1 ? ' (' + L.length + ' ảnh)' : '') + '</a> '
+          : p.txt ? '<span class="ot-chip">' + esc(p.txt) + '</span> ' : '') + amtChip(x.ma, p.amt);
       }
       function needNew(e) {
         return /không hợp lệ: (dl|manual|stuEdit|billSet|unLoai)/i.test(e.message)
@@ -1318,7 +1361,8 @@
       $('otMaPick').addEventListener('change', manSum);
       $('otMaGo').addEventListener('click', async function () {
         const st = manSum();
-        const d = { zalo: $('otMaTen').value.trim(), gmail: $('otMaMail').value.trim(), sdt: $('otMaSdt').value.trim(), khoa: $('otMaKhoa').value.trim(), note: $('otMaNote').value.trim(), bill: $('otMaBill').value.trim(), stts: st };
+        if ($('otMaBill').value.trim() && !toMoney($('otMaBill').value)) { toast('Số tiền chưa đúng. Ví dụ gõ 120 = 120.000đ.', 'error'); $('otMaBill').focus(); return; }
+        const d = { zalo: $('otMaTen').value.trim(), gmail: $('otMaMail').value.trim(), sdt: $('otMaSdt').value.trim(), khoa: $('otMaKhoa').value.trim(), note: $('otMaNote').value.trim(), bill: joinBill('', toMoney($('otMaBill').value)), stts: st };
         if (!d.zalo) { toast('Chưa nhập họ tên.', 'error'); return; }
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.gmail)) { toast('Gmail chưa đúng.', 'error'); return; }
         if (!st.length) { toast('Chưa chọn môn nào.', 'error'); return; }
