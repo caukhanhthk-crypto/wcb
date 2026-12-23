@@ -279,7 +279,7 @@ td.wrap { white-space: normal; min-width: 150px; }
 
       /* ---------- Thực hiện thao tác trên 1 tài khoản ---------- */
       async function runAction(btn, action, data, confirmText) {
-        if (confirmText && !confirm(confirmText)) return;
+        if (confirmText && !await HOI.hoi(confirmText)) return;
         const old = btn.innerHTML;
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner"></span>';

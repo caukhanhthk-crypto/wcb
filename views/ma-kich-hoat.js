@@ -562,7 +562,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
         const btn = e.target.closest('[data-revoke-last]');
         if (!btn) return;
         const it = CACHE.last[+btn.dataset.revokeLast];
-        if (!confirm('Thu hồi mã ' + it.code + ' (' + it.subject + ')? Mã sẽ trở lại như mới.')) return;
+        if (!await HOI.hoi('Thu hồi mã ' + it.code + ' (' + it.subject + ')? Mã sẽ trở lại như mới.')) return;
         busy(btn, true);
         try {
           const res = await WCB.call('mosRevoke', { subject: it.subject, code: it.code });
@@ -697,7 +697,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
         const ask = isDel
           ? 'XÓA HẲN mã ' + code + ' (' + subject + ') khỏi kho? Không thể hoàn tác.'
           : 'Thu hồi mã ' + code + ' (' + subject + ')? Mã sẽ trở lại như mới.';
-        if (!confirm(ask)) return;
+        if (!await HOI.hoi(ask)) return;
         busy(btn, true);
         try {
           const res = await WCB.call(isDel ? 'mosDelete' : 'mosRevoke', { subject: subject, code: code });

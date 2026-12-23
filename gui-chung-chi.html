@@ -238,6 +238,7 @@
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/hop-thoai.js"></script>
   <script>
     (function () {
       const SUBJ = ['Word', 'Excel', 'PowerPoint'];
@@ -436,7 +437,7 @@
 
       // BƯỚC 4 -> gửi
       $('gcSend').addEventListener('click', async function () {
-        if (WHO.filled && !confirm('Bạn đã điền trước đó. Gửi lần này sẽ ghi đè thông tin cũ. Tiếp tục?')) return;
+        if (WHO.filled && !await HOI.hoi('Bạn đã điền trước đó. Gửi lần này sẽ ghi đè thông tin cũ. Tiếp tục?')) return;
         const b = this; b.disabled = true; const old = b.textContent; b.textContent = 'Đang gửi...';
         msg('');
         try {

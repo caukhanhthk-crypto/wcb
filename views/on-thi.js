@@ -12,6 +12,7 @@
  *  (2.1) 📚 Môn học: xem môn Có phí / Miễn phí, thêm / sửa môn, thêm mã kích hoạt (sheet Dữ liệu)
  *        ✋ Cấp tay: cấp môn cho người không đăng ký qua Form · ✏️ Sửa thông tin học viên
  *        📖 Hướng dẫn chi tiết (đi kèm từng bản web, sửa web là sửa luôn hướng dẫn)
+ *  (2.8) Câu hỏi và thông báo hiện ở giữa màn hình (js/hop-thoai.js); cấp mã: ấn nút thêm lần nữa
  *  (2.7) Bỏ nút chọn ảnh và ô link bill: chỉ điền số tiền. Link bill học viên gửi qua Form vẫn giữ nguyên
  *  (2.6) 🧾 Xem bill ngay trong web, điền số tiền đã chuyển (gõ 120 = 120.000đ)
  *  (2.5) Cần CapQuyenTaiLieu.gs 3.3: ↩ đưa học viên / môn đã loại trở lại Duyệt
@@ -23,7 +24,7 @@
  *********************************************************/
 (function () {
   const NEED = '3.3';   // phiên bản CapQuyenTaiLieu.gs cần có
-  const WEB_VER = '2.7';
+  const WEB_VER = '2.8';
   const STORE_DOT = 'thk_ot_dot';   // đợt dùng gần nhất cho Cấp tay / Môn học
   const STORE_ARC = 'thk_ot_arc';
   // ✏️ Có thể sửa: mẫu tin nhắn mặc định (khi đợt chưa lưu mẫu)
@@ -632,13 +633,13 @@
         const a = e.target.closest('[data-arc],[data-unarc]');
         if (a) {
           const on = !!a.dataset.arc;
-          if (on && !confirm('Cất gọn đợt này? Đợt chuyển xuống ngăn "Đã cất gọn" (vẫn mở xem được).')) return;
+          if (on && !await HOI.hoi('Cất gọn đợt này? Đợt chuyển xuống ngăn "Đã cất gọn" (vẫn mở xem được).')) return;
           try { const r = await WCB.call('ontArchive', { id: a.dataset.arc || a.dataset.unarc, on: on }); FILES = r.files; drawFiles(); toast(r.message, 'success'); } catch (er) { toast(er.message, 'error'); }
           return;
         }
         const d = e.target.closest('[data-del]');
         if (d) {
-          if (!confirm('Bỏ đợt này khỏi thk? (file Google Sheet và dữ liệu vẫn giữ nguyên)')) return;
+          if (!await HOI.hoi('Bỏ đợt này khỏi thk? (file Google Sheet và dữ liệu vẫn giữ nguyên)')) return;
           try { const r = await WCB.call('ontRemoveFile', { id: d.dataset.del }); FILES = r.files; drawFiles(); toast(r.message, 'success'); } catch (er) { toast(er.message, 'error'); }
         }
       }
@@ -834,7 +835,7 @@
       }
       ['otDList', 'otSInfo', 'otMBill'].forEach(function (id) {
         const box = $(id);
-        box.addEventListener('click', function (e) {
+        box.addEventListener('click', async function (e) {
           const op = e.target.closest('[data-view]');
           if (op) { e.preventDefault(); openBill(op.dataset.view); return; }
           const w = e.target.closest('[data-bill]'); if (!w) return;
@@ -844,7 +845,7 @@
           const cur = DUYET.concat(CP).find(function (y) { return y.ma === ma; }), p = parseBill(cur && cur.bill);
           if (!amt) {
             if (!p.amt) { toast('Hãy điền số tiền. Ví dụ gõ 120 = 120.000đ.', 'error'); inp.focus(); return; }
-            if (!confirm('Xóa số tiền của học viên này?' + (p.txt ? ' Bill học viên gửi vẫn được giữ.' : ''))) return;
+            if (!await HOI.hoi('Xóa số tiền của học viên này?' + (p.txt ? ' Bill học viên gửi vẫn được giữ.' : ''))) return;
           }
           saveBill(ma, joinBill(p.txt, amt), sv);   // p.txt = link bill học viên gửi, luôn giữ nguyên
         });
@@ -876,9 +877,12 @@
       $('otCap').addEventListener('click', async function () {
         const nLoai = DUYET.filter(function (x) { return x.loai; }).length, nCap = DUYET.length - nLoai;
         const mb = groupBy(DUYET).filter(function (g) { return billState(g[1], function (r) { return !r.loai; }) === 'miss'; }).map(function (g) { return g[1][0].zalo || g[1][0].gmail; });
-        if (!confirm('Cấp dữ liệu?\n- Cấp: ' + nCap + ' môn\n- Loại bỏ: ' + nLoai + ' môn' + (mb.length ? '\n\n⚠ ' + mb.length + ' bạn có môn tính phí nhưng CHƯA CÓ BILL, vẫn sẽ được cấp: ' + mb.slice(0, 8).join(', ') + (mb.length > 8 ? '…' : '') : '') + '\n\nWeb sẽ cấp mã, ghi sheet Cấp phát và chia sẻ tài liệu Drive bằng ' + (INFO && INFO.account) + '.')) return;
+        if (!DUYET.length) { toast('Chưa có môn nào chờ cấp.', 'error'); return; }
+        // Cấp mã: không hiện hộp hỏi, ấn thêm lần nữa vào nút là cấp
+        const canh = mb.length ? '⚠ ' + mb.length + ' bạn chưa có bill · ' : '';
+        if (!HOI.lanNua(this, canh + 'Ấn lần nữa để ' + (nCap ? 'cấp ' + nCap + ' môn' : 'loại ' + nLoai + ' môn'), [nCap, nLoai, mb.length].join())) return;
         const b = this; busy(b, true, 'Đang cấp… (có thể mất 1 phút)');
-        try { const r = await api('cap', { expect: { cap: nCap, loai: nLoai } }); alert(r.message + '\n\nHọc viên vừa cấp nằm ở tab 📤 Cần gửi.'); await loadAll(); }
+        try { const r = await api('cap', { expect: { cap: nCap, loai: nLoai } }); HOI.bao(r.message + '\n\nHọc viên vừa cấp nằm ở tab 📤 Cần gửi.'); await loadAll(); }
         catch (er) { toast(er.message, 'error'); }
         busy(b, false);
       });
@@ -953,12 +957,12 @@
       async function backDuyet(rows, btn) {
         if (!rows.length) return;
         const ten = groupBy(rows).map(function (g) { return g[1][0].zalo || g[1][0].gmail; });
-        if (!confirm('Đưa ' + rows.length + ' môn của ' + ten.slice(0, 6).join(', ') + (ten.length > 6 ? '…' : '') + ' trở lại Duyệt?\nChưa cấp ngay: bạn kiểm tra ở tab 🧾 Duyệt rồi bấm ✅ Cấp dữ liệu.')) return;
+        if (!await HOI.hoi('Đưa ' + rows.length + ' môn của ' + ten.slice(0, 6).join(', ') + (ten.length > 6 ? '…' : '') + ' trở lại Duyệt?\nChưa cấp ngay: bạn kiểm tra ở tab 🧾 Duyệt rồi bấm ✅ Cấp dữ liệu.')) return;
         busy(btn, true, 'Đang đưa lại…');
         try {
           const r = await api('unLoai', { items: rows.map(function (x) { return { row: x.row, ma: x.ma, stt: x.stt }; }) });
           SEL = {}; closeM(true);
-          if (r.ket && r.ket.length) alert(r.message); else toast(r.message, 'success');
+          if (r.ket && r.ket.length) HOI.bao(r.message); else toast(r.message, 'success');
           await loadAll();
           if (r.n) { NOBILL = false; drawDuyet(); $('otTabs').querySelector('[data-tab="duyet"]').click(); }
         } catch (er) { toast(needNew(er), 'error'); }
@@ -970,9 +974,9 @@
         const S = students().filter(function (s) { return mas.indexOf(s.ma) >= 0; });
         const noBody = S.filter(function (s) { return !s.hasBody; });
         if (noBody.length) { toast(noBody.length + ' học viên chưa có nội dung. Bấm ✨ Điền nội dung theo mẫu trước.', 'error'); return false; }
-        if (!confirm('Gửi mail cho ' + S.length + ' học viên bằng ' + (INFO && INFO.account) + '?\nHạn mức còn ' + (INFO && INFO.quota) + ' mail hôm nay.')) return false;
+        if (!await HOI.hoi('Gửi mail cho ' + S.length + ' học viên bằng ' + (INFO && INFO.account) + '?\nHạn mức còn ' + (INFO && INFO.quota) + ' mail hôm nay.')) return false;
         busy(btn, true, 'Đang gửi…');
-        try { const r = await api('mail', { mas: mas }); alert(r.message + '\n\nHọc viên đã gửi chuyển sang tab ✅ Đã gửi.'); SEL = {}; await loadAll(); }
+        try { const r = await api('mail', { mas: mas }); HOI.bao(r.message + '\n\nHọc viên đã gửi chuyển sang tab ✅ Đã gửi.'); SEL = {}; await loadAll(); }
         catch (er) { toast(er.message, 'error'); }
         busy(btn, false);
         return true;
@@ -987,9 +991,9 @@
         finally { busy(btn, false); }
       }
       $('otSelMail').addEventListener('click', function () { sendMail(Object.keys(SEL), this); });
-      $('otSelMark').addEventListener('click', function () {
+      $('otSelMark').addEventListener('click', async function () {
         const mas = Object.keys(SEL);
-        if (!confirm('Đánh dấu ĐÃ GỬI (qua Zalo) cho ' + mas.length + ' học viên đã chọn?')) return;
+        if (!await HOI.hoi('Đánh dấu ĐÃ GỬI (qua Zalo) cho ' + mas.length + ' học viên đã chọn?')) return;
         markSent(mas, false, this);
       });
       $('otMailAll').addEventListener('click', function () { sendMail(readyMail().map(function (s) { return s.ma; }), this); });
@@ -1002,7 +1006,7 @@
       $('otFillAll').addEventListener('click', async function () {
         const S = students().filter(function (s) { return s.kind === 'send' && !s.hasBody; });
         if (!S.length) return;
-        if (!confirm('Điền tiêu đề + nội dung theo mẫu cho ' + S.length + ' học viên chưa có nội dung? (chưa gửi)')) return;
+        if (!await HOI.hoi('Điền tiêu đề + nội dung theo mẫu cho ' + S.length + ' học viên chưa có nội dung? (chưa gửi)')) return;
         const items = []; S.forEach(function (s) { mailItems(s.ma, buildMsg(s.ma, TPL || DEF_TPL)).forEach(function (x) { items.push(x); }); });
         const b = this; busy(b, true, 'Đang điền…');
         try { await api('mailSet', { items: items }); toast('Đã điền nội dung cho ' + S.length + ' học viên.', 'success'); await loadAll(); }
@@ -1087,9 +1091,9 @@
         const rv = e.target.closest('[data-revoke]');
         if (rv) {
           const r = CP.find(function (x) { return x.row === Number(rv.dataset.revoke); }); if (!r) return;
-          if (!confirm('Thu hồi quyền tài liệu môn "' + r.mon + '" của ' + r.zalo + '?\nHọc viên sẽ không mở được tài liệu Drive của môn này nữa.')) return;
+          if (!await HOI.hoi('Thu hồi quyền tài liệu môn "' + r.mon + '" của ' + r.zalo + '?\nHọc viên sẽ không mở được tài liệu Drive của môn này nữa.')) return;
           busy(rv, true, '…');
-          try { const res = await api('revoke', { items: [{ row: r.row, ma: r.ma, stt: r.stt }] }); alert(res.message); await loadAll(); }
+          try { const res = await api('revoke', { items: [{ row: r.row, ma: r.ma, stt: r.stt }] }); HOI.bao(res.message); await loadAll(); }
           catch (er) { toast(er.message, 'error'); busy(rv, false); }
         }
       });
@@ -1111,7 +1115,7 @@
         busy(b, false);
       });
       $('otSMark').addEventListener('click', async function () {
-        if (!confirm('Bạn đã gửi tin nhắn (Zalo) cho học viên này? Đánh dấu ĐÃ GỬI và chuyển sang tab ✅ Đã gửi.')) return;
+        if (!await HOI.hoi('Bạn đã gửi tin nhắn (Zalo) cho học viên này? Đánh dấu ĐÃ GỬI và chuyển sang tab ✅ Đã gửi.')) return;
         const b = this, m = stuMsg();
         try { if (m.text) await api('mailSet', { items: mailItems(STU, m) }); } catch (er) { /* vẫn đánh dấu */ }
         const r = await markSent([STU], false, b);
@@ -1119,14 +1123,14 @@
         b.classList.remove('btn-primary'); b.classList.add('btn-ghost');
       });
       $('otSUnmark').addEventListener('click', async function () {
-        if (!confirm('Bỏ đánh dấu đã gửi? Học viên quay lại tab 📤 Cần gửi (có thể gửi lại).')) return;
+        if (!await HOI.hoi('Bỏ đánh dấu đã gửi? Học viên quay lại tab 📤 Cần gửi (có thể gửi lại).')) return;
         await markSent([STU], true, this);
       });
       $('otSMail').addEventListener('click', async function () {
         const m = stuMsg();
         if (!m.text) { toast('Nội dung đang trống. Bấm ✨ Theo mẫu hoặc tự viết.', 'error'); return; }
         const s = students().find(function (y) { return y.ma === STU; });
-        if (!confirm('Gửi mail tới ' + s.x.gmail + ' bằng ' + (INFO && INFO.account) + '?')) return;
+        if (!await HOI.hoi('Gửi mail tới ' + s.x.gmail + ' bằng ' + (INFO && INFO.account) + '?')) return;
         const b = this; busy(b, true, 'Đang gửi…');
         try { await api('mailSet', { items: mailItems(STU, m) }); const r = await api('mail', { mas: [STU] }); toast(r.message.replace(/\n/g, ' '), 'success'); closeM(); await loadAll(); }
         catch (er) { toast(er.message, 'error'); }
@@ -1260,7 +1264,7 @@
       $('otMF').addEventListener('change', drawMon);
       $('otPMon').addEventListener('click', async function (e) {
         if (e.target.closest('#otMonUpBtn')) {
-          if (!confirm('Nâng cấp sheet Dữ liệu?\nChèn dòng 10 "Học phí" (tự điền theo tên môn). Mã kích hoạt dời xuống từ dòng 11, không mất dữ liệu.')) return;
+          if (!await HOI.hoi('Nâng cấp sheet Dữ liệu?\nChèn dòng 10 "Học phí" (tự điền theo tên môn). Mã kích hoạt dời xuống từ dòng 11, không mất dữ liệu.')) return;
           const b = e.target.closest('#otMonUpBtn'); busy(b, true, 'Đang nâng cấp…');
           try { const r = await apiM('dlUpgrade'); toast(r.message, 'success'); await loadMon(); } catch (er) { toast(needNew(er), 'error'); busy(b, false); }
           return;
@@ -1299,7 +1303,7 @@
         const dk = $('otMoDK').value.trim();
         if (!dk) { toast('Chưa nhập Tên môn đăng ký.', 'error'); return; }
         const m = MON.find(function (x) { return x.stt === MO_STT; });
-        if (MO_STT && m && dk !== m.tenDK && m.hv && !confirm('Đổi tên đăng ký của môn đã có ' + m.hv + ' học viên?\nĐăng ký mới trên Form phải chọn đúng tên mới thì web mới nhận ra.')) return;
+        if (MO_STT && m && dk !== m.tenDK && m.hv && !await HOI.hoi('Đổi tên đăng ký của môn đã có ' + m.hv + ' học viên?\nĐăng ký mới trên Form phải chọn đúng tên mới thì web mới nhận ra.')) return;
         // OnThi.gs cũ (trước 1.3) không nhận được ID tài liệu -> chặn lại để không ghi trống ô ID trong Sheet
         if (!(parseFloat(SRV) >= 1.3)) { toast('Chưa lưu được môn: hãy thay file OnThi.gs bản 1.3 trong Apps Script, triển khai Phiên bản mới rồi tải lại trang.', 'error'); return; }
         const b = this; busy(b, true, 'Đang lưu…');
@@ -1366,15 +1370,15 @@
         if (!d.zalo) { toast('Chưa nhập họ tên.', 'error'); return; }
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.gmail)) { toast('Gmail chưa đúng.', 'error'); return; }
         if (!st.length) { toast('Chưa chọn môn nào.', 'error'); return; }
-        if (!confirm('Cấp tay ' + st.length + ' môn cho ' + d.zalo + ' (' + d.gmail + ')?\nWeb sẽ cấp mã, ghi sheet Cấp phát và chia sẻ tài liệu bằng ' + (CUR === MID && INFO ? INFO.account : 'gmail chủ tài liệu của đợt') + '.\nĐợt: ' + ((FILES.find(function (f) { return f.id === MID; }) || {}).name || '') + '.')) return;
+        if (!HOI.lanNua(this, 'Ấn lần nữa để cấp ' + st.length + ' môn', JSON.stringify([MID, d]))) return;   // cấp mã: ấn thêm lần nữa là cấp
         const b = this; busy(b, true, 'Đang cấp…');
         try {
           const dot = MID, r = await apiM('manual', d);
           setDot(dot);
           $('otMMan').classList.add('hidden');
           MON = null;                                   // số mã còn lại đã đổi -> lần sau tải lại
-          if (CUR === dot) alert(r.message + '\n\nHọc viên nằm ở tab 📤 Cần gửi để gửi thông tin.');
-          else if (!confirm(r.message + '\n\nMở đợt này để gửi thông tin cho học viên luôn không?\n(Bấm Hủy nếu muốn gửi sau: học viên nằm ở tab 📤 Cần gửi của đợt.)')) {
+          if (CUR === dot) HOI.bao(r.message + '\n\nHọc viên nằm ở tab 📤 Cần gửi để gửi thông tin.');
+          else if (!await HOI.hoi(r.message + '\n\nMở đợt này để gửi thông tin cho học viên luôn không?\n(Bấm Không nếu muốn gửi sau: học viên nằm ở tab 📤 Cần gửi của đợt.)')) {
             busy(b, false); if (!$('otMonScr').classList.contains('hidden')) loadMon(); return;
           }
           if (CUR === dot) { $('otMonScr').classList.add('hidden'); $('otWork').classList.remove('hidden'); showBack(); await loadAll(); } else await openFile(dot);
@@ -1440,7 +1444,7 @@
       }
       $('otConnBtn').addEventListener('click', function () { openConn(FILES.find(function (f) { return f.id === CUR; })); });
       $('otFDel').addEventListener('click', async function () {
-        if (!EDIT_ID || !confirm('Bỏ đợt này khỏi thk? (file Google Sheet và dữ liệu vẫn giữ nguyên)')) return;
+        if (!EDIT_ID || !await HOI.hoi('Bỏ đợt này khỏi thk? (file Google Sheet và dữ liệu vẫn giữ nguyên)')) return;
         try { const r = await WCB.call('ontRemoveFile', { id: EDIT_ID }); FILES = r.files; toast(r.message, 'success'); showList(); }
         catch (er) { toast(er.message, 'error'); }
       });

@@ -440,7 +440,7 @@
         const k = EDIT.key, list = pool(k).slice();
         const btn = e.target.closest('[data-saveone],[data-delone]'); if (!btn) return;
         if (btn.dataset.delone !== undefined) {
-          if (!confirm('Xóa Mẫu ' + (idx(k) + 1) + ' khỏi phần này?')) return;
+          if (!await HOI.hoi('Xóa Mẫu ' + (idx(k) + 1) + ' khỏi phần này?')) return;
           list.splice(idx(k), 1);
         } else {
           const t = $('tbEditTx').value.trim();
@@ -509,16 +509,16 @@
         TDIRTY = false; tInfo();
       }
       function tOpen() { if (!DATA) return; TTEXT = false; $('tbTListView').classList.remove('hidden'); $('tbTTextView').classList.add('hidden'); tDraw(); $('tbMTpl').classList.remove('hidden'); }
-      function tClose() {
-        if (TDIRTY && !confirm('Có thay đổi chưa lưu. Vẫn đóng?')) return;
+      async function tClose() {
+        if (TDIRTY && !await HOI.hoi('Có thay đổi chưa lưu. Vẫn đóng?')) return;
         $('tbMTpl').classList.add('hidden');
       }
       $('tbTplBtn').addEventListener('click', tOpen);
       $('tbTClose').addEventListener('click', tClose);
       $('tbMTpl').addEventListener('click', function (e) { if (e.target === this) tClose(); });
-      $('tbTTabs').addEventListener('click', function (e) {
+      $('tbTTabs').addEventListener('click', async function (e) {
         const b = e.target.closest('[data-ttab]'); if (!b || b.dataset.ttab === TTAB) return;
-        if (TDIRTY && !confirm('Phần này có thay đổi chưa lưu. Chuyển phần khác sẽ bỏ thay đổi?')) return;
+        if (TDIRTY && !await HOI.hoi('Phần này có thay đổi chưa lưu. Chuyển phần khác sẽ bỏ thay đổi?')) return;
         TTAB = b.dataset.ttab; tDraw();
         if (TTEXT) $('tbTText').value = joinItems(pool(TTAB));
       });
@@ -537,10 +537,10 @@
         visibleRows().forEach(function (r) { r.querySelector('[data-tsel]').checked = on; });
         tInfo();
       });
-      $('tbTDelSel').addEventListener('click', function () {
+      $('tbTDelSel').addEventListener('click', async function () {
         const rows = Array.prototype.filter.call($('tbTList').children, function (r) { return r.querySelector('[data-tsel]').checked; });
         if (!rows.length) return;
-        if (!confirm('Xóa ' + rows.length + ' mẫu đã chọn?\n(Chỉ ghi vào Google Sheet khi bấm ✔ Lưu phần này.)')) return;
+        if (!await HOI.hoi('Xóa ' + rows.length + ' mẫu đã chọn?\n(Chỉ ghi vào Google Sheet khi bấm ✔ Lưu phần này.)')) return;
         rows.forEach(function (r) { r.remove(); });
         $('tbTAll').checked = false; tRenum(); dirty();
         ctx.toast('Đã xóa ' + rows.length + ' mẫu khỏi danh sách. Bấm ✔ Lưu phần này để ghi lại.', 'success');
@@ -591,15 +591,15 @@
       $('tbTToText').addEventListener('click', function () { setMode(true); });
       $('tbTToList').addEventListener('click', function () { setMode(false); });
       $('tbTText').addEventListener('input', dirty);
-      $('tbTClear').addEventListener('click', function () {
-        if ($('tbTText').value.trim() && !confirm('Xóa trắng để dán bộ mẫu mới?')) return;
+      $('tbTClear').addEventListener('click', async function () {
+        if ($('tbTText').value.trim() && !await HOI.hoi('Xóa trắng để dán bộ mẫu mới?')) return;
         $('tbTText').value = ''; $('tbTText').focus(); dirty();
       });
       $('tbTIns2').addEventListener('click', function () { insertAt($('tbTText'), '{THANG}'); });
 
       $('tbTReset').addEventListener('click', async function () {
         const p = VAR_PARTS.filter(function (x) { return x.key === TTAB; })[0];
-        if (!confirm('Khôi phục 50 mẫu gốc cho "Phần ' + p.no + ' · ' + p.name + '"?\nToàn bộ mẫu hiện tại của phần này sẽ bị thay thế.')) return;
+        if (!await HOI.hoi('Khôi phục 50 mẫu gốc cho "Phần ' + p.no + ' · ' + p.name + '"?\nToàn bộ mẫu hiện tại của phần này sẽ bị thay thế.')) return;
         const btn = this; btn.disabled = true;
         try {
           const res = await WCB.call('noticeResetTemplates', { part: TTAB });
@@ -610,7 +610,7 @@
       });
       $('tbTSave').addEventListener('click', async function () {
         const items = curItems();
-        if (!items.length && !confirm('Phần này sẽ không còn mẫu nào. Vẫn lưu?')) return;
+        if (!items.length && !await HOI.hoi('Phần này sẽ không còn mẫu nào. Vẫn lưu?')) return;
         const btn = this; btn.disabled = true; btn.textContent = 'Đang lưu…';
         try {
           await savePart(TTAB, items, 'Đã lưu ' + items.length + ' mẫu vào Google Sheet.');

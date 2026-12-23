@@ -1736,7 +1736,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           try { res = await WCB.call('mregAddFile', { url: url, name: $('mrName').value.trim(), profile: prof }); }
           catch (e1) {
             // File chưa có "Mos đky" -> đề nghị tạo từ "Data form"
-            if (!/Mos đky/.test(e1.message) || !confirm('File chưa có thẻ "Mos đky".\nTạo thẻ "Mos đky" tự lấy dữ liệu từ thẻ "Data form" (bảng mã ' + profShort(prof) + ') rồi thêm file?')) throw e1;
+            if (!/Mos đky/.test(e1.message) || !await HOI.hoi('File chưa có thẻ "Mos đky".\nTạo thẻ "Mos đky" tự lấy dữ liệu từ thẻ "Data form" (bảng mã ' + profShort(prof) + ') rồi thêm file?')) throw e1;
             const c = await WCB.call('mregCreateSrc', { url: url, profile: prof });
             toast(c.message, 'success');
             res = await WCB.call('mregAddFile', { url: url, name: $('mrName').value.trim(), profile: prof });
@@ -1753,7 +1753,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       $('mrFileList').addEventListener('change', async function (e) {
         const id = e.target.dataset && e.target.dataset.fprof; if (!id) return;
         const f = (CACHE.files || []).find(function (x) { return x.id === id; });
-        if (!confirm('Đổi bảng mã của "' + (f ? f.name : '') + '" sang ' + profName(e.target.value) + '?\nKhu vực, lệ phí và địa điểm sẽ tính theo bảng mã mới.')) { e.target.value = f ? f.profile : 'CHUNG'; return; }
+        if (!await HOI.hoi('Đổi bảng mã của "' + (f ? f.name : '') + '" sang ' + profName(e.target.value) + '?\nKhu vực, lệ phí và địa điểm sẽ tính theo bảng mã mới.')) { e.target.value = f ? f.profile : 'CHUNG'; return; }
         try {
           const res = await WCB.call('mregSetProfile', { id: id, profile: e.target.value });
           CACHE.files = res.files; delete CACHE.data[id]; renderFiles(); toast(res.message, 'success');
@@ -1782,7 +1782,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         if (b.dataset.flook) {
           const f0 = (CACHE.files || []).find(function (x) { return x.id === b.dataset.flook; });
           if (!f0) return;
-          if (!f0.lookup && !confirm('Bật tra cứu cho "' + f0.name + '"?\nAi nhập đúng SĐT hoặc Gmail của học viên trong file này sẽ xem được đầy đủ thông tin của học viên đó.')) return;
+          if (!f0.lookup && !await HOI.hoi('Bật tra cứu cho "' + f0.name + '"?\nAi nhập đúng SĐT hoặc Gmail của học viên trong file này sẽ xem được đầy đủ thông tin của học viên đó.')) return;
           busy(b, true);
           try { const res = await WCB.call('mregSetLookup', { id: f0.id, on: !f0.lookup }); CACHE.files = res.files; renderFiles(); toast(res.message, 'success'); }
           catch (err) { toast(err.message, 'error'); busy(b, false); }
@@ -1793,13 +1793,13 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         if (!f) return;
         try {
           if (b.dataset.fren) {
-            const name = prompt('Tên mới cho file:', f.name);
+            const name = await HOI.nhap('Tên mới cho file:', f.name);
             if (!name || !name.trim()) return;
             busy(b, true);
             const res = await WCB.call('mregRenameFile', { id: id, name: name.trim() });
             CACHE.files = res.files; renderFiles(); toast(res.message, 'success');
           } else {
-            if (!confirm('Bỏ "' + f.name + '" khỏi danh sách thk? (File Google Sheet vẫn còn nguyên)')) return;
+            if (!await HOI.hoi('Bỏ "' + f.name + '" khỏi danh sách thk? (File Google Sheet vẫn còn nguyên)')) return;
             busy(b, true);
             const res = await WCB.call('mregRemoveFile', { id: id });
             CACHE.files = res.files; delete CACHE.data[id]; renderFiles(); toast(res.message, 'success');
@@ -1863,17 +1863,17 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           if (!D) $('mrBody').innerHTML = '';
         }
       }
-      $('mrBack').addEventListener('click', function () {
-        if (EDIT && !okToLeave()) return;
+      $('mrBack').addEventListener('click', async function () {
+        if (EDIT && !(await okToLeave())) return;
         EDIT = null; $('mrSplit').classList.remove('open'); $('mrFormDetail').classList.add('hidden');
         D = null; GROUP = ''; showFiles();
       });
       $('mrCfgBtn').addEventListener('click', function () { if (S.fileId) openCfg(S.fileId); });
       $('mrReload').addEventListener('click', async function () { const b = this; busy(b, true); await reload(true); busy(b, false); toast('Đã tải lại từ Google Sheet.', 'info'); });
 
-      $('mrSideTabs').addEventListener('click', function (e) {
+      $('mrSideTabs').addEventListener('click', async function (e) {
         const b = e.target.closest('[data-side]'); if (!b) return;
-        if (EDIT && !okToLeave()) return;
+        if (EDIT && !(await okToLeave())) return;
         if (EDIT) { EDIT = null; $('mrSplit').classList.remove('open'); $('mrFormDetail').classList.add('hidden'); }
         S.side = b.dataset.side; SEL = {}; GROUP = ''; SHOWN = PAGE_SIZE; renderAll();
       });
@@ -2215,7 +2215,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         if (k === 'reset') { x.text = ''; x.auto = true; redrawDue(); }
         if (k === 'days') {
           const n = dayGap(x.exam, x.due);
-          if (!confirm('Đổi hạn chốt lệ phí thành trước ngày thi ' + n + ' ngày cho MỌI ngày thi? (đang là ' + FEE_DEADLINE_DAYS + ' ngày)\nHạn chót trong phiếu thông tin và trang tra cứu của học viên cũng đổi theo.')) return;
+          if (!await HOI.hoi('Đổi hạn chốt lệ phí thành trước ngày thi ' + n + ' ngày cho MỌI ngày thi? (đang là ' + FEE_DEADLINE_DAYS + ' ngày)\nHạn chót trong phiếu thông tin và trang tra cứu của học viên cũng đổi theo.')) return;
           if (await saveTpl({ feeDays: n })) { x.auto = true; toast('Đã đổi hạn chốt thành trước ngày thi ' + n + ' ngày.', 'success'); renderAll(); }
         }
         if (k === 'save') {
@@ -2223,7 +2223,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           const v = dueVars(x.exam, x.due); let t = dueText(x);
           ['han_chot', 'ngay_thi', 'khu_vuc', 'thu'].forEach(function (n) { if (v[n]) t = t.split(v[n]).join('{' + n + '}'); });
           if (!t.trim()) { toast('Nội dung đang trống.', 'error'); return; }
-          if (t.indexOf('{han_chot}') < 0 && !confirm('Nội dung không có ngày hạn chốt "' + v.han_chot + '". Vẫn lưu làm mẫu?')) return;
+          if (t.indexOf('{han_chot}') < 0 && !await HOI.hoi('Nội dung không có ngày hạn chốt "' + v.han_chot + '". Vẫn lưu làm mẫu?')) return;
           busy(b, true); const ok = await saveTpl({ due: t === DUE_TPL ? '' : t }); busy(b, false);
           if (ok) { x.text = ''; redrawDue(); toast('Đã lưu làm mẫu cho mọi ngày thi.', 'success'); }
         }
@@ -2350,7 +2350,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       }
       $('mrCodeSel').addEventListener('click', async function () {
         const keys = Object.keys(SEL);
-        if (!confirm('Đánh dấu ' + keys.length + ' bạn đã chọn là ĐÃ CẤP mã kích hoạt?')) return;
+        if (!await HOI.hoi('Đánh dấu ' + keys.length + ' bạn đã chọn là ĐÃ CẤP mã kích hoạt?')) return;
         const btn = this; busy(btn, true); let ok = 0;
         try { ok = await markCode(keys, true); SEL = {}; } catch (err) { toast(err.message, 'error'); }
         busy(btn, false); renderStudents();
@@ -2360,7 +2360,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const hide = $('mrF').value !== 'hidden';
         const recs = Object.keys(SEL).filter(function (k) { return BYKEY[k]; }).map(function (k) { const r = clone(BYKEY[k].rec); r.hidden = hide; return r; });
         if (!recs.length) return;
-        if (hide && !confirm('Ẩn ' + recs.length + ' hàng đã chọn? (Bỏ qua: không tính trùng, không chiếm chỗ ca thi)')) return;
+        if (hide && !await HOI.hoi('Ẩn ' + recs.length + ' hàng đã chọn? (Bỏ qua: không tính trùng, không chiếm chỗ ca thi)')) return;
         const btn = this; busy(btn, true);
         try { await saveRecs(recs); SEL = {}; renderStudents(); toast((hide ? 'Đã ẩn ' : 'Đã hiện lại ') + recs.length + ' hàng.', 'success'); }
         catch (err) { toast(err.message, 'error'); }
@@ -2369,12 +2369,12 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
 
       /* ================= CHI TIẾT / SỬA HỌC VIÊN ================= */
       function isDirty() { return !!EDIT && JSON.stringify(EDIT.rec) !== EDIT.orig; }
-      function okToLeave() { return !isDirty() || confirm('Thông tin của ' + (EDIT.rec.name || 'học viên') + ' có thay đổi CHƯA LƯU. Bỏ các thay đổi đó?'); }
+      async function okToLeave() { return !isDirty() || await HOI.hoi('Thông tin của ' + (EDIT.rec.name || 'học viên') + ' có thay đổi CHƯA LƯU. Bỏ các thay đổi đó?'); }
       // Mở khung chi tiết bên phải (danh sách bên trái thu gọn)
-      function openDetail(key) {
+      async function openDetail(key) {
         const r = BYKEY[key];
         if (!r) return;
-        if (EDIT && EDIT.s.key !== key && !okToLeave()) return;
+        if (EDIT && EDIT.s.key !== key && !(await okToLeave())) return;
         if (S.tab !== 'students') { S.tab = 'students'; }
         EDIT = { s: r.s, rec: clone(r.rec) };
         EDIT.orig = JSON.stringify(EDIT.rec);
@@ -2387,9 +2387,9 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const tr = ROOT.querySelector('#mrBody tr.cur');
         if (tr && tr.scrollIntoViewIfNeeded) tr.scrollIntoViewIfNeeded(); else if (tr) tr.scrollIntoView({ block: 'nearest' });
       }
-      function closePanel(force) {
+      async function closePanel(force) {
         if (!EDIT) return;
-        if (!force && !okToLeave()) return;
+        if (!force && !(await okToLeave())) return;
         EDIT = null;
         $('mrSplit').classList.remove('open');
         $('mrFormDetail').classList.add('hidden');
@@ -2509,7 +2509,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         renderDSubs(); renderDFee(); refreshFlags(); lichDKLine();
         toast(status === CANCEL ? 'Đã đặt Hủy thi và bỏ hết ca. Bấm Lưu để ghi lại.' : 'Đã đặt Dời lịch và bỏ hết ca. Chọn ngày mới hoặc bấm 🪄 Gợi ý ca, rồi Lưu.', 'info');
       }
-      $('mrDCancel').addEventListener('click', function () { if (confirm('Hủy thi TẤT CẢ môn và bỏ hết ca đã xếp của học viên này?')) setAll(CANCEL); });
+      $('mrDCancel').addEventListener('click', async function () { if (await HOI.hoi('Hủy thi TẤT CẢ môn và bỏ hết ca đã xếp của học viên này?')) setAll(CANCEL); });
       $('mrDMove').addEventListener('click', function () { setAll(MOVE); });
       $('mrDInfo').addEventListener('change', function (e) {
         if (e.target.id === 'mrDZalo') { EDIT.rec.zaloOk = e.target.checked; syncZalo(); }
@@ -2559,8 +2559,8 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         await copyText(msgText(EDIT.s, EDIT.rec));
         toast('Đã sao chép thông tin (theo nội dung đang hiện trong cửa sổ).', 'success');
       });
-      $('mrDReset').addEventListener('click', function () {
-        if (!confirm('Lấy lại toàn bộ thông tin đúng như học viên điền trên form? (Ngày, ca, tiền bill, ghi chú, ẩn, thi lại cũng bị xóa)')) return;
+      $('mrDReset').addEventListener('click', async function () {
+        if (!await HOI.hoi('Lấy lại toàn bộ thông tin đúng như học viên điền trên form? (Ngày, ca, tiền bill, ghi chú, ẩn, thi lại cũng bị xóa)')) return;
         EDIT.rec = baseRec(EDIT.s); fillDetail();
       });
       $('mrFormDetail').addEventListener('submit', async function (e) {
@@ -2572,7 +2572,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           if (!x.date || !x.ca || x.ttThi === CANCEL) return false;
           return (u[x.date + '|' + x.ca] || 0) >= capOf(rec.side, x.date, x.ca);
         });
-        if (over.length && !confirm('Ca ' + over.map(function (x) { return x.mon + ' ' + x.date + ' ' + x.ca; }).join(', ') + ' đã đủ chỗ hoặc đóng. Vẫn lưu?')) return;
+        if (over.length && !await HOI.hoi('Ca ' + over.map(function (x) { return x.mon + ' ' + x.date + ' ' + x.ca; }).join(', ') + ' đã đủ chỗ hoặc đóng. Vẫn lưu?')) return;
         busy(btn, true, 'Đang lưu...');
         try {
           EDIT.orig = JSON.stringify(EDIT.rec);   // coi như đã lưu -> khung chi tiết tự làm mới
@@ -2941,8 +2941,8 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const names = Array.prototype.filter.call(ROOT.querySelectorAll('#mrCPick [data-ci]'), function (c) { return c.checked; })
           .map(function (c) { const sel = ROOT.querySelector('#mrCPick [data-cs="' + c.dataset.ci + '"]'); return sel ? sel.value : ''; }).filter(Boolean);
         if (!names.length) { toast('Chưa chọn môn nào để cấp mã.', 'error'); return; }
-        if (names.length !== new Set(names).size && !confirm('Có môn bị chọn trùng, sẽ cấp nhiều mã cho cùng môn. Tiếp tục?')) return;
-        if (!confirm('Cấp ' + names.length + ' mã cho ' + (EDIT.rec.name || 'học viên') + '?\n' + names.join('\n'))) return;
+        const trung = names.length !== new Set(names).size;
+        if (!HOI.lanNua(this, (trung ? '⚠ Có môn trùng · ' : '') + 'Ấn lần nữa để cấp ' + names.length + ' mã', EDIT.s.key + names.join())) return;   // cấp mã: ấn thêm lần nữa là cấp
         const btn = this; busy(btn, true, 'Đang cấp...');
         try {
           const res = await WCB.call('mosIssue', { subjects: names, to: $('mrCTo').value.trim() });
@@ -3172,7 +3172,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       });
       $('mrSetReset').addEventListener('click', async function () {
         if (!SET) return;
-        if (!confirm('Bỏ cài đặt môn & lệ phí trên web của bảng mã này và đọc lại thẻ "Hạng Mục"?')) return;
+        if (!await HOI.hoi('Bỏ cài đặt môn & lệ phí trên web của bảng mã này và đọc lại thẻ "Hạng Mục"?')) return;
         const btn = this; busy(btn, true);
         try { const r = await WCB.call('mregCfgSave', { profile: SET.profile, cfg: null }); toast(r.message, 'success'); closeModals(); await afterSetSaved(); }
         catch (err) { toast(err.message, 'error'); }
@@ -3268,7 +3268,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const errs = rows.filter(function (x) { return has(x.r, 'r') || has(x.r, 'p'); }).length;
         const had = offOf(date).length;
         const names = skip.slice(0, 15).map(function (x) { return '   - ' + x.r.rec.name; }).join('\n') + (skip.length > 15 ? '\n   ...' : '');
-        if (!confirm('Đưa ' + rows.length + ' học viên ĐỦ LỆ PHÍ ngày ' + date + ' (' + SIDES[S.side] + ') vào danh sách chính thức?' +
+        if (!await HOI.hoi('Đưa ' + rows.length + ' học viên ĐỦ LỆ PHÍ ngày ' + date + ' (' + SIDES[S.side] + ') vào danh sách chính thức?' +
           (skip.length ? '\n• Bỏ qua ' + skip.length + ' học viên chưa đủ lệ phí:\n' + names : '') +
           (had ? '\n• Ngày này đã có ' + had + ' dòng: sẽ thay bằng danh sách mới (phòng thi đã nhập được giữ lại).' : '') +
           (errs ? '\n• ⚠️ ' + errs + ' học viên còn lỗi thông tin (vẫn đưa vào, tô màu để bạn sửa).' : ''))) return;
@@ -3294,7 +3294,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         if (Object.keys(ROOM_EDIT).length) { toast('Có phòng thi chưa lưu. Bấm 💾 Lưu phòng thi trước.', 'error'); return; }
         const by = {}; (D.official || []).forEach(function (o) { const a = o.cells[0] || '(chưa ghi khu vực)'; by[a] = (by[a] || 0) + 1; });
         const lines = Object.keys(by).map(function (a) { return '   - ' + a + ': ' + by[a] + ' dòng'; }).join('\n');
-        if (!confirm('Đưa danh sách chính thức của file "' + D.file.name + '" vào file chốt năm?\n' + (lines || '   (danh sách chính thức đang trống)') +
+        if (!await HOI.hoi('Đưa danh sách chính thức của file "' + D.file.name + '" vào file chốt năm?\n' + (lines || '   (danh sách chính thức đang trống)') +
           '\n\n• Mỗi tháng thi 1 thẻ, chưa có thì tự tạo.\n• Ai đã có thì cập nhật, không thêm trùng.\n• Ai không còn trong danh sách chính thức thì ghi "Đã rút khỏi danh sách", không xóa dòng.')) return;
         const btn = this, id = S.fileId; busy(btn, true, 'Đang đưa...');
         try {
@@ -3363,7 +3363,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       async function pushOut(ids, btn) {
         const list = (D.official || []).filter(function (o) { return ids.indexOf(o.id) >= 0; });
         if (!list.length) return;
-        if (!confirm('Đẩy ' + list.length + ' học viên ra khỏi danh sách chính thức?\n' + list.slice(0, 15).map(function (o) { return '   - ' + o.cells[3] + ' (' + o.cells[1] + ')'; }).join('\n') +
+        if (!await HOI.hoi('Đẩy ' + list.length + ' học viên ra khỏi danh sách chính thức?\n' + list.slice(0, 15).map(function (o) { return '   - ' + o.cells[3] + ' (' + o.cells[1] + ')'; }).join('\n') +
           '\n\nLịch đã xếp trong web vẫn giữ nguyên. Lưu ý: bấm "↻ Cập nhật lại từ xếp lịch" sẽ đưa lại người còn xếp ngày đó và đủ lệ phí.')) return;
         busy(btn, true);
         try {
@@ -3511,7 +3511,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         if (!MV.plan) { toast(MV.mode === 'new' ? 'Nhập ngày mới hợp lệ (dd/mm/yyyy), chưa có trong lịch.' : 'Chưa chọn được ngày đích.', 'error'); return; }
         const close = $('mrMVClose').checked;
         const label = MV.mode === 'cancel' ? 'Bên tổ chức hủy ngày ' + MV.from : 'Bên tổ chức đổi ngày ' + MV.from + ' → ' + MV.to;
-        if (!confirm(label + ': áp dụng cho ' + MV.plan.length + ' môn' + (close ? ' và đóng ngày ' + MV.from : '') + '?')) return;
+        if (!await HOI.hoi(label + ': áp dụng cho ' + MV.plan.length + ' môn' + (close ? ' và đóng ngày ' + MV.from : '') + '?')) return;
         const btn = this; busy(btn, true, 'Đang lưu...');
         try {
           // 1) Lịch: thêm ngày mới / đóng ngày cũ
@@ -3608,7 +3608,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         if (!tot) { toast('Chưa nhập số slot trả lại.', 'error'); return; }
         const all = RET.rows.every(function (r) { return r.cap != null && r.cap - r.ret === 0; });
         const dl = retDeadline(RET.date);
-        if (!confirm((all ? 'Trả HẾT slot = HỦY ngày thi ' + RET.date + '. ' : 'Trả ' + tot + ' slot của ngày ' + RET.date + '. ') + (dl.over ? '(Đã quá hạn trả ' + dl.text + ') ' : '') + 'Duyệt?')) return;
+        if (!await HOI.hoi((all ? 'Trả HẾT slot = HỦY ngày thi ' + RET.date + '. ' : 'Trả ' + tot + ' slot của ngày ' + RET.date + '. ') + (dl.over ? '(Đã quá hạn trả ' + dl.text + ') ' : '') + 'Duyệt?')) return;
         const btn = this; busy(btn, true, 'Đang lưu...');
         try {
           const entries = lichOf(RET.side).map(function (e) {

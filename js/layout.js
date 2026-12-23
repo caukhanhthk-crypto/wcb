@@ -647,8 +647,8 @@ body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index
     renderSidebar();
     bindMobileMenu();
     bindMiniToggle();
-    document.getElementById('logoutBtn').addEventListener('click', function () {
-      if (confirm('Bạn muốn đăng xuất?')) WCB.logout();
+    document.getElementById('logoutBtn').addEventListener('click', async function () {
+      if (await HOI.hoi('Bạn muốn đăng xuất?')) WCB.logout();
     });
     document.querySelectorAll('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
     document.querySelectorAll('[data-app-name]').forEach(function (el) { el.textContent = WCB_CONFIG.APP_NAME + ' · ' + WCB_CONFIG.APP_FULLNAME; });

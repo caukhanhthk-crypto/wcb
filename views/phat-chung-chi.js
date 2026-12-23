@@ -355,7 +355,7 @@
         }
         if (b.dataset.del) {
           const f = (CACHE.files || []).find(function (x) { return x.id === b.dataset.del; });
-          if (!confirm('Bỏ file "' + (f ? f.name : '') + '" khỏi danh sách?\nHọc viên trong file này sẽ không tra cứu / điền được nữa. File Google Sheet vẫn còn nguyên.')) return;
+          if (!await HOI.hoi('Bỏ file "' + (f ? f.name : '') + '" khỏi danh sách?\nHọc viên trong file này sẽ không tra cứu / điền được nữa. File Google Sheet vẫn còn nguyên.')) return;
           busy(b, true);
           try { const r = await WCB.call('certRemoveFile', { id: b.dataset.del }); CACHE.files = r.files; drawFiles(); toast(r.message, 'success'); loadList(); }
           catch (er) { toast(er.message, 'error'); busy(b, false); }
@@ -617,10 +617,10 @@
         if (b.dataset.to) {
           const x = (CACHE.pack || []).find(function (y) { return y.key === tr.dataset.k; });
           const msg = { hold: 'Bảo lưu "' + (x ? x.who : '') + '"? Gói này sẽ rời danh sách đóng gói.', wait: '', ship: 'Hoàn tác: đưa gói này về 🚚 Vận chuyển?' }[b.dataset.to];
-          if (msg && !confirm(msg)) return;
+          if (msg && !await HOI.hoi(msg)) return;
           setStatus([tr.dataset.k], b.dataset.to, b);
         } else if (b.dataset.rv) {
-          if (b.dataset.rv === 'add' && !confirm('Thêm trường hợp này thành 1 gói mới trong 📦 Chờ đóng gói?')) return;
+          if (b.dataset.rv === 'add' && !await HOI.hoi('Thêm trường hợp này thành 1 gói mới trong 📦 Chờ đóng gói?')) return;
           busy(b, true);
           try { const r = await WCB.call('certReviewAct', { rk: tr.dataset.rk, act: b.dataset.rv }); toast(r.message, 'success'); await loadPack(); }
           catch (er) { toast(er.message, 'error'); busy(b, false); }
@@ -644,10 +644,10 @@
         } catch (e) { toast(e.message, 'error'); }
         busy(b, false);
       });
-      $('pkApprove').addEventListener('click', function () {
+      $('pkApprove').addEventListener('click', async function () {
         const keys = (CACHE.pack || []).filter(function (x) { return stOf(x) === 'wait' && x.done === '1'; }).map(function (x) { return x.key; });
         if (!keys.length) { toast('Chưa tích ✔ Đã đóng dòng nào.', 'error'); return; }
-        if (!confirm('Duyệt ' + keys.length + ' gói đã đóng, chuyển sang 🚚 Vận chuyển?')) return;
+        if (!await HOI.hoi('Duyệt ' + keys.length + ' gói đã đóng, chuyển sang 🚚 Vận chuyển?')) return;
         setStatus(keys, 'ship', this);
       });
       // 🚚 Vận chuyển: chọn, sao chép, chốt đã gửi
@@ -665,10 +665,10 @@
         const tsv = rows.map(function (x) { return [x.vName, x.vPhone, x.vAddr, x.vItem, x.vQty, x.vWeight].map(function (c) { return String(c || '').replace(/[\t\n]+/g, ' '); }).join('\t'); }).join('\n');
         navigator.clipboard.writeText(tsv).then(function () { toast('Đã sao chép ' + rows.length + ' dòng' + (Object.keys(SEL).length ? ' đã chọn' : '') + '. Dán vào Excel / file Viettel Post.', 'success'); }, function () { toast('Không sao chép được.', 'error'); });
       });
-      $('pkSend').addEventListener('click', function () {
+      $('pkSend').addEventListener('click', async function () {
         const keys = Object.keys(SEL);
         if (!keys.length) { toast('Tích chọn các gói đã gửi hàng trước.', 'error'); return; }
-        if (!confirm('Chốt ' + keys.length + ' gói là ĐÃ GỬI? Các gói này chuyển sang ✅ Đã gửi.')) return;
+        if (!await HOI.hoi('Chốt ' + keys.length + ' gói là ĐÃ GỬI? Các gói này chuyển sang ✅ Đã gửi.')) return;
         keys.forEach(function (k) { delete SEL[k]; });
         setStatus(keys, 'sent', this);
       });
