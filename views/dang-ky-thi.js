@@ -1,5 +1,5 @@
 /*********************************************************
- *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 3.1 — màu đồng bộ giao diện "Kim": thẻ file, cất gọn, bản đồ nhiệt ca)
+ *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 3.9 — Việc cần xử lý chỉ hiện việc còn thiếu; hồ sơ: đầu và cuối khung luôn hiện, chỉ phần giữa cuộn; khung Việc cần xử lý 6 bước ở cột phải, thu gọn được thành biểu tượng; gộp Lịch & ca với Ngày thi)
  *  - Danh sách file Google Sheet đăng ký (dán link → Duyệt → lưu lại)
  *  - Mở file: chia Hà Nội / TP.HCM; xem, đánh dấu lỗi, lọc trùng, sửa học viên;
  *    ẩn hàng; đánh dấu đăng ký thi lại; xem bill ngay trong web;
@@ -14,6 +14,9 @@
   /* ✏️ Có thể sửa */
   const BIRTH_YEAR_WARN = 2009;      // sinh từ năm này trở đi -> đánh dấu 🟡 (có thể là học sinh THPT)
   const PAGE_SIZE = 200;             // số học viên hiện mỗi lần
+
+  /* ✏️ Có thể sửa: màu 6 bước trong khung Việc cần xử lý (Kiểm tra, Xếp ca, Lệ phí, Mã kích hoạt, Nhóm Zalo, DS chính thức) */
+  const FLOW_COLOR = ['#b91c1c', '#b45309', '#be123c', '#0369a1', '#6d28d9', '#7a4f00'];
 
   /* ✏️ Có thể sửa: chữ trên ẢNH thông tin học viên (nút 🖼) */
   const CARD_TITLE = 'PHIẾU THÔNG TIN ĐĂNG KÝ THI MOS';
@@ -562,6 +565,126 @@ body.mr-pro .mr-cell.used { background: #f3ead6; color: #6e5420; border-color: t
 body.mr-pro .mr-cell.near { background: #fde68a; color: #78350f; border-color: transparent; }
 body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #f87171; }
 @media (max-width: 700px) { body.mr-pro .mr-grid2 { grid-template-columns: 1fr; } body.mr-pro .mr-strip .input { width: 100%; } body.mr-pro .mr-vr { display: none; } body.mr-pro .mr-cards { grid-template-columns: 1fr; } }
+
+/* =====================================================================
+   BỐ CỤC 3.6
+   ✏️ Màu từng bước nằm ở FLOW_COLOR (tìm chữ FLOW_COLOR)
+   ===================================================================== */
+/* Khung "Việc cần xử lý" ở cột phải: 6 bước xếp dọc */
+.fl-c { position: relative; padding: 8px 14px 10px; border-top: 1px solid #f1ede6; cursor: pointer; }
+.fl-c:hover { background: #faf8f3; }
+.fl-c.on { background: #fde8e8; box-shadow: inset 3px 0 0 #dc2626; }
+.fl-h { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #3f3a33; }
+.fl-h i { font-style: normal; font-weight: 700; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; background: var(--fc); color: #fff; flex: none; }
+.fl-c.done .fl-h i { background: #2f7d4f; }
+.fl-h > span { font-weight: 700; white-space: nowrap; }
+.fl-n { margin-left: auto; display: flex; align-items: baseline; gap: 5px; min-width: 0; white-space: nowrap; }
+.fl-n b { font-size: 17px; line-height: 1; color: var(--fc); }
+.fl-n em { font-style: normal; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+.fl-n em b { font-size: inherit; color: inherit; line-height: inherit; }
+.fl-c.done .fl-n { color: #2f7d4f; font-weight: 600; }
+.fl-bar { position: absolute; left: 42px; right: 14px; bottom: 3px; height: 3px; border-radius: 3px; background: #eee9e0; overflow: hidden; }
+.fl-bar u { display: block; height: 100%; background: #2f7d4f; }
+.fl-s { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 2px 28px; }
+.fl-s:empty { display: none; }
+.fl-s span { font-size: 11.5px; font-weight: 600; border: 1px solid #e2dbcf; background: #fff; color: #3f3a33; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.fl-s span:hover { border-color: #a86b00; color: #a86b00; }
+.fl-s span.on { background: #dc2626; border-color: #dc2626; color: #fff; }
+body.mr-pro .hm-h b, body.mr-pro .hm-h .mr-link { white-space: nowrap; }
+body.mr-pro .mr-table .mr-tag { line-height: 14px; vertical-align: top; margin-top: 1px; }
+/* Khung đã thu gọn -> còn 1 biểu tượng tròn */
+.mr-ico { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #ece7de; background: #fff; box-shadow: 0 4px 12px rgba(60,48,25,.12); font-size: 19px; line-height: 1; cursor: pointer; align-self: flex-end; display: grid; place-items: center; }
+.mr-ico.hidden { display: none; }
+.mr-ico:hover { border-color: #a86b00; background: #fff4d6; }
+.mr-ico em { position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #dc2626; color: #fff; font: 700 11.5px/19px system-ui, sans-serif; box-sizing: border-box; }
+.mr-ico em:empty { display: none; }
+body.mr-pro .mr-split.noside:not(.open) { grid-template-columns: minmax(0, 1fr) 46px; gap: 12px; }
+body.mr-pro .mr-split.noside .mr-side { padding-top: 6px; }
+@media (max-width: 1200px) {   /* màn hẹp: khung việc nằm TRÊN danh sách, khung sức chứa nằm dưới */
+  body.mr-pro .mr-split:not(.open), body.mr-pro .mr-split.noside:not(.open) { grid-template-columns: minmax(0, 1fr); }
+  body.mr-pro .mr-split:not(.open) .mr-side { display: contents; }
+  body.mr-pro #mrTodo, body.mr-pro #mrTodoOn { order: -1; } body.mr-pro .mr-ico { justify-self: end; }
+}
+/* Hàng dưới ô lọc: chip bên trái, nút việc bên phải */
+body.mr-pro .mr-bar2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 14px; background: #f7f5f1; border-bottom: 1px solid var(--p-line); }
+body.mr-pro .mr-bar2 .mr-stats { padding: 0; border: 0; background: none; flex: 1 1 auto; }
+body.mr-pro #mrPStudents .toolbar { padding: 10px 14px; flex-wrap: nowrap; border-bottom: 0; }
+body.mr-pro #mrPStudents .toolbar #mrQ { flex: 1 1 150px; min-width: 120px; }
+body.mr-pro #mrPStudents .toolbar select.input { flex: 0 1 142px; padding-left: 10px; padding-right: 4px; font-size: 13px; min-width: 0; text-overflow: ellipsis; }
+body.mr-pro .mr-split.open { grid-template-columns: 400px minmax(0, 1fr); }
+body.mr-pro .mr-split.open #mrPStudents .toolbar { display: grid; grid-template-columns: 1fr 1fr; padding: 10px 12px; }
+body.mr-pro .mr-split.open #mrPStudents .toolbar > * { max-width: none; width: 100%; }
+body.mr-pro .mr-split.open .mr-tw { max-height: calc(100vh - 250px); }
+@media (max-width: 1100px) { body.mr-pro .mr-split.open { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { body.mr-pro #mrPStudents .toolbar { display: grid; grid-template-columns: 1fr 1fr; } body.mr-pro #mrPStudents .toolbar .input { max-width: none; width: 100%; } body.mr-pro #mrPStudents .toolbar #mrQ { grid-column: 1 / -1; } }
+/* 4 nút trên mỗi dòng xếp 2 x 2 để tên và lịch rộng hơn */
+body.mr-pro .mr-act.sq { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+body.mr-pro .mr-act.sq button { height: 23px; padding: 0; line-height: 21px; }
+.mr-ldk { font-size: 11.5px; line-height: 15px; color: #3f3a33; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* ⚙️ Cài đặt gom 2 nút */
+.mr-gear { position: relative; display: inline-flex; }
+.mr-gear-p { position: absolute; right: 0; top: calc(100% + 6px); z-index: 210; background: #fff; border: 1px solid #ece7de; border-radius: 12px; box-shadow: 0 14px 34px rgba(60,48,25,.2); padding: 6px; display: flex; flex-direction: column; gap: 4px; min-width: 210px; }
+.mr-gear-p.hidden { display: none; }
+.mr-gear-p .btn { justify-content: flex-start; width: 100%; border-color: transparent !important; box-shadow: none !important; }
+.mr-gear-p .btn > span { width: 100%; text-align: left; }
+.mr-gear-p .btn small { display: block; font-weight: 500; color: #6a6358; }
+.mr-gear.solo #mrGearBtn, .mr-gear.solo #mrCfgBtn, .mr-gear.solo small { display: none !important; }
+.mr-gear.solo .mr-gear-p, .mr-gear.solo .mr-gear-p.hidden { display: contents !important; }
+.mr-gear.solo .mr-gear-p .btn { width: auto; border-color: #e2dbcf !important; }
+@media (max-width: 700px) { body.mr-pro .mr-actg:not(.hidden) { display: contents; } .mr-topacts .tx { display: none; } .mr-gear.solo .tx { display: inline; } .mr-gear-p { position: fixed; top: 110px; left: 12px; right: 12px; } }
+/* Hồ sơ học viên: thanh đầu ghim, chip từng bước, ô thông tin gọn */
+body.mr-pro .mr-dtop { position: sticky; top: -18px; z-index: 3; margin: -18px -18px 8px; padding: 10px 18px 8px; background: #fff; border-bottom: 1px solid var(--p-line); gap: 8px; }
+.mr-dt1 { display: flex; align-items: center; gap: 6px; width: 100%; }
+.mr-dt1 h3 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mr-dt1 .pos { font-size: 12px; color: #6a6358; white-space: nowrap; }
+.mr-dnav { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.mr-dnav button { font: inherit; font-size: 12.5px; font-weight: 700; border: 1px solid #f0c9a0; background: #fff7ec; color: #9a4a05; border-radius: 999px; padding: 3px 11px; cursor: pointer; }
+.mr-dnav button.ok { border-color: #bfe0cb; background: #eef7f1; color: #2f7d4f; }
+.mr-dnav button.bad { border-color: #f3b6bb; background: #fdf0f0; color: #b4232f; }
+.mr-flash { animation: mrFlash 1.2s; border-radius: 8px; }
+@keyframes mrFlash { 0%, 60% { background: #fef08a; } 100% { background: transparent; } }
+body.mr-pro #mrDInfo { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 10px; }
+body.mr-pro #mrDInfo .input { padding: 6px 9px; font-size: 13.5px; }
+body.mr-pro #mrDInfo label { margin-bottom: 2px; font-size: 12px; white-space: nowrap; }
+body.mr-pro #mrFormDetail .mr-sec { margin: 10px 0 6px; }
+body.mr-pro #mrFormDetail .mr-dwrap .mr-flaglist:empty { display: none; }
+body.mr-pro #mrFormDetail .mr-sec[data-sec=info] { margin-top: 0; }
+body.mr-pro #mrDInfo .field, body.mr-pro .mr-fee .field { gap: 2px; }
+body.mr-pro #view .mr-subs th { padding: 5px 8px; font-size: 11px; }
+body.mr-pro #mrDLang { padding-top: 5px; padding-bottom: 5px; font-size: 13.5px; }
+body.mr-pro .mr-foot { background: #fff; }
+@media (max-width: 700px) { body.mr-pro .mr-subs { min-width: 560px; } body.mr-pro .mr-foot { gap: 6px; padding: 8px 12px; } body.mr-pro .mr-foot .btn { padding: 6px 10px; font-size: 13px; } }
+body.mr-pro .mr-fee { display: grid; grid-template-columns: 170px 1fr 190px; gap: 8px 12px; }
+body.mr-pro .mr-fee .field { margin: 0; }
+body.mr-pro .mr-fee .full { grid-column: 1 / -1; }
+@media (max-width: 1350px) { body.mr-pro .mr-panel.with-bill #mrDInfo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { body.mr-pro #mrDInfo { grid-template-columns: 1fr 1fr; } body.mr-pro .mr-fee { grid-template-columns: 1fr 1fr; } }
+/* Hồ sơ là 1 khung cao vừa màn hình: phần đầu và hàng nút Lưu đứng yên, chỉ phần giữa (#mrDBody) cuộn.
+   Chiều cao --mr-ph do hàm fitPanel tính theo màn hình */
+body.mr-pro #mrFormDetail.mr-panel { top: var(--mr-pt, 12px); padding: 0; max-height: none; height: var(--mr-ph, calc(100vh - 24px)); overflow: hidden; }
+body.mr-pro #mrFormDetail.mr-panel:not(.hidden) { display: flex; flex-direction: column; }
+body.mr-pro #mrFormDetail .mr-dtop { position: static; flex: none; margin: 0; padding: 10px 18px 8px; }
+body.mr-pro #mrFormDetail .mr-dwrap { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 18px 14px; align-content: start; }
+body.mr-pro #mrFormDetail .mr-foot { position: static; flex: none; margin: 0; padding: 10px 18px; }
+@media (max-width: 1500px) { body.mr-pro #mrFormDetail.with-bill .mr-dwrap { grid-template-columns: minmax(0, 1fr); } }
+body.mr-pro .mr-dnav { width: auto; flex: 0 1 auto; }   /* màn rộng: chip từng bước và 4 nút nằm chung 1 hàng */
+body.mr-pro .mr-split.open #mrPStudents { position: sticky; top: var(--mr-pt, 12px); }
+body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)); }
+@media (min-width: 1501px) { body.mr-pro #mrFormDetail .mr-bill iframe { height: max(260px, calc(var(--mr-bh, 70vh) - 90px)); } }
+@media (max-width: 700px) { body.mr-pro #mrFormDetail .mr-dtop, body.mr-pro #mrFormDetail .mr-foot { padding: 8px 12px; } body.mr-pro #mrFormDetail .mr-dtop { gap: 6px; } body.mr-pro #mrFormDetail .mr-dtop > .mr-row, body.mr-pro .mr-dnav { flex-wrap: nowrap; overflow-x: auto; width: 100%; } body.mr-pro .mr-dnav button, body.mr-pro #mrFormDetail .mr-dtop .btn { flex: none; white-space: nowrap; } }
+/* Lịch & ca thi: khung sửa gập lại được */
+.mr-fold { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.mr-fold .card-title { margin: 0; }
+.mr-fold .mr-link { font-size: 13px; }
+#mrDLichDK { flex: 1 1 0; min-width: 200px; }
+.mr-help { font-size: 12.5px; color: #6a6358; margin-top: 4px; }
+.mr-help summary { cursor: pointer; font-weight: 700; color: #a86b00; width: max-content; }
+.mr-help[open] summary { margin-bottom: 4px; }
+/* DS chính thức: ngày thi còn bạn chưa đưa vào */
+.of-t { margin-top: 12px; border: 1px solid #f0dca6; background: #fffaf0; border-radius: 12px; padding: 10px 14px; }
+.of-r { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 0; border-top: 1px dashed #ecd9ab; font-size: 13.5px; }
+.of-r:first-of-type { border-top: 0; }
+.of-r .g { flex: 1; min-width: 190px; }
 `,
 
     html: `
@@ -572,14 +695,18 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
   </span>
   <span id="mrActWork" class="mr-actg hidden">
     <span class="mr-seg" id="mrSideTabs"></span>
-    <a class="btn btn-ghost btn-sm" id="mrSheetLink" target="_blank" rel="noopener">🔗 Google Sheet</a>
-    <button class="btn btn-ghost btn-sm" id="mrCfgBtn" type="button" title="Bảng mã, khu vực, kiểu xếp">⚙️ Cài đặt</button>
+    <a class="btn btn-ghost btn-sm" id="mrSheetLink" target="_blank" rel="noopener">🔗 <span class="tx">Google Sheet</span></a>
     <button class="btn btn-ghost btn-sm" id="mrReload" type="button" title="Tải lại từ Google Sheet">↻</button>
   </span>
   <span class="mr-actg">
-    <span class="mr-nw"><button class="btn btn-ghost btn-sm" id="mrNotesBtn" type="button" title="Link nhóm Zalo, thông tin hay dùng – bấm để sao chép">📌 Ghi nhớ</button>
+    <span class="mr-nw"><button class="btn btn-ghost btn-sm" id="mrNotesBtn" type="button" title="Link nhóm Zalo, thông tin hay dùng – bấm để sao chép">📌 <span class="tx">Ghi nhớ</span></button>
       <div class="mr-np hidden" id="mrNotesPanel"></div></span>
-    <button class="btn btn-ghost btn-sm" id="mrSetBtn" type="button" title="Môn thi, lệ phí thi, gợi ý trạng thái">🧾 Môn &amp; lệ phí</button>
+    <!-- ⚙️ Cài đặt: ở danh sách file chỉ có Môn & lệ phí nên hiện thẳng nút đó (class solo) -->
+    <span class="mr-gear solo" id="mrGear"><button class="btn btn-ghost btn-sm" id="mrGearBtn" type="button" title="Cài đặt file, môn thi, lệ phí">⚙️ <span class="tx">Cài đặt</span> ▾</button>
+      <span class="mr-gear-p hidden" id="mrGearP">
+        <button class="btn btn-ghost btn-sm" id="mrSetBtn" type="button" title="Môn thi, lệ phí thi, gợi ý trạng thái"><span>🧾 Môn &amp; lệ phí<small>Môn thi, tiền, hạn chốt, mẫu tin nhắn</small></span></button>
+        <button class="btn btn-ghost btn-sm" id="mrCfgBtn" type="button" title="Bảng mã, khu vực, kiểu xếp"><span>⚙️ Cài đặt file này<small>Bảng mã, khu vực, kiểu xếp</small></span></button>
+      </span></span>
   </span>
   <button class="btn back-btn hidden" id="mrBack" type="button" title="Về danh sách file">← Quay lại</button>
 </div>
@@ -616,9 +743,8 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
 <div id="mrWork" class="hidden" style="display:flex;flex-direction:column;gap:12px">
   <div class="mr-utabs" id="mrSubTabs">
     <button class="mr-tab" data-tab="students" type="button">Học viên <span class="n" id="mrTnS"></span></button>
-    <button class="mr-tab" data-tab="slots" type="button">Lịch &amp; ca</button>
-    <button class="mr-tab" data-tab="lich" type="button">Ngày thi <span class="n" id="mrTnL"></span></button>
-    <button class="mr-tab" data-tab="official" type="button">DS chính thức</button>
+    <button class="mr-tab" data-tab="slots" type="button">Lịch &amp; ca thi <span class="n" id="mrTnL"></span></button>
+    <button class="mr-tab" data-tab="official" type="button">DS chính thức <span class="n" id="mrTnO"></span></button>
     <span style="flex:1"></span>
     <span class="mr-faint" id="mrFileName" style="display:none"></span>
     <span class="mr-sync" id="mrSync"></span>
@@ -638,6 +764,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         <option value="p">🟣 Trùng CCCD / Gmail / SĐT</option>
         <option value="unsched">📅 Chưa xếp đủ</option>
         <option value="sched">✔ Đã xếp đủ</option>
+        <option value="paid">💰 Đủ lệ phí</option>
         <option value="unpaid">💸 Chưa đủ lệ phí</option>
         <option value="nofee">🚫 Chưa có lệ phí</option>
         <option value="partfee">🪙 Mới cọc / còn thiếu lệ phí</option>
@@ -655,12 +782,13 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         <option value="">↕ Theo thứ tự form</option>
         <option value="new">🆕 Mới đăng ký lên đầu</option>
       </select>
-      <span class="mr-grow"></span>
-      <button class="btn btn-ghost hidden" id="mrCodeSel" type="button">✅ Đã cấp mã cho hàng đã chọn</button>
-      <button class="btn btn-ghost hidden" id="mrHideSel" type="button">🙈 Ẩn hàng đã chọn</button>
-      <button class="btn btn-primary" id="mrSuggest" type="button">✦ Gợi ý xếp ca</button>
     </div>
-    <div class="mr-stats" id="mrStats" style="margin-bottom:8px"></div>
+    <div class="mr-bar2">
+      <div class="mr-stats" id="mrStats"></div>
+      <button class="btn btn-ghost btn-sm hidden" id="mrCodeSel" type="button">✅ Đã cấp mã cho hàng đã chọn</button>
+      <button class="btn btn-ghost btn-sm hidden" id="mrHideSel" type="button">🙈 Ẩn hàng đã chọn</button>
+      <button class="btn btn-primary btn-sm" id="mrSuggest" type="button" title="Đang chọn hàng nào thì chỉ gợi ý cho hàng đó">✦ Gợi ý xếp ca</button>
+    </div>
     <div class="mr-banner hidden" id="mrGroupBar"></div>
     <div class="mr-banner hidden" id="mrDayBar" style="background:rgba(224,242,254,.95);color:#075985"></div>
     <div class="mr-due-box hidden" id="mrDueBox"></div>
@@ -676,20 +804,25 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
   <!-- Khung chi tiết học viên (bên phải) -->
   <form class="card glass mr-panel hidden" id="mrFormDetail" autocomplete="off">
     <div class="mr-dtop">
-      <h3 id="mrDTitle"></h3>
+      <div class="mr-dt1">
+        <button class="btn btn-ghost btn-sm" type="button" id="mrDPrev" title="Học viên trước trong danh sách đang lọc">◀</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="mrDNext" title="Học viên kế tiếp trong danh sách đang lọc">▶</button>
+        <h3 id="mrDTitle"></h3><span class="pos" id="mrDPos"></span>
+        <button class="btn btn-ghost btn-sm" type="button" id="mrDX" title="Đóng (Esc)">✖</button>
+      </div>
+      <div class="mr-dnav" id="mrDNav"></div>
       <div class="mr-row">
         <button class="btn btn-ghost btn-sm" type="button" id="mrDBillToggle">🧾 Hiện bill</button>
         <button class="btn btn-ghost btn-sm" type="button" id="mrDCode">🔑 Cấp mã kích hoạt</button>
         <button class="btn btn-ghost btn-sm" type="button" id="mrDImg">🖼 Sao chép ảnh</button>
         <button class="btn btn-ghost btn-sm" type="button" id="mrDCopy">📋 Sao chép chữ</button>
-        <button class="btn btn-ghost btn-sm" type="button" id="mrDX" title="Đóng (Esc)">✖</button>
       </div>
     </div>
-    <div class="mr-dwrap">
+    <div class="mr-dwrap" id="mrDBody">
       <div>
         <div class="mr-flaglist" id="mrDFlags"></div>
 
-        <div class="mr-sec">Thông tin học viên</div>
+        <div class="mr-sec" data-sec="info">Thông tin học viên</div>
         <div class="mr-grid" id="mrDInfo"></div>
         <div class="mr-checks">
           <label title="Người đã thi trước đây (trượt) nay đăng ký thi lại: không tính là đăng ký trùng"><input type="checkbox" id="mrDRetake"> 🔁 Đăng ký thi lại (không tính trùng)</label>
@@ -698,7 +831,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         </div>
         <div class="mr-nobill hidden" id="mrDNoBill"></div>
 
-        <div class="mr-sec">Đăng ký & xếp lịch</div>
+        <div class="mr-sec" data-sec="ca">Đăng ký & xếp lịch</div>
         <div class="mr-row" style="margin-bottom:6px">
           <label class="mr-note">Ngôn ngữ</label>
           <select class="input" id="mrDLang" style="width:auto"><option value="TV">TV · Tiếng Việt</option><option value="TA">TA · Tiếng Anh</option></select>
@@ -717,13 +850,13 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         </div>
         <div class="mr-note" id="mrDSugMsg" style="margin-top:4px"></div>
 
-        <div class="mr-sec">Lệ phí</div>
-        <div class="mr-grid">
+        <div class="mr-sec" data-sec="fee">Lệ phí & ghi chú</div>
+        <div class="mr-fee">
           <div class="field"><label for="mrDAmt">Số tiền đã chuyển (đ)</label><input class="input" id="mrDAmt" placeholder="vd 960000 hoặc 960k"></div>
           <div class="field"><label>Phải đóng / cọc</label><div id="mrDNeed" class="mr-note"></div></div>
           <div class="field"><label for="mrDFee">Trạng thái lệ phí</label><select class="input" id="mrDFee"></select></div>
+          <div class="field full"><label for="mrDNote">Ghi chú</label><textarea class="input" id="mrDNote" style="min-height:52px"></textarea></div>
         </div>
-        <div class="field" style="margin-top:8px"><label for="mrDNote">Ghi chú</label><textarea class="input" id="mrDNote" style="min-height:60px"></textarea></div>
       </div>
 
       <div class="mr-bill" id="mrDBill"></div>
@@ -733,30 +866,50 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       <button class="btn btn-ghost" type="button" id="mrDReset" title="Bỏ mọi chỉnh sửa, lấy lại đúng như học viên điền trên form">↺ Lấy lại theo form</button>
       <div class="mr-row">
         <button class="btn btn-ghost" type="button" id="mrDClose">Đóng</button>
-        <button class="btn btn-primary" type="submit" id="mrDSave">💾 Lưu</button>
+        <button class="btn btn-ghost" type="submit" id="mrDSave">💾 Lưu</button>
+        <button class="btn btn-primary" type="button" id="mrDSaveNext" title="Lưu rồi mở luôn học viên kế tiếp trong danh sách đang lọc">💾 Lưu & bạn kế tiếp ▶</button>
       </div>
     </div>
   </form>
 
-  <!-- Bên phải khi chưa mở học viên: bản đồ nhiệt ca thi + việc cần xử lý -->
+  <!-- Bên phải khi chưa mở học viên: bản đồ nhiệt ca thi (ẩn / hiện được) -->
   <div class="mr-side" id="mrPOverWrap">
+    <button class="mr-ico hidden" id="mrSideOn" type="button" title="Hiện khung Sức chứa ca thi">📊</button>
     <div class="card glass" id="mrPOver"></div>
+    <!-- Việc cần xử lý: 6 bước, bấm 1 bước để lọc, bấm lại để bỏ lọc. Thu gọn thì còn biểu tượng ⏳ kèm số việc -->
+    <button class="mr-ico hidden" id="mrTodoOn" type="button" title="Mở khung Việc cần xử lý">⏳<em id="mrTodoN"></em></button>
     <div class="card glass mr-todo" id="mrTodo"></div>
   </div>
   </div>
 
   <!-- Lịch & ca -->
   <div class="card glass hidden" id="mrPSlots">
-    <div class="mr-row" style="justify-content:space-between"><div class="card-title">📊 Lịch & ca đang có</div><button class="mr-free" type="button" data-free>Xem slot còn trống</button></div>
-    <div class="card-sub">Mỗi ô: số môn đã xếp / sức chứa (bật nút bên phải để xem số slot còn trống). Bấm ô để xem danh sách. Ô viền nét đứt = ca đóng. Nút <b>↩ Trả slot</b>: trả lại slot chưa dùng, hạn trước ngày thi 2 tuần.</div>
+    <div class="mr-row" style="justify-content:space-between"><div class="card-title">📊 Lịch & ca thi</div><button class="mr-free" type="button" data-free>Xem slot còn trống</button></div>
+    <details class="mr-help" style="margin-bottom:8px"><summary>ⓘ Cách đọc bảng</summary>Mỗi ô: số môn đã xếp / sức chứa (bật nút bên phải để xem số slot còn trống). Bấm ô để xem danh sách. Ô viền nét đứt = ca đóng. Nút <b>↩ Trả slot</b>: trả lại slot chưa dùng, hạn trước ngày thi 2 tuần.</details>
     <div class="table-wrap"><table class="mr-cap"><thead id="mrCapHead"></thead><tbody id="mrCapBody"></tbody></table></div>
+  </div>
+
+  <!-- Sửa ngày thi & sức chứa (cùng tab Lịch & ca thi) -->
+  <div class="card glass hidden" id="mrPLich">
+    <div class="mr-fold" id="mrLichFold"><div class="card-title">✏️ Sửa ngày thi & sức chứa ca</div><span class="mr-chip y hidden" id="mrLichDirty">Chưa lưu</span><span style="flex:1"></span><span class="mr-link" id="mrLichTg">Mở ▼</span></div>
+    <div id="mrLichIn" class="hidden" style="margin-top:10px">
+    <div class="card-sub">Sức chứa: để <b>trống</b> = không giới hạn · <b>0</b> = đóng ca. Ngày ghi dạng dd/mm/yyyy.</div>
+    <div class="mr-note" id="mrLichNote" style="margin-bottom:8px"></div>
+    <div class="table-wrap"><table class="mr-lich"><thead id="mrLichHead"></thead><tbody id="mrLichBody"></tbody></table></div>
+    <div class="mr-row" style="margin-top:10px">
+      <button class="btn btn-ghost btn-sm" id="mrLichAdd" type="button">＋ Thêm ngày</button>
+      <button class="btn btn-ghost btn-sm" id="mrLichSeed" type="button">⤓ Nạp ngày từ Hạng Mục cũ của file</button>
+      <button class="btn btn-primary btn-sm" id="mrLichSave" type="button">💾 Lưu lịch</button>
+      <button class="btn btn-ghost btn-sm hidden" id="mrLichUndo" type="button">↺ Bỏ thay đổi</button>
+    </div>
+    </div>
   </div>
 
   <!-- Danh sách thi chính thức -->
   <div class="card glass hidden" id="mrPOff">
     <div class="mr-row" style="justify-content:space-between">
       <div><div class="card-title">📋 Danh sách thi chính thức</div>
-        <div class="card-sub" style="margin-bottom:0">Lưu ở thẻ <b>Danh sách chính thức</b> trong file (cột T = Phòng thi, cột Y = Địa chỉ xuất hóa đơn). Chỉ học viên <b>đủ lệ phí</b> được đưa vào: lọc "Xếp ngày …" ở tab 👥 Học viên → nút <b>📋 Đưa vào DS chính thức</b>. Chữ đỏ / tím = lỗi thông tin như bảng học viên.</div></div>
+        <details class="mr-help"><summary>ⓘ Hướng dẫn</summary>Lưu ở thẻ <b>Danh sách chính thức</b> trong file (cột T = Phòng thi, cột Y = Địa chỉ xuất hóa đơn). Chỉ học viên <b>đủ lệ phí</b> được đưa vào: lọc "Xếp ngày …" ở tab 👥 Học viên → nút <b>📋 Đưa vào DS chính thức</b>. Chữ đỏ / tím = lỗi thông tin như bảng học viên.</details></div>
       <div class="mr-row">
         <select class="input" id="mrOffDate" style="width:auto"></select>
         <button class="btn btn-danger hidden" id="mrOffOut" type="button">⛔ Đẩy ra khỏi DS</button>
@@ -769,20 +922,8 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       <span id="mrOffYearLinks"></span>
       <span class="mr-note" id="mrOffYearMsg">Chép cả 4 khu vực (HN, HCM, ĐN, HP) sang file chốt, mỗi tháng thi 1 thẻ. Bấm lại nhiều lần không bị trùng.</span>
     </div>
+    <div id="mrOffTodo"></div>
     <div id="mrOffBody" style="margin-top:10px"></div>
-  </div>
-
-  <!-- Ngày thi -->
-  <div class="card glass hidden" id="mrPLich">
-    <div class="card-title">🗓 Ngày thi & sức chứa ca</div>
-    <div class="card-sub">Sức chứa: để <b>trống</b> = không giới hạn · <b>0</b> = đóng ca. Ngày ghi dạng dd/mm/yyyy.</div>
-    <div class="mr-note" id="mrLichNote" style="margin-bottom:8px"></div>
-    <div class="table-wrap"><table class="mr-lich"><thead id="mrLichHead"></thead><tbody id="mrLichBody"></tbody></table></div>
-    <div class="mr-row" style="margin-top:10px">
-      <button class="btn btn-ghost btn-sm" id="mrLichAdd" type="button">＋ Thêm ngày</button>
-      <button class="btn btn-ghost btn-sm" id="mrLichSeed" type="button">⤓ Nạp ngày từ Hạng Mục cũ của file</button>
-      <button class="btn btn-primary btn-sm" id="mrLichSave" type="button">💾 Lưu lịch</button>
-    </div>
   </div>
 </div>
 
@@ -941,7 +1082,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
 </div>
 `,
 
-    unmount: function () { document.body.classList.remove('mr-pro'); document.body.style.removeProperty('--mr-tbh'); },
+    unmount: function () { document.body.classList.remove('mr-pro'); ['--mr-tbh', '--mr-pt', '--mr-ph', '--mr-bh', '--mr-th'].forEach(function (k) { document.body.style.removeProperty(k); }); },
 
     mount: function (ctx) {
       const esc = ctx.esc, toast = ctx.toast;
@@ -1575,7 +1716,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         loadPub();
         S.fileId = '';
         if (ctx.memo) ctx.memo('file', '');
-        $('mrActFiles').classList.remove('hidden'); $('mrActWork').classList.add('hidden'); $('mrBack').classList.add('hidden');
+        $('mrGear').classList.add('solo'); $('mrActFiles').classList.remove('hidden'); $('mrActWork').classList.add('hidden'); $('mrBack').classList.add('hidden');
         $('mrWork').classList.add('hidden');
         $('mrFiles').classList.remove('hidden');
         ctx.setSub('Chọn file đăng ký để làm việc');
@@ -1813,7 +1954,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       async function openFile(id) {
         S.fileId = id;
         if (ctx.memo) ctx.memo('file', id);
-        $('mrActFiles').classList.add('hidden'); $('mrActWork').classList.remove('hidden'); $('mrBack').classList.remove('hidden');
+        $('mrGear').classList.remove('solo'); $('mrGearP').classList.add('hidden'); $('mrActFiles').classList.add('hidden'); $('mrActWork').classList.remove('hidden'); $('mrBack').classList.remove('hidden');
         setTimeout(pinOffset, 0);
         $('mrFiles').classList.add('hidden');
         $('mrWork').classList.remove('hidden');
@@ -1868,12 +2009,15 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         EDIT = null; $('mrSplit').classList.remove('open'); $('mrFormDetail').classList.add('hidden');
         D = null; GROUP = ''; showFiles();
       });
+      $('mrGearBtn').addEventListener('click', function () { $('mrGearP').classList.toggle('hidden'); });
+      ctx.on(document, 'click', function (e) { if (!e.target.closest('#mrGearBtn')) $('mrGearP').classList.add('hidden'); });
       $('mrCfgBtn').addEventListener('click', function () { if (S.fileId) openCfg(S.fileId); });
       $('mrReload').addEventListener('click', async function () { const b = this; busy(b, true); await reload(true); busy(b, false); toast('Đã tải lại từ Google Sheet.', 'info'); });
 
       $('mrSideTabs').addEventListener('click', async function (e) {
         const b = e.target.closest('[data-side]'); if (!b) return;
         if (EDIT && !(await okToLeave())) return;
+        if (lichDirty() && b.dataset.side !== S.side && !await HOI.hoi('Lịch thi của ' + SIDES[S.side] + ' có thay đổi CHƯA LƯU. Bỏ các thay đổi đó?')) return;
         if (EDIT) { EDIT = null; $('mrSplit').classList.remove('open'); $('mrFormDetail').classList.add('hidden'); }
         S.side = b.dataset.side; SEL = {}; GROUP = ''; SHOWN = PAGE_SIZE; renderAll();
       });
@@ -1881,6 +2025,18 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const b = e.target.closest('[data-tab]'); if (!b) return;
         S.tab = b.dataset.tab; renderAll();
       });
+      // Thu gọn từng khung bên phải thành biểu tượng (máy nhớ lựa chọn). Thu gọn cả hai -> danh sách rộng gần hết màn hình
+      let sideOff = lsGet('thk_mr_side') === '0', todoOff = lsGet('thk_mr_todo') === '0';
+      function syncSide() {
+        $('mrPOver').classList.toggle('hidden', sideOff); $('mrSideOn').classList.toggle('hidden', !sideOff);
+        $('mrTodo').classList.toggle('hidden', todoOff); $('mrTodoOn').classList.toggle('hidden', !todoOff);
+        $('mrSplit').classList.toggle('noside', sideOff && todoOff);
+      }
+      function setSide(off) { sideOff = off; lsSet('thk_mr_side', off ? '0' : '1'); syncSide(); }
+      function setTodo(off) { todoOff = off; lsSet('thk_mr_todo', off ? '0' : '1'); syncSide(); }
+      syncSide();
+      $('mrTodoOn').addEventListener('click', function () { setTodo(false); });
+      $('mrSideOn').addEventListener('click', function () { setSide(false); });
 
       // Khu vực theo file đang mở
       function sideIds() { return (D && D.sides ? D.sides.map(function (x) { return x.id; }) : ['HN', 'HCM']); }
@@ -1915,15 +2071,16 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         }).join('');
         $('mrTnS').textContent = vis(S.side);
         $('mrTnL').textContent = lichOf(S.side).length || '';
+        if (S.tab === 'lich') { S.tab = 'slots'; lichOpen = true; }   // "Ngày thi" nay nằm chung tab Lịch & ca thi
+        $('mrTnO').textContent = offOf('').length || '';
         ROOT.querySelectorAll('#mrSubTabs [data-tab]').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === S.tab); });
         $('mrSplit').classList.toggle('hidden', S.tab !== 'students');
         $('mrPSlots').classList.toggle('hidden', S.tab !== 'slots');
-        $('mrPLich').classList.toggle('hidden', S.tab !== 'lich');
+        $('mrPLich').classList.toggle('hidden', S.tab !== 'slots');
         $('mrPOff').classList.toggle('hidden', S.tab !== 'official');
         renderDateFilter();
         if (S.tab === 'students') { renderStudents(); renderOver(); }
-        if (S.tab === 'slots') renderSlots();
-        if (S.tab === 'lich') renderLich();
+        if (S.tab === 'slots') { renderSlots(); renderLich(); }
         if (S.tab === 'official') renderOfficial();
       }
 
@@ -1991,6 +2148,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           if (f === 'err' && !has(r, 'r') && !has(r, 'p')) return false;
           if (f === 'unsched' && isSched(r)) return false;
           if (f === 'sched' && (!isSched(r) || !activeSubs(r.rec).length)) return false;
+          if (f === 'paid' && r.fee !== 'Đủ lệ phí') return false;
           if (f === 'unpaid' && (r.fee === 'Đủ lệ phí' || allCancel(r.rec))) return false;
           if ((f === 'nofee' || f === 'partfee' || f === 'nobill' || f === 'nocode' || f === 'nozalo') && !lacks(r, f)) return false;
           if (f === 'hascode' && !hasCode(r.rec)) return false;
@@ -2041,24 +2199,22 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const rows = ROWS[S.side].filter(function (r) { return !r.rec.hidden; });
         const list = filtered();
         const f = $('mrF').value;
-        const cnt = function (lv) { return rows.filter(function (r) { return has(r, lv); }).length; };
         const nHidden = ROWS[S.side].length - rows.length;
         const nRetake = rows.filter(function (r) { return r.rec.retake; }).length;
         // Chip trạng thái = bộ lọc (chấm màu khớp vạch màu ở mép trái dòng)
         const chip = function (color, fv, text, n) { return '<span class="mr-chip' + (f === fv && !GROUP ? ' on' : '') + '" data-filter="' + fv + '">' + (color ? '<i class="dot" style="background:' + color + '"></i>' : '') + text + (n != null ? ' <b>' + n + '</b>' : '') + '</span>'; };
         $('mrStats').innerHTML =
           '<span class="mr-chip' + (!f && !GROUP ? ' on' : '') + '" data-filter=""><b>' + rows.length + '</b> học viên</span>' +
-          chip('#f59e0b', 'unsched', 'Chưa xếp đủ', rows.filter(function (r) { return !isSched(r); }).length) +
-          chip('#10b981', 'unpaid', 'Đủ lệ phí', rows.filter(function (r) { return r.fee === 'Đủ lệ phí'; }).length) +
-          chip('#ef4444', 'err', 'Lỗi', rows.filter(function (r) { return has(r, 'r') || has(r, 'p'); }).length) +
-          chip('#dc2626', 'r', 'Sai', cnt('r')) + chip('#7c3aed', 'p', 'Trùng', cnt('p')) +
+          chip('#10b981', 'paid', 'Đủ lệ phí', rows.filter(function (r) { return r.fee === 'Đủ lệ phí'; }).length) +
           (nRetake ? chip('#d97706', 'retake', 'Thi lại', nRetake) : '') +
           (nHidden ? chip('#94a3b8', 'hidden', 'Đã ẩn', nHidden) : '') +
           (Object.keys(SEL).length ? '<span class="mr-chip on">☑ Đang chọn <b>' + Object.keys(SEL).length + '</b></span>' : '');
+        if (f || $('mrQ').value.trim() || $('mrFD').value) $('mrStats').innerHTML += '<span class="mr-chip" data-clear="1" title="Bỏ mọi ô lọc, ô tìm">🔎 Thấy <b>' + list.length + '</b> · ✖ Bỏ lọc</span>';
+        renderTodo();
         $('mrHideSel').classList.toggle('hidden', !Object.keys(SEL).length);
         $('mrCodeSel').classList.toggle('hidden', f !== 'nocode' || !Object.keys(SEL).length);
-        $('mrCodeSel').textContent = '✅ Đã cấp mã cho ' + Object.keys(SEL).length + ' bạn đã chọn';
-        $('mrHideSel').textContent = f === 'hidden' ? '👁 Hiện lại hàng đã chọn' : '🙈 Ẩn hàng đã chọn';
+        $('mrCodeSel').textContent = '✅ Đã cấp mã (' + Object.keys(SEL).length + ')';
+        $('mrHideSel').textContent = f === 'hidden' ? '👁 Hiện lại hàng đã chọn' : '🙈 Ẩn (' + Object.keys(SEL).length + ')';
 
         const gb = $('mrGroupBar');
         if (GROUP && BYKEY[GROUP]) {
@@ -2084,9 +2240,9 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
 
         const compact = !!EDIT;
         const cols = compact
-          ? [[30, '<input type="checkbox" id="mrAll" title="Chọn tất cả đang hiện">'], [276, 'Học viên'], [134, '']]
-          : [[30, '<input type="checkbox" id="mrAll" title="Chọn tất cả đang hiện">'], ['18%', 'Học viên'], ['17%', 'Liên hệ'], ['12%', 'Đăng ký'], ['16%', 'Lịch đăng ký'],
-             ['12%', 'Xếp lịch'], ['13%', 'Lệ phí'], [140, '']];
+          ? [[30, '<input type="checkbox" id="mrAll" title="Chọn tất cả đang hiện">'], ['auto', 'Học viên'], [f === 'nocode' || f === 'hascode' ? 146 : 84, '']]
+          : [[30, '<input type="checkbox" id="mrAll" title="Chọn tất cả đang hiện">'], ['25%', 'Học viên'], ['18%', 'Liên hệ'], ['25%', 'Đăng ký'],
+             ['15%', 'Xếp lịch'], ['17%', 'Lệ phí'], [f === 'nocode' || f === 'hascode' ? 124 : 76, '']];
         $('mrCols').innerHTML = cols.map(function (c) { return '<col style="width:' + c[0] + (typeof c[0] === 'number' ? 'px' : '') + '">'; }).join('');
         $('mrHeadRow').innerHTML = cols.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('');
         const body = $('mrBody');
@@ -2111,7 +2267,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           // Lọc "Chưa cấp mã": nút xác nhận đã cấp ở ngoài web. Lọc "Đã cấp mã": bỏ được phần tự đánh dấu
           const codeBtn = f === 'nocode' ? '<button type="button" class="mr-codebtn" data-gave="1" title="Tôi đã cấp mã cho bạn này ở ngoài web">✅ Đã cấp</button>'
             : f === 'hascode' && rec.codeOk && !codeFound(rec) ? '<button type="button" class="mr-codebtn undo" data-gave="0" title="Bỏ đánh dấu đã cấp mã">↩ Bỏ đánh dấu</button>' : '';
-          const cAct = '<td>' + (codeBtn ? '<div style="display:flex;justify-content:flex-end;margin-bottom:4px">' + codeBtn + '</div>' : '') + '<div class="mr-act">' +
+          const cAct = '<td>' + (codeBtn ? '<div style="display:flex;justify-content:flex-end;margin-bottom:4px">' + codeBtn + '</div>' : '') + '<div class="mr-act' + (codeBtn ? '' : ' sq') + '">' +
               '<button type="button" data-phone="1" title="Sao chép số điện thoại">📞</button>' +
               '<button type="button" data-img="1" title="Sao chép ẢNH thông tin học viên (dán vào Zalo)">🖼</button>' +
               '<button type="button" data-copy="1" title="Sao chép thông tin đầy đủ để nhắn tin">📋</button>' +
@@ -2122,8 +2278,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           return '<tr data-key="' + esc(s.key) + '" class="' + cls + '">' + cSel + cName +
             '<td><div class="c3"><div class="mono">' + mk(r, 'phone', esc(rec.phone || '—')) + '</div><div class="mono sm">' + mk(r, 'cccd', esc(rec.cccd || '—')) + '</div>' +
               '<div class="sm l1" title="' + esc(rec.email) + '">' + mk(r, 'email', esc(rec.email || '—')) + '</div></div></td>' +
-            '<td><div class="c3">' + subChips(rec) + '</div></td>' +
-            '<td><div class="c3 sm clamp" title="' + esc(s.lichDK) + '">' + esc(s.lichDK || '—') + '</div></td>' +
+            '<td><div class="c3" title="' + esc(s.lichDK) + '">' + subChips(rec) + '<div class="mr-ldk">' + esc(s.lichDK || '—') + '</div></div></td>' +
             '<td><div class="c3">' + slotLines(rec) + '</div></td>' +
             '<td><div class="c3"><div class="l1"><b style="font-size:12px">' + money(amt) + '</b>' + (dl ? ' <span class="mr-due' + (dl.over ? ' over' : '') + '" title="Hạn chót hoàn thành lệ phí">· hạn ' + esc(dl.text.slice(0, 5)) + '</span>' : '') + '</div>' +
               (r.fee ? '<div><span class="fee-b ' + feeClass(r.fee) + '">' + esc(r.fee) + '</span></div>' : '<div></div>') +
@@ -2265,12 +2420,14 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       function syncCode() {
         const auto = codeFound(EDIT.rec), c = $('mrDCodeOk');
         c.checked = auto || !!EDIT.rec.codeOk; c.disabled = auto;
+        renderDNav();
       }
       $('mrDCodeOk').addEventListener('change', function () { EDIT.rec.codeOk = this.checked; });
 
       ['mrQ', 'mrF', 'mrFD'].forEach(function (id) { $(id).addEventListener('input', function () { GROUP = ''; SHOWN = PAGE_SIZE; if (id === 'mrF') SEL = {}; renderStudents(); }); });
       $('mrMore').addEventListener('click', function () { SHOWN += PAGE_SIZE; renderStudents(); });
       $('mrStats').addEventListener('click', function (e) {
+        if (e.target.closest('[data-clear]')) { $('mrQ').value = ''; $('mrFD').value = ''; GROUP = ''; SEL = {}; $('mrF').value = ''; SHOWN = PAGE_SIZE; renderStudents(); return; }
         const c = e.target.closest('[data-filter]'); if (!c) return;
         GROUP = ''; SEL = {}; $('mrF').value = c.dataset.filter; SHOWN = PAGE_SIZE; renderStudents();
       });
@@ -2383,7 +2540,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         $('mrFormDetail').classList.remove('hidden');
         renderAll();
         fillDetail();
-        $('mrFormDetail').scrollTop = 0;
+        $('mrDBody').scrollTop = 0; fitSoon();
         const tr = ROOT.querySelector('#mrBody tr.cur');
         if (tr && tr.scrollIntoViewIfNeeded) tr.scrollIntoViewIfNeeded(); else if (tr) tr.scrollIntoView({ block: 'nearest' });
       }
@@ -2401,10 +2558,12 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const z = ROOT.querySelector('#mrDInfo [data-f="zalo"]');
         if (z) z.classList.toggle('zl-on', !!EDIT.rec.zaloOk);
         const c = $('mrDZalo'); if (c) c.checked = !!EDIT.rec.zaloOk;
+        renderDNav();
       }
       function refreshFlags() {
         const f = checks(EDIT.s, EDIT.rec, dupFor(EDIT.s.key, EDIT.rec));
-        $('mrDFlags').innerHTML = flagHtml(f) || '<span class="mr-chip g">✅ Không có lỗi</span>';
+        $('mrDFlags').innerHTML = flagHtml(f);
+        renderDNav(f);
         const M = fieldMarks(f);
         ROOT.querySelectorAll('#mrDInfo [data-f]').forEach(function (el) {
           const k = el.dataset.f;
@@ -2414,6 +2573,50 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         });
         $('mrDLang').classList.toggle('e-r', !!M.bad.lang);
       }
+      // Chip từng bước của học viên đang mở: xanh = xong, cam = còn thiếu, đỏ = lỗi. Bấm để tới đúng chỗ.
+      function renderDNav(f) {
+        if (!EDIT) return;
+        f = f || checks(EDIT.s, EDIT.rec, dupFor(EDIT.s.key, EDIT.rec));
+        const rec = EDIT.rec, act = activeSubs(rec), us = unitsOf(rec.side);
+        const err = f.filter(function (x) { return x.lv === 'r' || x.lv === 'p'; }).length;
+        const wait = act.filter(function (x) { return !(x.date && x.ca && us.indexOf(x.ca) >= 0); }).length;
+        const fee = feeStatus(rec), code = hasCode(rec);
+        const b = function (k, cls, t) { return '<button type="button" data-go="' + k + '" class="' + cls + '">' + t + '</button>'; };
+        $('mrDNav').innerHTML = b('info', err ? 'bad' : 'ok', err ? '❗ ' + err + ' lỗi thông tin' : '✓ Không có lỗi') +
+          (act.length ? b('ca', wait ? '' : 'ok', wait ? '○ Còn ' + wait + ' môn chưa xếp' : '✓ Đã xếp ca') +
+            b('fee', isPaid(rec) ? 'ok' : '', isPaid(rec) ? '✓ Đủ lệ phí' : '○ Lệ phí: ' + esc(fee || 'chưa có')) +
+            b('code', code ? 'ok' : '', code ? '✓ Có mã' : '○ Chưa cấp mã') + b('zalo', rec.zaloOk ? 'ok' : '', rec.zaloOk ? '✓ Nhóm Zalo' : '○ Chưa vào Zalo') : b('ca', 'bad', '❌ Đã hủy thi'));
+      }
+      $('mrDNav').addEventListener('click', function (e) {
+        const g = e.target.closest('[data-go]'); if (!g) return;
+        const k = g.dataset.go, z = $('mrDZalo');
+        const el = k === 'code' ? $('mrDCodeL') : k === 'zalo' ? (z && z.closest('.field')) : ROOT.querySelector('#mrFormDetail [data-sec="' + k + '"]');
+        if (!el) return;
+        const box = $('mrDBody');
+        box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+        el.classList.remove('mr-flash'); void el.offsetWidth; el.classList.add('mr-flash');
+      });
+      ['change', 'input', 'click'].forEach(function (ev) { $('mrFormDetail').addEventListener(ev, function (e) { if (EDIT && !e.target.closest('.mr-dtop')) renderDNav(); }); });
+      // Học viên trước / kế tiếp theo đúng danh sách đang lọc
+      function stepKey(d) {
+        const L = filtered(), i = L.findIndex(function (r) { return r.s.key === EDIT.s.key; });
+        const r = i < 0 ? (d > 0 ? L[0] : null) : L[i + d];
+        return r ? r.s.key : '';
+      }
+      function renderDPos() {
+        if (!EDIT) return;
+        const L = filtered(), i = L.findIndex(function (r) { return r.s.key === EDIT.s.key; });
+        $('mrDPos').textContent = i < 0 ? '' : (i + 1) + ' / ' + L.length;
+        fitSoon();
+        $('mrDPrev').disabled = !stepKey(-1); $('mrDNext').disabled = !stepKey(1);
+      }
+      $('mrDPrev').addEventListener('click', function () { const k = stepKey(-1); if (k) openDetail(k); });
+      $('mrDNext').addEventListener('click', function () { const k = stepKey(1); if (k) openDetail(k); });
+      $('mrDSaveNext').addEventListener('click', async function () {
+        const k = stepKey(1);              // tính trước khi lưu: lưu xong học viên có thể ra khỏi bộ lọc
+        if (!await saveDetail(this)) return;
+        if (k && BYKEY[k]) openDetail(k); else { closePanel(true); toast('Đã lưu. Đây là học viên cuối của danh sách đang lọc.', 'success'); }
+      });
       function lichDKLine() {
         $('mrDLichDK').innerHTML = 'Lịch đăng ký: <b>' + esc(EDIT.s.lichDK || '—') + '</b>' + (EDIT.rec.movedFrom ? ' · Đã dời từ: ' + esc(EDIT.rec.movedFrom) : '');
       }
@@ -2563,25 +2766,27 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         if (!await HOI.hoi('Lấy lại toàn bộ thông tin đúng như học viên điền trên form? (Ngày, ca, tiền bill, ghi chú, ẩn, thi lại cũng bị xóa)')) return;
         EDIT.rec = baseRec(EDIT.s); fillDetail();
       });
-      $('mrFormDetail').addEventListener('submit', async function (e) {
-        e.preventDefault();
-        const btn = $('mrDSave');
+      $('mrFormDetail').addEventListener('submit', function (e) { e.preventDefault(); saveDetail($('mrDSave')); });
+      async function saveDetail(btn) {
+        let ok = false;
         const rec = clone(EDIT.rec);
         const u = usedCount(rec.side, rec.key);
         const over = rec.hidden ? [] : rec.subs.filter(function (x) {
           if (!x.date || !x.ca || x.ttThi === CANCEL) return false;
           return (u[x.date + '|' + x.ca] || 0) >= capOf(rec.side, x.date, x.ca);
         });
-        if (over.length && !await HOI.hoi('Ca ' + over.map(function (x) { return x.mon + ' ' + x.date + ' ' + x.ca; }).join(', ') + ' đã đủ chỗ hoặc đóng. Vẫn lưu?')) return;
+        if (over.length && !await HOI.hoi('Ca ' + over.map(function (x) { return x.mon + ' ' + x.date + ' ' + x.ca; }).join(', ') + ' đã đủ chỗ hoặc đóng. Vẫn lưu?')) return false;
         busy(btn, true, 'Đang lưu...');
         try {
           EDIT.orig = JSON.stringify(EDIT.rec);   // coi như đã lưu -> khung chi tiết tự làm mới
           await saveRecs([rec]);
           $('mrDSugMsg').textContent = '';
           toast('Đã lưu ' + (rec.name || 'học viên') + '.', 'success');
+          ok = true;
         } catch (err) { toast(err.message, 'error'); }
         busy(btn, false);
-      });
+        return ok;
+      }
       // Lưu: hiện ngay trên màn hình, ghi vào Google Sheet
       async function saveRecs(recs) {
         const before = {};
@@ -2669,8 +2874,8 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const u = usage(S.side);
         const md = modeOf(S.side), US = unitsOf(S.side);
         const head = '<div class="hm-h"><b>Sức chứa ' + (md === 'ca' ? 'ca thi' : md === 'buoi' ? 'buổi thi' : 'ngày thi') + '</b><span class="mr-faint" style="font-size:12px">' + esc(SIDES[S.side]) + '</span>' +
-          '<span style="flex:1"></span><button class="mr-free' + (slotFree ? ' on' : '') + '" type="button" data-free>Slot trống</button><span class="mr-link" style="font-size:12px" data-gotab="slots">Mở rộng ↗</span></div>';
-        if (!list.length) { box.innerHTML = head + '<div class="hm-note" style="padding:14px">Chưa có ngày thi. Thêm ở tab <span class="mr-link" data-gotab="lich">Ngày thi</span>.</div>'; renderTodo(); return; }
+          '<span style="flex:1"></span><button class="mr-free' + (slotFree ? ' on' : '') + '" type="button" data-free>Slot trống</button><span class="mr-link" style="font-size:12px" data-gotab="slots">Mở rộng ↗</span><span class="mr-link" style="font-size:12px" data-side-off title="Thu gọn khung này thành biểu tượng">✕</span></div>';
+        if (!list.length) { box.innerHTML = head + '<div class="hm-note" style="padding:14px">Chưa có ngày thi. Bấm <span class="mr-link" data-gotab="lich">✏️ Sửa ngày thi & sức chứa</span> để thêm.</div>'; return; }
         let th1 = '', th2 = '<th></th>';
         if (md === 'ca') th1 = '<tr><th></th><th colspan="3">Sáng</th><th colspan="3">Chiều</th></tr>';
         US.forEach(function (c) { th2 += '<th>' + (isHourCa(c) ? esc(c) + (T[c] ? '<br><span style="font-weight:500">' + esc(T[c]) + '</span>' : '') : esc(c === 'NG' ? 'Cả ngày' : UNIT_NAME[c].replace('Buổi ', ''))) + '</th>'; });
@@ -2692,7 +2897,6 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
           '<div class="hm-leg"><span><i style="background:#f3f0ea"></i>Trống</span><span><i style="background:#f3ead6"></i>&lt;50%</span><span><i style="background:#e2c98f"></i>50–80%</span>' +
           '<span><i style="background:#fde68a"></i>Gần đầy</span><span><i style="background:#fecaca"></i>Đầy</span><span><i style="border:1px dashed #cbd5e1"></i>Không giới hạn</span></div>' +
           '<div class="hm-note">' + (slotFree ? 'Số trong ô = <b>slot còn trống</b>. ' : '') + 'Bấm 1 ô để xem danh sách học viên của ca đó.</div>';
-        renderTodo();
       }
       // Việc cần xử lý: gom lỗi, trùng, môn chưa xếp, chưa đủ phí. Bấm để lọc ngay.
       function renderTodo() {
@@ -2704,27 +2908,59 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const nU = U.reduce(function (a, r) { return a + activeSubs(r.rec).filter(function (x) { return !(x.date && x.ca); }).length; }, 0);
         const L = function (k) { return rows.filter(function (r) { return lacks(r, k); }); };
         const F0 = L('nofee'), F1 = L('partfee'), C0 = L('nocode'), Z0 = L('nozalo');
-        const cl = CACHE.codeLog;
-        const items = [];
-        if (R.length) items.push(['r', R.length, '#fef2f2', '#b91c1c', 'Sai thông tin' + nm(R), 'Sửa →']);
-        if (P.length) items.push(['p', P.length, '#f5f3ff', '#6d28d9', 'Trùng đăng ký' + nm(P), 'Xem →']);
-        if (U.length) items.push(['unsched', U.length, '#fffbeb', '#b45309', 'Học viên chưa xếp đủ ca' + (nU ? ' · ' + nU + ' môn' : ''), 'Lọc →']);
-        if (F0.length) items.push(['nofee', F0.length, '#ffe4e6', '#be123c', 'Chưa có lệ phí thi' + nm(F0), 'Lọc →']);
-        if (F1.length) items.push(['partfee', F1.length, '#f3f0ea', '#5f5a52', 'Mới cọc / còn thiếu lệ phí' + nm(F1), 'Lọc →']);
-        if (cl && C0.length) items.push(['nocode', C0.length, '#e0f2fe', '#0369a1', 'Chưa cấp mã kích hoạt' + nm(C0) + (cl.err ? ' <span class="mr-faint" title="' + esc(cl.err) + '">(chưa đọc được kho mã)</span>' : ''), 'Lọc →']);
-        if (Z0.length) items.push(['nozalo', Z0.length, '#e7f6ec', '#1f6b3d', 'Chưa tích nhóm Zalo thi' + nm(Z0), 'Lọc →']);
-        const total = items.reduce(function (a, x) { return a + x[1]; }, 0);
-        $('mrTodo').innerHTML = '<div class="hm-h"><b>Việc cần xử lý</b><span style="flex:1"></span>' + (total ? '<span class="fee-b fee-bad">' + items.length + ' việc</span>' : '') + '</div>' +
-          (items.length ? items.map(function (x) {
-            return '<div class="td-row" data-todo="' + x[0] + '"><span class="td-n" style="background:' + x[2] + ';color:' + x[3] + '">' + x[1] + '</span><span>' + x[4] + '</span><span class="td-go">' + x[5] + '</span></div>';
-          }).join('') : '<div class="td-ok">✅ Không còn việc nào cần xử lý ở ' + esc(SIDES[S.side]) + '.</div>');
+        const B0 = L('nobill'), E = rows.filter(function (r) { return has(r, 'r') || has(r, 'p'); });
+        const A = rows.filter(function (r) { return activeSubs(r.rec).length; }).length;
+        const cl = CACHE.codeLog, cur = GROUP ? '' : $('mrF').value;
+        const wait = waitOff(), nW = wait.reduce(function (a, x) { return a + x.paid; }, 0), nIn = offOf('').length;
+        // Mỗi bước: [bộ lọc, tên, số còn lại, tổng, chữ sau số, chữ khi xong, [[bộ lọc con, chữ, số]...], ghi chú khi rê chuột]
+        const steps = [
+          ['err', 'Kiểm tra', E.length, rows.length, 'bạn có lỗi' + nm(E), 'Không có lỗi', [['r', 'Sai', R.length], ['p', 'Trùng', P.length]]],
+          ['unsched', 'Xếp ca', U.length, A, 'bạn' + (nU ? ' · ' + nU + ' môn' : '') + nm(U), 'Đã xếp đủ', []],
+          ['unpaid', 'Lệ phí', F0.length + F1.length, A, 'bạn chưa đủ' + nm(F0.concat(F1)), 'Đã đủ hết', [['nofee', 'Chưa có', F0.length], ['partfee', 'Còn thiếu', F1.length], ['nobill', 'Chưa bill', B0.length]]],
+          ['nocode', 'Mã kích hoạt', cl ? C0.length : null, A, 'bạn chưa cấp' + nm(C0), 'Đã cấp hết', [], cl && cl.err ? 'Chưa đọc được kho mã: ' + cl.err : ''],
+          ['nozalo', 'Nhóm Zalo', Z0.length, A, 'bạn chưa tích' + nm(Z0), 'Đã vào hết', []],
+          ['official', 'DS chính thức', nW, nW + nIn, 'bạn chưa đưa vào', nIn ? 'Đã có ' + nIn + ' dòng' : 'Chưa có ai', [], 'Mở tab DS chính thức']
+        ];
+        // Bước đã xong thì ẩn. Riêng Lệ phí: đủ tiền nhưng còn bạn chưa gửi bill thì vẫn hiện để không sót
+        const show = steps.filter(function (x) { return x[2] !== 0 || x[6].some(function (y) { return y[2]; }); });
+        const nTodo = show.filter(function (x) { return x[2] !== null; }).length;
+        $('mrTodoN').textContent = nTodo || '';
+        $('mrTodoOn').title = 'Mở khung Việc cần xử lý' + (nTodo ? ' (' + nTodo + ' việc)' : ' (đã xong hết)');
+        $('mrTodo').innerHTML = '<div class="hm-h"><b>Việc cần xử lý</b>' + (nTodo ? '<span class="fee-b fee-bad">' + nTodo + ' việc</span>' : '') +
+          '<span style="flex:1"></span><span class="mr-link" style="font-size:12px" data-todo-off title="Thu gọn khung này thành biểu tượng">Thu gọn ✕</span></div>' + (show.length ? '' : '<div class="td-ok">✅ Không còn việc nào cần xử lý ở ' + esc(SIDES[S.side]) + '.</div>') + show.map(function (x, i) {
+          const n = x[2], done = n === 0 && !(x[0] === 'official' && !nIn), subs = x[6].filter(function (y) { return y[2]; });
+          const pc = x[3] ? Math.round((x[3] - (n || 0)) / x[3] * 100) : 0;
+          return '<div class="fl-c' + (done ? ' done' : '') + (cur === x[0] ? ' on' : '') + '" data-todo="' + x[0] + '" style="--fc:' + FLOW_COLOR[steps.indexOf(x)] + '" title="' + esc(x[7] || 'Bấm để lọc, bấm lại để bỏ lọc') + '">' +
+            '<div class="fl-h"><i>' + (done ? '✓' : i + 1) + '</i><span>' + x[1] + '</span>' +
+            '<div class="fl-n">' + (n === null ? '<em>Đang đọc kho mã…</em>' : n ? '<b>' + n + '</b><em>' + x[4] + '</em>' : '<em>' + x[5] + '</em>') + (x[7] && cl && cl.err ? ' ⚠️' : '') + '</div></div>' +
+            '<div class="fl-bar"><u style="width:' + (n === null ? 0 : pc) + '%"></u></div>' +
+            '<div class="fl-s">' + subs.map(function (y) { return '<span data-todo="' + y[0] + '"' + (cur === y[0] ? ' class="on"' : '') + '>' + y[1] + ' ' + y[2] + '</span>'; }).join('') + '</div></div>';
+        }).join('');
+        renderDPos();
+      }
+      // Ngày thi còn học viên ĐỦ LỆ PHÍ đã xếp nhưng chưa có trong danh sách chính thức
+      function waitOff() {
+        return lichOf(S.side).map(function (e) {
+          const all = officialRows(e.date), paid = all.filter(function (x) { return isPaid(x.r.rec); });
+          return { date: e.date, all: all.length, had: offOf(e.date).length, paid: paid.filter(function (x) { return !offRowOf(x.r.s.key, e.date); }).length, ok: paid.length };
+        }).filter(function (x) { return x.all; });
       }
       $('mrTodo').addEventListener('click', function (e) {
+        if (e.target.closest('[data-todo-off]')) { setTodo(true); return; }
         const t = e.target.closest('[data-todo]'); if (!t) return;
-        GROUP = ''; SEL = {}; $('mrF').value = t.dataset.todo; SHOWN = PAGE_SIZE; renderStudents();
+        const v = t.dataset.todo;
+        if (v === 'official') { goOfficial(); return; }
+        const same = !GROUP && $('mrF').value === v;
+        GROUP = ''; SEL = {}; $('mrF').value = same ? '' : v; SHOWN = PAGE_SIZE; renderStudents();
       });
+      async function goOfficial() {
+        if (EDIT && !(await okToLeave())) return;
+        if (EDIT) closePanel(true);
+        S.tab = 'official'; renderAll();
+      }
       $('mrPOverWrap').addEventListener('click', function (e) {
-        const g = e.target.closest('[data-gotab]'); if (g) { S.tab = g.dataset.gotab; renderAll(); }
+        const g = e.target.closest('[data-gotab]'); if (g) { S.tab = g.dataset.gotab; renderAll(); return; }
+        if (e.target.closest('[data-side-off]')) setSide(true);
       });
 
       /* ================= ẢNH: dựng & chép vào bộ nhớ ================= */
@@ -3184,7 +3420,24 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const tb = document.querySelector('.topbar');
         if (tb) document.body.style.setProperty('--mr-tbh', tb.offsetHeight + 'px');
       }
-      ctx.on(window, 'resize', pinOffset);
+      ctx.on(window, 'resize', function () { pinOffset(); fitSoon(); });
+      // Khung hồ sơ và danh sách bên trái luôn vừa phần màn hình còn lại (không bị thanh tiêu đề hay mép dưới che)
+      function fitPanel() {
+        const f = $('mrFormDetail');
+        if (!EDIT || !f || !f.offsetParent) return;
+        const css = document.body.style, tabs = $('mrSubTabs'), tb = document.querySelector('.topbar');
+        const pin = (tb ? tb.offsetHeight : 0) + (tabs ? tabs.offsetHeight : 0) + 8;       // chỗ khung dừng lại khi cuộn trang
+        css.setProperty('--mr-pt', pin + 'px');
+        const put = function (k, v) { v = Math.round(v) + 'px'; if (css.getPropertyValue(k) !== v) css.setProperty(k, v); };
+        const bot = window.innerHeight - 10;
+        put('--mr-ph', Math.max(300, bot - Math.max(pin, f.getBoundingClientRect().top)));
+        put('--mr-bh', $('mrDBody').clientHeight);
+        const tw = ROOT.querySelector('#mrPStudents .mr-tw');
+        if (tw && tw.offsetParent) put('--mr-th', Math.max(200, bot - tw.getBoundingClientRect().top - $('mrMoreRow').offsetHeight - 14));
+      }
+      // Đo lại thêm 1 nhịp sau khi trang vẽ xong, phòng khi vị trí khung vừa đổi
+      function fitSoon() { fitPanel(); requestAnimationFrame(fitPanel); }
+      ctx.on(document, 'scroll', fitSoon, true);
       setTimeout(pinOffset, 0);
 
       /* ================= LỊCH & CA ================= */
@@ -3195,7 +3448,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const US = unitsOf(S.side);
         $('mrCapHead').innerHTML = '<tr><th style="text-align:left">Ngày</th>' + US.map(function (c) { return '<th>' + unitHead(c) + '</th>'; }).join('') + '<th>' + (slotFree ? 'Còn trống' : 'Tổng') + '</th><th>Trả slot</th></tr>';
         const fb = ROOT.querySelector('#mrPSlots [data-free]'); if (fb) fb.classList.toggle('on', slotFree);
-        if (!list.length) { $('mrCapBody').innerHTML = '<tr><td colspan="' + (US.length + 3) + '" class="mr-note">Chưa có ngày thi. Thêm ở mục 🗓 Ngày thi.</td></tr>'; return; }
+        if (!list.length) { $('mrCapBody').innerHTML = '<tr><td colspan="' + (US.length + 3) + '" class="mr-note">Chưa có ngày thi. Thêm ở khung ✏️ bên dưới.</td></tr>'; return; }
         $('mrCapBody').innerHTML = list.map(function (e) {
           let tot = 0, left = 0, inf = false;
           const cells = US.map(function (c, k) {
@@ -3304,8 +3557,23 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         } catch (err) { toast(err.message, 'error'); }
         busy(btn, false);
       });
+      // Ngày thi còn người chưa đưa vào danh sách: bấm là đưa vào hoặc xem lại danh sách của ngày đó
+      function renderOffTodo() {
+        const W = waitOff().filter(function (x) { return x.paid || !x.had; });
+        $('mrOffTodo').innerHTML = W.length ? '<div class="of-t"><b>📌 Ngày thi chưa đưa đủ vào danh sách</b>' + W.map(function (x) {
+          return '<div class="of-r"><span class="g"><b>' + esc(weekday(x.date)) + ', ' + esc(x.date) + '</b> · ' + x.all + ' bạn đã xếp · ' + x.ok + ' đủ lệ phí' + (x.had ? ' · đã có ' + x.had + ' trong DS' : '') + '</span>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-offsee="' + esc(x.date) + '">👥 Xem ngày này</button>' +
+            (x.ok ? '<button class="btn btn-primary btn-sm" type="button" data-offpush="' + esc(x.date) + '">📋 Đưa ' + x.ok + ' bạn vào DS</button>' : '<span class="mr-note">Chưa ai đủ lệ phí</span>') + '</div>';
+        }).join('') + '</div>' : '';
+      }
+      $('mrOffTodo').addEventListener('click', function (e) {
+        const p = e.target.closest('[data-offpush]'), v = e.target.closest('[data-offsee]');
+        if (p) { pushOfficial(p.dataset.offpush, p); return; }
+        if (v) { GROUP = ''; SEL = {}; $('mrQ').value = ''; $('mrF').value = ''; S.tab = 'students'; renderDateFilter(); $('mrFD').value = v.dataset.offsee; renderAll(); }
+      });
       function renderOfficial() {
         renderYearBar();
+        renderOffTodo();
         const all = offOf('');
         const dates = []; all.forEach(function (o) { if (dates.indexOf(o.cells[1]) < 0) dates.push(o.cells[1]); });
         dates.sort(function (a, b) { return dkey(a) < dkey(b) ? -1 : 1; });
@@ -3314,9 +3582,10 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         sel.value = dates.indexOf(keep) >= 0 ? keep : '';
         const nEdit = Object.keys(ROOM_EDIT).length, nSel = Object.keys(OFFSEL).length;
         $('mrOffSave').textContent = '💾 Lưu phòng thi' + (nEdit ? ' (' + nEdit + ' thay đổi)' : '');
+        $('mrOffSave').className = 'btn ' + (nEdit ? 'btn-primary' : 'btn-ghost');      // có thay đổi thì nút sáng lên
         $('mrOffOut').classList.toggle('hidden', !nSel);
         $('mrOffOut').textContent = '⛔ Đẩy ' + nSel + ' học viên ra khỏi DS';
-        if (!all.length) { $('mrOffBody').innerHTML = '<div class="mr-note">Chưa có ngày nào của ' + SIDES[S.side] + ' trong danh sách chính thức.</div>'; return; }
+        if (!all.length) { $('mrOffBody').innerHTML = '<div class="mr-note">Chưa có ngày nào của ' + SIDES[S.side] + ' trong danh sách chính thức.' + ($('mrOffTodo').innerHTML ? ' Bấm <b>📋 Đưa … vào DS</b> ở trên để bắt đầu.' : ' Hãy xếp ca cho học viên ở tab <b>Học viên</b> trước.') + '</div>'; return; }
         const T = catCaTime();
         const show = sel.value ? [sel.value] : dates;
         $('mrOffBody').innerHTML = show.map(function (d) {
@@ -3354,7 +3623,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const id = e.target.dataset.room; if (id == null) return;
         ROOM_EDIT[id] = e.target.value.trim();
         e.target.style.borderColor = '#f59e0b';
-        $('mrOffSave').textContent = '💾 Lưu phòng thi (' + Object.keys(ROOM_EDIT).length + ' thay đổi)';
+        $('mrOffSave').textContent = '💾 Lưu phòng thi (' + Object.keys(ROOM_EDIT).length + ' thay đổi)'; $('mrOffSave').className = 'btn btn-primary';
       });
       $('mrOffBody').addEventListener('change', function (e) {
         if (e.target.dataset.offsel != null) { if (e.target.checked) OFFSEL[e.target.dataset.offsel] = 1; else delete OFFSEL[e.target.dataset.offsel]; renderOfficial(); }
@@ -3489,7 +3758,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         const plan = planMove();
         MV.plan = Array.isArray(plan) ? plan : null;
         if (!Array.isArray(plan)) {
-          $('mrMVBody').innerHTML = '<tr><td colspan="5" class="mr-note">' + (plan === 'exists' ? '⚠️ Ngày này đã có trong lịch — hãy dùng "↪ Chuyển sang ngày khác".' : (MV.mode === 'new' ? 'Nhập ngày mới dạng dd/mm/yyyy.' : 'Chưa có ngày thi khác để chuyển sang. Thêm ngày ở tab 🗓 Ngày thi hoặc dùng "➕ Dời sang ngày thi mới".')) + '</td></tr>';
+          $('mrMVBody').innerHTML = '<tr><td colspan="5" class="mr-note">' + (plan === 'exists' ? '⚠️ Ngày này đã có trong lịch — hãy dùng "↪ Chuyển sang ngày khác".' : (MV.mode === 'new' ? 'Nhập ngày mới dạng dd/mm/yyyy.' : 'Chưa có ngày thi khác để chuyển sang. Thêm ngày ở tab Lịch & ca thi hoặc dùng "➕ Dời sang ngày thi mới".')) + '</td></tr>';
           $('mrMVSum').textContent = '';
           return;
         }
@@ -3671,9 +3940,20 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
       });
 
       /* ================= NGÀY THI & SỨC CHỨA ================= */
-      let LICH_EDIT = null;
+      let LICH_EDIT = null, LICH_WHO = '', LICH_ORIG = '', lichOpen = false;
+      function lichDirty() { return !!LICH_EDIT && LICH_WHO === S.fileId + '|' + S.side && JSON.stringify(LICH_EDIT) !== LICH_ORIG; }
+      function syncLich() {
+        const d = lichDirty();
+        $('mrLichDirty').classList.toggle('hidden', !d); $('mrLichUndo').classList.toggle('hidden', !d);
+        const op = lichOpen || d || !lichOf(S.side).length;      // chưa có ngày nào thì mở sẵn
+        $('mrLichIn').classList.toggle('hidden', !op); $('mrLichTg').textContent = op ? 'Thu gọn ▲' : 'Mở ▼';
+      }
+      $('mrLichFold').addEventListener('click', function () { lichOpen = $('mrLichIn').classList.contains('hidden'); syncLich(); });
+      $('mrLichUndo').addEventListener('click', function () { LICH_EDIT = null; renderLich(); });
       function renderLich() {
+        if (lichDirty()) { drawLich(); return; }                 // đang sửa dở thì giữ nguyên
         LICH_EDIT = lichOf(S.side).map(function (e) { return { date: e.date, caps: e.caps.slice(), note: e.note || '' }; });
+        LICH_WHO = S.fileId + '|' + S.side; LICH_ORIG = JSON.stringify(LICH_EDIT);
         $('mrLichNote').innerHTML = (D.lich && D.lich[S.side])
           ? 'Đang dùng lịch đã lưu trong thẻ <b>thk lịch</b>.'
           : '⚠️ Chưa có lịch thi cho khu vực này. Bấm <b>＋ Thêm ngày</b>, nhập sức chứa từng ca rồi <b>Lưu lịch</b>.';
@@ -3690,12 +3970,14 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
             '<td><input class="input" data-l="note" value="' + esc(e.note) + '" placeholder="vd: buổi sáng"></td>' +
             '<td><button class="btn btn-danger btn-sm" type="button" data-ldel="' + i + '">✖</button></td></tr>';
         }).join('') || '<tr><td colspan="' + (US.length + 3) + '" class="mr-note">Chưa có ngày nào.</td></tr>';
+        syncLich();
       }
       $('mrLichBody').addEventListener('input', function (e) {
         const tr = e.target.closest('tr[data-i]'); if (!tr) return;
         const it = LICH_EDIT[+tr.dataset.i];
         if (e.target.dataset.l === 'cap') it.caps[+e.target.dataset.k] = e.target.value.replace(/\D/g, '');
         else it[e.target.dataset.l] = e.target.value.trim();
+        syncLich();
       });
       $('mrLichBody').addEventListener('click', function (e) {
         const b = e.target.closest('[data-ldel]'); if (!b) return;
@@ -3717,7 +3999,7 @@ body.mr-pro .mr-cell.full { background: #fecaca; color: #991b1b; border-color: #
         busy(btn, true, 'Đang lưu...');
         try {
           const res = await WCB.call('mregSaveLich', { id: S.fileId, side: S.side, entries: LICH_EDIT });
-          D.lich = res.lich;
+          D.lich = res.lich; LICH_EDIT = null; lichOpen = true;
           renderAll();
           toast(res.message, 'success');
         } catch (err) { toast(err.message, 'error'); }
