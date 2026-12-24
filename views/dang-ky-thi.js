@@ -1,5 +1,5 @@
 /*********************************************************
- *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 3.9 — Việc cần xử lý chỉ hiện việc còn thiếu; hồ sơ: đầu và cuối khung luôn hiện, chỉ phần giữa cuộn; khung Việc cần xử lý 6 bước ở cột phải, thu gọn được thành biểu tượng; gộp Lịch & ca với Ngày thi)
+ *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 4.0 — tô màu đánh dấu học viên, báo học viên mới chưa đọc; Việc cần xử lý chỉ hiện việc còn thiếu; hồ sơ: đầu và cuối khung luôn hiện, chỉ phần giữa cuộn; khung Việc cần xử lý 6 bước ở cột phải, thu gọn được thành biểu tượng; gộp Lịch & ca với Ngày thi)
  *  - Danh sách file Google Sheet đăng ký (dán link → Duyệt → lưu lại)
  *  - Mở file: chia Hà Nội / TP.HCM; xem, đánh dấu lỗi, lọc trùng, sửa học viên;
  *    ẩn hàng; đánh dấu đăng ký thi lại; xem bill ngay trong web;
@@ -14,6 +14,18 @@
   /* ✏️ Có thể sửa */
   const BIRTH_YEAR_WARN = 2009;      // sinh từ năm này trở đi -> đánh dấu 🟡 (có thể là học sinh THPT)
   const PAGE_SIZE = 200;             // số học viên hiện mỗi lần
+
+  /* ✏️ Có thể sửa: các màu đánh dấu học viên: [mã, tên, màu của chấm tròn, màu nền của dòng].
+     Sửa tên và màu thoải mái. KHÔNG đổi mã (do, vang...), vì mã được lưu trong Google Sheet. */
+  const MARK_COLORS = [
+    ['do', 'Đỏ', '#ff0000', '#ffd0d0'],
+    ['vang', 'Vàng', '#ffd400', '#fff6ad'],
+    ['la', 'Xanh lá', '#00a838', '#c9f3d5'],
+    ['duong', 'Xanh dương', '#0055ff', '#cfe0ff'],
+    ['tim', 'Tím', '#8a00e6', '#e8d0ff']
+  ];
+  /* ✏️ Có thể sửa: học viên mới CHƯA ĐỌC: [màu nhãn, màu nền của dòng] */
+  const NEW_COLOR = ['#e65100', '#ffe2c4'];
 
   /* ✏️ Có thể sửa: màu 6 bước trong khung Việc cần xử lý (Kiểm tra, Xếp ca, Lệ phí, Mã kích hoạt, Nhóm Zalo, DS chính thức) */
   const FLOW_COLOR = ['#b91c1c', '#b45309', '#be123c', '#0369a1', '#6d28d9', '#7a4f00'];
@@ -507,6 +519,22 @@ body.mr-pro .mr-table tr.cur td:first-child { box-shadow: inset 3px 0 0 var(--p-
 body.mr-pro .mr-table tr[class*="st-"] td:first-child { box-shadow: inset 2px 0 0 var(--stc, transparent); }
 body.mr-pro .mr-table tr.st-ok { --stc: #10b981; } body.mr-pro .mr-table tr.st-part { --stc: #f59e0b; } body.mr-pro .mr-table tr.st-none { --stc: #d9d2c5; }
 body.mr-pro .mr-table tr.st-err { --stc: #dc2626; } body.mr-pro .mr-table tr.st-dup { --stc: #7c3aed; } body.mr-pro .mr-table tr.st-cx { --stc: #a39d92; }
+/* Đánh dấu màu + học viên chưa đọc (màu sửa ở MARK_COLORS, NEW_COLOR đầu file) */
+.mr-dot { display: block; width: 18px; height: 18px; margin: 7px 0 0; padding: 0; border-radius: 50%; border: 2px dashed #a39d92; background: #fff; cursor: pointer; box-sizing: border-box; }
+.mr-dot:hover { border-color: #3f3a33; }
+.mr-dot.on { border: 0; background: var(--mkc); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+.mr-table tbody tr.is-new td { background: ${NEW_COLOR[1]} !important; }
+body.mr-pro .mr-table tbody tr.mk td { background: var(--mkb) !important; }
+.mr-table tbody tr.is-new .nm { font-weight: 800; }
+body.mr-pro .mr-table tr.mk.cur td, body.mr-pro .mr-table tr.is-new.cur td { box-shadow: inset 0 2px 0 var(--p-ac), inset 0 -2px 0 var(--p-ac); }
+.mr-newtag { display: inline-block; margin-right: 5px; padding: 0 6px; border-radius: 999px; background: ${NEW_COLOR[0]}; color: #fff; font-size: 10.5px; line-height: 16px; font-weight: 700; vertical-align: 1px; }
+.mr-segb .mr-newtag { margin: 0; }
+.mr-pal { position: fixed; z-index: 60; width: 216px; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid #d9d2c5; box-shadow: 0 10px 30px rgba(40,32,20,.22); font-size: 13px; color: #3f3a33; }
+.mr-pal .row { display: flex; justify-content: space-between; margin: 8px 0; }
+.mr-pal .c { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); cursor: pointer; }
+.mr-pal .c:hover, .mr-pal .c.on { outline: 3px solid #3f3a33; outline-offset: 1px; }
+.mr-pal .t { display: block; width: 100%; padding: 6px 4px; border: 0; border-top: 1px solid #ece7de; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.mr-pal .t:hover { background: #faf8f3; }
 body.mr-pro .mr-sub { background: #fff; border: 1px solid var(--p-line); color: var(--p-tx); border-radius: 5px; font-weight: 700; }
 /* Chữ trong bảng: đậm, rõ hơn (phông Times mảnh) */
 body.mr-pro .mr-table td { color: var(--p-tx); font-size: 13px; }
@@ -759,6 +787,8 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
       <input class="input" id="mrQ" placeholder="🔍 Tìm tên, SĐT, CCCD, email, zalo, nơi công tác...">
       <select class="input" id="mrF" aria-label="Lọc">
         <option value="">Tất cả (trừ hàng đã ẩn)</option>
+        <option value="unread">🟠 Mới, chưa đọc</option>
+        ${MARK_COLORS.map(function (c) { return '<option value="mk_' + c[0] + '">🎨 Đánh dấu: ' + c[1] + '</option>'; }).join('')}
         <option value="err">❗ Lỗi: sai thông tin + trùng</option>
         <option value="r">🔴 Sai định dạng / điền sai</option>
         <option value="p">🟣 Trùng CCCD / Gmail / SĐT</option>
@@ -785,6 +815,8 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
     </div>
     <div class="mr-bar2">
       <div class="mr-stats" id="mrStats"></div>
+      <button class="btn btn-ghost btn-sm hidden" id="mrReadAll" type="button">✔ Đánh dấu đã đọc hết</button>
+      <button class="btn btn-ghost btn-sm hidden" id="mrMarkSel" type="button">🎨 Tô màu</button>
       <button class="btn btn-ghost btn-sm hidden" id="mrCodeSel" type="button">✅ Đã cấp mã cho hàng đã chọn</button>
       <button class="btn btn-ghost btn-sm hidden" id="mrHideSel" type="button">🙈 Ẩn hàng đã chọn</button>
       <button class="btn btn-primary btn-sm" id="mrSuggest" type="button" title="Đang chọn hàng nào thì chỉ gợi ý cho hàng đó">✦ Gợi ý xếp ca</button>
@@ -1977,8 +2009,8 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
           ctx.setSub('📄 ' + res.file.name);
           const tNow = new Date();
           $('mrSync').textContent = '● Đã đồng bộ lúc ' + pad2(tNow.getHours()) + ':' + pad2(tNow.getMinutes());
-          if (res.version !== '2.5') {
-            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới (2.5) và Triển khai → Phiên bản mới, nếu không web chưa lưu được 🧾 Môn & lệ phí, mẫu tin nhắn, hạn chốt và ô "Đã cấp mã".';
+          if (!(parseFloat(res.version) >= 2.6)) {
+            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới (2.6) và Triển khai → Phiên bản mới, nếu không web chưa tô màu học viên và chưa báo học viên mới được.';
             $('mrErr').classList.remove('hidden');
           }
           if (res.cat && res.cat.source === 'none') {
@@ -2067,7 +2099,7 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
         buildRows();
         const vis = function (side) { return ROWS[side].filter(function (r) { return !r.rec.hidden; }).length; };
         $('mrSideTabs').innerHTML = sideIds().map(function (id) {
-          return '<button class="mr-segb' + (id === S.side ? ' active' : '') + '" data-side="' + esc(id) + '" type="button" title="' + esc(MODE_NAME[modeOf(id)]) + '">' + esc(SIDES[id]) + ' <em>' + vis(id) + '</em></button>';
+          return '<button class="mr-segb' + (id === S.side ? ' active' : '') + '" data-side="' + esc(id) + '" type="button" title="' + esc(MODE_NAME[modeOf(id)]) + '">' + esc(SIDES[id]) + ' <em>' + vis(id) + '</em>' + (nNew(id) ? '<span class="mr-newtag">' + nNew(id) + ' mới</span>' : '') + '</button>';
         }).join('');
         $('mrTnS').textContent = vis(S.side);
         $('mrTnL').textContent = lichOf(S.side).length || '';
@@ -2129,6 +2161,66 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
         catch (e) { CACHE.codeLog = { at: Date.now(), txt: '', err: e.message }; }
         if (D && S.tab === 'students') { renderStudents(); renderTodo(); if (EDIT) syncCode(); }
       }
+      /* ================= MÀU ĐÁNH DẤU + CHƯA ĐỌC (thẻ "thk dấu" trong file, MosReg.gs 2.6) ================= */
+      let KEEP = {};   // bạn vừa đọc xong khi đang lọc "chưa đọc": vẫn để trong danh sách để bấm bạn kế tiếp được
+      function markRow(key) { return (D && D.marks && D.marks[key]) || {}; }
+      function markOf(r) { return markRow(r.s.key).c || ''; }
+      function isNew(r) { return !!(D && D.marks) && !r.rec.hidden && !markRow(r.s.key).r; }
+      function nNew(side) { return ROWS[side].filter(isNew).length; }
+      // p = { c: mã màu hoặc '' } và / hoặc { r: 1 đã đọc, 0 chưa đọc }. Hiện ngay, lưu vào Google Sheet sau.
+      async function setMark(keys, p) {
+        if (!D || !keys.length) return false;
+        if (!D.marks) { if (p.c != null) toast('Chưa tô màu được. Hãy cập nhật MosReg.gs bản 2.6 trong Apps Script.', 'error'); return false; }
+        const data = D, old = {};
+        keys.forEach(function (k) {
+          old[k] = data.marks[k];
+          if (p.r && !(old[k] || {}).r) KEEP[k] = 1;
+          data.marks[k] = Object.assign({}, old[k], p);
+        });
+        renderAll();
+        try { await WCB.call('mregMark', Object.assign({ id: data.file.id, keys: keys }, p)); return true; }
+        catch (err) {
+          keys.forEach(function (k) { if (old[k]) data.marks[k] = old[k]; else delete data.marks[k]; });
+          if (D === data) renderAll();
+          toast('Chưa lưu được dấu màu / đã đọc: ' + err.message, 'error');
+          return false;
+        }
+      }
+      function markRead(keys) {
+        keys = keys.filter(function (k) { return BYKEY[k] && D.marks && !markRow(k).r; });
+        if (keys.length) setMark(keys, { r: 1 });
+      }
+      // Bảng chọn màu nổi cạnh nút vừa bấm
+      let PAL = null;
+      function closePal() { if (PAL) { PAL.remove(); PAL = null; } }
+      function openPal(btn, keys, one) {
+        closePal();
+        const cur = one ? markOf(one) : null, el = document.createElement('div');
+        el.className = 'mr-pal';
+        el.innerHTML = '<b>' + (one ? esc(one.rec.name || 'Học viên') : 'Tô màu ' + keys.length + ' bạn đã chọn') + '</b><div class="row">' + MARK_COLORS.map(function (c) {
+          return '<button type="button" class="c' + (cur === c[0] ? ' on' : '') + '" data-c="' + c[0] + '" style="background:' + c[2] + '" title="' + esc(c[1]) + '" aria-label="' + esc(c[1]) + '"></button>';
+        }).join('') + '</div>' + (cur !== '' ? '<button type="button" class="t" data-c="">✖ Bỏ màu</button>' : '') +
+          (one && D.marks && !isNew(one) && !one.rec.hidden ? '<button type="button" class="t" data-unread="1">🟠 Đánh dấu là chưa đọc</button>' : '');
+        document.body.appendChild(el); PAL = el; el.y0 = window.scrollY;
+        const b = btn.getBoundingClientRect(), h = el.offsetHeight, w = el.offsetWidth;
+        el.style.left = Math.max(8, Math.min(b.left, innerWidth - w - 8)) + 'px';
+        el.style.top = (b.bottom + 6 + h > innerHeight ? Math.max(8, b.top - h - 6) : b.bottom + 6) + 'px';
+        el.addEventListener('click', function (e) {
+          const x = e.target.closest('button'); if (!x) return;
+          closePal();
+          if (x.dataset.unread) { KEEP = {}; setMark(keys, { r: 0 }); return; }
+          if (!one) SEL = {};
+          setMark(keys, { c: x.dataset.c, r: 1 });      // đã tô màu tức là đã xem
+        });
+      }
+      ctx.on(document, 'click', function (e) { if (PAL && !e.target.closest('.mr-pal, [data-mark], #mrMarkSel')) closePal(); });
+      ctx.on(window, 'scroll', function () { if (PAL && Math.abs(window.scrollY - PAL.y0) > 30) closePal(); });
+      $('mrMarkSel').addEventListener('click', function () { openPal(this, Object.keys(SEL).filter(function (k) { return BYKEY[k]; }), null); });
+      $('mrReadAll').addEventListener('click', async function () {
+        const keys = ROWS[S.side].filter(isNew).map(function (r) { return r.s.key; });
+        if (keys.length && await HOI.hoi('Đánh dấu ' + keys.length + ' bạn mới ở ' + SIDES[S.side] + ' là ĐÃ ĐỌC?')) markRead(keys);
+      });
+
       function filtered() {
         if (GROUP) {
           const g = BYKEY[GROUP] ? BYKEY[GROUP].group : '';
@@ -2137,6 +2229,7 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
         const q = $('mrQ').value.trim().toLowerCase();
         const f = $('mrF').value;
         const fd = $('mrFD').value;
+        if (f !== 'unread') KEEP = {};
         let list = ROWS[S.side].filter(function (r) {
           if (f === 'hidden') { if (!r.rec.hidden) return false; }
           else if (r.rec.hidden) return false;
@@ -2144,6 +2237,8 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
             const t = [r.rec.name, r.rec.phone, r.rec.cccd, r.rec.email, r.rec.zalo, r.rec.work, r.s.formEmail].join(' ').toLowerCase();
             if (t.indexOf(q) < 0) return false;
           }
+          if (f === 'unread' && !isNew(r) && !KEEP[r.s.key]) return false;
+          if (f.indexOf('mk_') === 0 && markOf(r) !== f.slice(3)) return false;
           if (f === 'r' || f === 'p') { if (!has(r, f)) return false; }
           if (f === 'err' && !has(r, 'r') && !has(r, 'p')) return false;
           if (f === 'unsched' && isSched(r)) return false;
@@ -2205,12 +2300,17 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
         const chip = function (color, fv, text, n) { return '<span class="mr-chip' + (f === fv && !GROUP ? ' on' : '') + '" data-filter="' + fv + '">' + (color ? '<i class="dot" style="background:' + color + '"></i>' : '') + text + (n != null ? ' <b>' + n + '</b>' : '') + '</span>'; };
         $('mrStats').innerHTML =
           '<span class="mr-chip' + (!f && !GROUP ? ' on' : '') + '" data-filter=""><b>' + rows.length + '</b> học viên</span>' +
+          (nNew(S.side) || f === 'unread' ? chip(NEW_COLOR[0], 'unread', 'Mới, chưa đọc', nNew(S.side)) : '') +
+          MARK_COLORS.map(function (c) { const n = rows.filter(function (r) { return markOf(r) === c[0]; }).length; return n || f === 'mk_' + c[0] ? chip(c[2], 'mk_' + c[0], c[1], n) : ''; }).join('') +
           chip('#10b981', 'paid', 'Đủ lệ phí', rows.filter(function (r) { return r.fee === 'Đủ lệ phí'; }).length) +
           (nRetake ? chip('#d97706', 'retake', 'Thi lại', nRetake) : '') +
           (nHidden ? chip('#94a3b8', 'hidden', 'Đã ẩn', nHidden) : '') +
           (Object.keys(SEL).length ? '<span class="mr-chip on">☑ Đang chọn <b>' + Object.keys(SEL).length + '</b></span>' : '');
         if (f || $('mrQ').value.trim() || $('mrFD').value) $('mrStats').innerHTML += '<span class="mr-chip" data-clear="1" title="Bỏ mọi ô lọc, ô tìm">🔎 Thấy <b>' + list.length + '</b> · ✖ Bỏ lọc</span>';
         renderTodo();
+        $('mrReadAll').classList.toggle('hidden', f !== 'unread' || !nNew(S.side));
+        $('mrMarkSel').classList.toggle('hidden', !Object.keys(SEL).length);
+        $('mrMarkSel').textContent = '🎨 Tô màu (' + Object.keys(SEL).length + ')';
         $('mrHideSel').classList.toggle('hidden', !Object.keys(SEL).length);
         $('mrCodeSel').classList.toggle('hidden', f !== 'nocode' || !Object.keys(SEL).length);
         $('mrCodeSel').textContent = '✅ Đã cấp mã (' + Object.keys(SEL).length + ')';
@@ -2260,8 +2360,10 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
           const zaloLine = '<label class="mr-zl" title="Bấm để đánh dấu tên zalo"><input type="checkbox" data-zalo="1"' + (rec.zaloOk ? ' checked' : '') + ' style="vertical-align:-2px;margin:0 4px 0 0">' +
               '<span class="zl' + (rec.zaloOk ? ' on' : '') + '">' + esc(rec.zalo || '—') + '</span></label> ';
           const st = allCancel(rec) ? 'cx' : has(r, 'r') ? 'err' : has(r, 'p') ? 'dup' : isSched(r) && activeSubs(rec).length ? 'ok' : (activeSubs(rec).some(function (x) { return x.date && x.ca; }) ? 'part' : 'none');
-          const cls = ' st-' + st + (rec.hidden ? ' is-hidden' : '') + (allCancel(rec) ? ' is-cancel' : '') + (EDIT && EDIT.s.key === s.key ? ' cur' : '');
-          const cName = '<td><div class="c3"><div class="nm" title="' + esc(rec.name) + '">' + mk(r, 'name', esc(rec.name || '(chưa có tên)')) + (r.ed.length ? '<span class="mr-ed" title="Đã sửa: ' + esc(r.ed.join(', ')) + '">✏️</span>' : '') + '</div>' +
+          const cls = ' st-' + st + (rec.hidden ? ' is-hidden' : '') + (allCancel(rec) ? ' is-cancel' : '') + (EDIT && EDIT.s.key === s.key ? ' cur' : '') + (isNew(r) ? ' is-new' : '');
+          const mc = MARK_COLORS.find(function (c) { return c[0] === markOf(r); });
+          const trTag = '<tr data-key="' + esc(s.key) + '" class="' + cls + (mc ? ' mk' : '') + '"' + (mc ? ' style="--mkc:' + mc[2] + ';--mkb:' + mc[3] + '"' : '') + '>';
+          const cName = '<td><div class="c3"><div class="nm" title="' + esc(rec.name) + '">' + (isNew(r) ? '<span class="mr-newtag" title="Học viên mới, bạn chưa mở xem">Mới</span>' : '') + mk(r, 'name', esc(rec.name || '(chưa có tên)')) + (r.ed.length ? '<span class="mr-ed" title="Đã sửa: ' + esc(r.ed.join(', ')) + '">✏️</span>' : '') + '</div>' +
               '<div class="sm l1">#' + r.i + (byNew ? ' · <b title="Đăng ký lúc ' + esc(s.ts) + '">' + esc(tsShort(s.ts)) + '</b>' : '') + ' · ' + mk(r, 'gender', esc(rec.gender || '?')) + ' · ' + mk(r, 'dob', esc(rec.dob || '?')) + (compact ? ' · ' + mk(r, 'phone', esc(rec.phone || '—')) : '') + '</div>' +
               '<div class="sm l1">' + (compact ? '' : zaloLine) + tagsOf(r, cross) + '</div></div></td>';
           // Lọc "Chưa cấp mã": nút xác nhận đã cấp ở ngoài web. Lọc "Đã cấp mã": bỏ được phần tự đánh dấu
@@ -2273,9 +2375,9 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
               '<button type="button" data-copy="1" title="Sao chép thông tin đầy đủ để nhắn tin">📋</button>' +
               '<button type="button" data-hide="1" title="' + (rec.hidden ? 'Hiện lại hàng này' : 'Ẩn hàng này (bỏ qua)') + '">' + (rec.hidden ? '👁' : '🙈') + '</button>' +
             '</div></td>';
-          const cSel = '<td><input type="checkbox" data-sel="' + esc(s.key) + '"' + (SEL[s.key] ? ' checked' : '') + '></td>';
-          if (compact) return '<tr data-key="' + esc(s.key) + '" class="' + cls + '">' + cSel + cName + cAct + '</tr>';
-          return '<tr data-key="' + esc(s.key) + '" class="' + cls + '">' + cSel + cName +
+          const cSel = '<td><input type="checkbox" data-sel="' + esc(s.key) + '"' + (SEL[s.key] ? ' checked' : '') + '><button type="button" class="mr-dot' + (mc ? ' on' : '') + '" data-mark="1" title="' + (mc ? 'Đang đánh dấu: ' + esc(mc[1]) + '. Bấm để đổi' : 'Bấm để đánh dấu màu') + '" aria-label="Đánh dấu màu"></button></td>';
+          if (compact) return trTag + cSel + cName + cAct + '</tr>';
+          return trTag + cSel + cName +
             '<td><div class="c3"><div class="mono">' + mk(r, 'phone', esc(rec.phone || '—')) + '</div><div class="mono sm">' + mk(r, 'cccd', esc(rec.cccd || '—')) + '</div>' +
               '<div class="sm l1" title="' + esc(rec.email) + '">' + mk(r, 'email', esc(rec.email || '—')) + '</div></div></td>' +
             '<td><div class="c3" title="' + esc(s.lichDK) + '">' + subChips(rec) + '<div class="mr-ldk">' + esc(s.lichDK || '—') + '</div></div></td>' +
@@ -2458,15 +2560,18 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
         const key = tr.dataset.key;
         const r = BYKEY[key];
         if (!r) return;
+        const dot = e.target.closest('[data-mark]');
+        if (dot) { openPal(dot, [key], r); return; }
         const fl = e.target.closest('[data-fl]');
         if (fl && fl.dataset.fl === 'p') { GROUP = key; SHOWN = PAGE_SIZE; renderStudents(); return; }
         if (e.target.closest('[data-phone]')) {
           if (!r.rec.phone) { toast('Học viên này chưa có số điện thoại.', 'error'); return; }
           await copyText(String(r.rec.phone).trim());
           toast('Đã sao chép SĐT ' + r.rec.phone + '.', 'success');
+          markRead([key]);
           return;
         }
-        if (e.target.closest('[data-img]')) { copyCardImage(r.s, r.rec, e.target.closest('[data-img]')); return; }
+        if (e.target.closest('[data-img]')) { await copyCardImage(r.s, r.rec, e.target.closest('[data-img]')); markRead([key]); return; }
         const gv = e.target.closest('[data-gave]');
         if (gv) {
           const on = gv.dataset.gave === '1'; busy(gv, true);
@@ -2477,11 +2582,13 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
         if (e.target.closest('[data-askbill]')) {
           await copyText(billMsg(r.rec));
           toast('Đã sao chép tin nhắn nhờ ' + (r.rec.name || 'học viên') + ' gửi bill.', 'success');
+          markRead([key]);
           return;
         }
         if (e.target.closest('[data-copy]')) {
           await copyText(msgText(r.s, r.rec));
           toast('Đã sao chép thông tin ' + (r.rec.name || 'học viên') + '.', 'success');
+          markRead([key]);
           return;
         }
         if (e.target.closest('[data-hide]')) {
@@ -2534,6 +2641,7 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
         if (EDIT && EDIT.s.key !== key && !(await okToLeave())) return;
         if (S.tab !== 'students') { S.tab = 'students'; }
         EDIT = { s: r.s, rec: clone(r.rec) };
+        markRead([key]);
         EDIT.orig = JSON.stringify(EDIT.rec);
         $('mrDSugMsg').textContent = '';
         $('mrSplit').classList.add('open');
@@ -2795,6 +2903,7 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
         try {
           const res = await WCB.call('mregSave', { id: S.fileId, recs: recs });
           D.saved = res.saved;
+          markRead(recs.map(function (r) { return r.key; }));   // xếp ca, tích Zalo, ẩn... = đã đọc
           renderAll();
           // Khung chi tiết đang mở đúng học viên vừa lưu (và chưa có sửa dở) -> hiện dữ liệu mới
           if (EDIT && !isDirty() && BYKEY[EDIT.s.key] && recs.some(function (r) { return r.key === EDIT.s.key; })) {
@@ -3063,7 +3172,7 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
         '</div>';
       }
       function copyCardImage(s, rec, btn) {
-        copyImage(cardHtml(s, rec), btn, 'Đã sao chép ảnh thông tin ' + (rec.name || 'học viên') + '. Dán (Ctrl + V) vào Zalo.');
+        return copyImage(cardHtml(s, rec), btn, 'Đã sao chép ảnh thông tin ' + (rec.name || 'học viên') + '. Dán (Ctrl + V) vào Zalo.');
       }
 
       /* ================= CẤP MÃ KÍCH HOẠT (dùng kho của mục 🔑 Mã kích hoạt) ================= */
@@ -3351,7 +3460,7 @@ body.mr-pro .mr-split.open .mr-tw { max-height: var(--mr-th, calc(100vh - 250px)
         $('mrSetBody').innerHTML = '<div class="mr-note">Đang tải...</div>'; $('mrSetSrc').textContent = '';
         try {
           const res = await WCB.call('mregCfgGet', { profile: profile });
-          if (res.version !== '2.5') { $('mrSetBody').innerHTML = '<div class="alert alert-error" style="margin:0">Apps Script chưa cập nhật MosReg.gs bản 2.5.</div>'; return; }
+          if (!(parseFloat(res.version) >= 2.5)) { $('mrSetBody').innerHTML = '<div class="alert alert-error" style="margin:0">Apps Script chưa cập nhật MosReg.gs bản 2.5.</div>'; return; }
           SET = Object.assign({ profile: res.profile, profiles: res.profiles }, setFromRes(res));
           renderSet();
         } catch (err) {
