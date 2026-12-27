@@ -1,246 +1,177 @@
 /*********************************************************
- *  thk | MỤC: 🎓 PHÁT CHỨNG CHỈ  (bản 4.0 — "Quy trình một màn hình")
- *  - Dải thiết lập form: Link gửi học viên · File dữ liệu · Lời nhắn trên form
- *  - Thanh quy trình: Đã điền form → Chờ đóng gói → Vận chuyển → Đã gửi (+ Bảo lưu, Xem lại)
- *  - Bộ lọc khu vực, màu, chỉ dòng đã đóng
- *  - 📝 Thu thập học viên: link, file dữ liệu (Hạng Mục), lời nhắn, danh sách ai đã điền
- *  - 📦 Đóng gói: 📤 Xuất đóng gói → Chờ đóng gói → (tích Đã đóng gói) 🚚 Vận chuyển
- *    → (Chốt) ✅ Đã gửi · ⏸ Bảo lưu · 🔍 Xem lại (trùng / điền lại). Sửa tay mọi ô, tự lưu.
- *  Dữ liệu đóng gói lưu ở Google Sheet riêng "thk - Đóng gói chứng chỉ".
+ *  thk | MỤC: 🎓 PHÁT CHỨNG CHỈ  (bản 5.0 — gọn: 4 thẻ, mỗi thẻ 1 việc)
+ *  - 📦 Chờ đóng gói: tự lấy bạn mới điền form. Soạn xong thì tích ✔, bấm "Chuyển sang Vận chuyển".
+ *       Bạn điền lại / trùng hiện ngay phía trên để xử lý. Gói tạm để lại xem bằng nút lọc "Bảo lưu".
+ *  - 🚚 Vận chuyển: sao chép bảng cho Viettel Post, gửi hàng xong bấm "Đánh dấu đã gửi".
+ *  - ✅ Đã gửi: xếp theo ngày gửi.
+ *  - 👥 Học viên: tra mọi học viên trong các danh sách, đang ở bước nào.
+ *  - ⚙️ Cài đặt: link form, lời nhắn, file dữ liệu, kiểu form từng sheet, Hạng Mục (gộp 1 cửa sổ).
+ *  Dữ liệu vẫn lưu ở Google Sheet "thk - Đóng gói chứng chỉ" như cũ. Máy chủ: CertForm.gs 3.7.
  *********************************************************/
 (function () {
   /* ✏️ Có thể sửa: link trang điền thông tin gửi cho học viên */
   const FORM_URL = 'https://dky-guichungchi-mos-anhthetime.pages.dev';
+  /* ✏️ Có thể sửa: mở mục này sau bao nhiêu phút thì tự lấy bạn mới điền form 1 lần nữa */
+  const AUTO_MIN = 5;
+  const NEED_VER = '3.7';      // bản CertForm.gs cần có
   const CACHE = {};
 
   WCB_VIEW({
     id: 'cert',
     title: 'Phát chứng chỉ',
-    sub: 'Học viên điền thông tin nhận chứng chỉ MOS → đóng gói → gửi',
+    sub: 'Soạn, gửi và tra cứu chứng chỉ MOS của học viên',
     // Nút trên thanh tiêu đề
-    actions: '<button class="btn btn-ghost btn-sm" id="ccSetupBtn" type="button" title="Hiện / ẩn: link gửi học viên, file dữ liệu, lời nhắn trên form">⚙️ Thiết lập form <span id="ccSetupInfo"></span> ▾</button>' +
-             '<button class="btn btn-primary btn-sm" id="pkExport" type="button" title="Lấy học viên đã điền mà chưa từng xuất">📤 Xuất đóng gói</button>' +
-             '<a class="btn btn-ghost btn-sm hidden" id="pkOpen" target="_blank" rel="noopener">🔗 Google Sheet</a>' +
-             '<button class="btn btn-ghost btn-sm" id="pkReload" type="button" title="Tải lại">↻</button>',
+    actions: '<button class="btn btn-ghost btn-sm" id="pcCopyLink" type="button" title="Sao chép link form để gửi học viên">🔗 Sao chép link form</button>' +
+             '<a class="btn btn-ghost btn-sm hidden" id="pcSheet" target="_blank" rel="noopener" title="Mở file Đóng gói chứng chỉ">📄 Google Sheet</a>' +
+             '<button class="btn btn-ghost btn-sm" id="pcSetup" type="button" title="Link form, lời nhắn, file dữ liệu, kiểu form">⚙️ Cài đặt</button>' +
+             '<button class="btn btn-primary btn-sm" id="pcSync" type="button" title="Lấy bạn mới điền form và tải lại dữ liệu">↻ Cập nhật</button>',
 
     css: `
-.cc-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.cc-row .input { flex: 1; min-width: 220px; }
-.cc-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-.cc-stat { padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.5); border: 1px solid var(--glass-border); font-weight: 700; cursor: pointer; }
-.cc-stat.on { background: #0284c7; color: #fff; border-color: #0284c7; }
-.cc-stat small { display: block; font-weight: 500; font-size: 12px; opacity: .8; }
-.cc-tbl td, .cc-tbl th { padding: 8px 10px; vertical-align: top; font-size: 13.5px; }
-.cc-tbl td.w { max-width: 280px; white-space: normal; overflow-wrap: anywhere; }
-.cc-ok { color: #166534; font-weight: 700; }
-.cc-no { color: #9a3412; font-weight: 700; }
-.cc-dup { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px; background: #f3e8ff; color: #6b21a8; font-size: 11.5px; font-weight: 700; }
-.cc-note { font-size: 12.5px; color: var(--text-soft); }
-.cc-file { padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.5); border: 1px solid var(--glass-border); margin-bottom: 10px; }
-.cc-file .top { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.cc-file .top b { font-size: 15px; }
-.cc-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.cc-chip { padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: rgba(14,165,233,.14); }
-.cc-chip.bad { background: rgba(148,163,184,.25); color: var(--text-soft); font-weight: 500; }
-.cc-wide { max-width: 980px !important; }
-.cc-guide { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.cc-guide textarea { min-height: 320px; font-size: 13.5px; line-height: 1.5; }
-@media (max-width: 760px) { .cc-guide { grid-template-columns: 1fr; } }
-.cc-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,.45); border: 1px solid var(--glass-border); margin-left: auto; }
-.cc-tab { border: 0; background: transparent; padding: 8px 16px; border-radius: 10px; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; color: var(--text); }
-.cc-tab:hover { background: rgba(255,255,255,.6); }
-.cc-tab.on { background: #0284c7; color: #fff; box-shadow: 0 4px 12px rgba(2,132,199,.3); }
-.cc-tab .n { font-weight: 600; opacity: .85; }
-.cc-pane { display: flex; flex-direction: column; gap: 12px; }
-.cc-pane.hidden { display: none; }
-.cc-tbl input[type=checkbox] { width: 18px; height: 18px; accent-color: #0284c7; cursor: pointer; }
-.cc-packed { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px; background: #e0f2fe; color: #075985; font-size: 11.5px; font-weight: 700; }
-.pk-tbl td.c { text-align: center; }
-.pk-tbl tr.grp td { background: rgba(2, 132, 199, .12); font-weight: 800; font-size: 14px; }
+/* ===== 4 thẻ ===== */
+.pc-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.pc-tab { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 16px; background: #fff; font: inherit; color: var(--text); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.pc-tab:hover { box-shadow: 0 6px 16px rgba(60, 48, 25, .08); }
+.pc-tab.on { border-color: #e0a21a; background: #fffaf0; box-shadow: 0 0 0 2px #fde7a8; }
+.pc-tab b { font-size: 26px; line-height: 1; min-width: 28px; }
+.pc-tab span { font-size: 15px; font-weight: 700; }
+.pc-tab small { display: block; font-size: 12.5px; font-weight: 400; color: var(--text-soft); }
+/* ===== Thanh công cụ ===== */
+.pc-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pc-bar .input { width: auto; flex: 0 0 auto; }
+.pc-bar #pcSearch { flex: 1 1 220px; max-width: 340px; }
+.pc-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.pc-chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--field-border); background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
+.pc-chip.on { background: #fff4d6; border-color: #e0a21a; color: #7a4f00; }
+.pc-sp { flex: 1; }
+.pc-hint { font-size: 13px; color: var(--text-soft); }
+/* ===== Danh sách gói ===== */
+.pc-list { border: 1px solid var(--k-edge, #ece7de); border-radius: 16px; overflow: hidden; background: #fff; }
+.pc-grp { padding: 8px 14px; background: #fbf6ea; color: #5c3d00; font-weight: 800; font-size: 14px; border-top: 1px solid var(--line); }
+.pc-list > :first-child { border-top: 0; }
+.pc-row { display: grid; gap: 14px; padding: 12px 14px; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; align-items: start; }
+.pc-row > div { min-width: 0; }
+.pc-row.w { grid-template-columns: 46px minmax(0, 1.05fr) minmax(0, 1.5fr) minmax(0, 1.5fr) minmax(0, .95fr); }
+.pc-row.v { grid-template-columns: 46px minmax(0, 1.1fr) minmax(0, 1.6fr) minmax(0, 1.25fr) minmax(0, 1fr) 96px; }
+.pc-row.h { grid-template-columns: 34px minmax(0, 1.15fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.5fr) 130px; }
+.pc-head { background: #f5f3ee; border-top: 0; padding-top: 8px; padding-bottom: 8px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-faint); }
+.pc-empty { padding: 28px 16px; text-align: center; color: var(--text-soft); }
 /* ✏️ Màu dòng (giống màu trong Google Sheet) */
-.pk-tbl tr.c-xanh td { background: #b6d7a8; } .pk-tbl tr.c-do td { background: #f4cccc; }
-.pk-tbl tr.c-tim td { background: #d9d2e9; } .pk-tbl tr.c-vang td { background: #ffe599; }
-.pk-tbl tr.done-rv td { opacity: .55; }
-.pk-ed { min-width: 0; padding: 3px 5px; border-radius: 6px; border: 1px dashed transparent; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; }
-.pk-ed:hover { border-color: rgba(2,132,199,.35); background: rgba(255,255,255,.45); }
-.pk-ed:focus { border-color: #0284c7; background: #fff; }
-.pk-ed.saving { border-color: #f59e0b; } .pk-ed.saved { border-color: #16a34a; }
-.pk-ed.s { text-align: center; }
-.pk-ed.nw { white-space: pre; overflow-wrap: normal; }
-.pk-ed.xs { font-size: 11.5px; color: var(--text-soft); }
-.pk-tbl .cc-note { white-space: normal; overflow-wrap: anywhere; }
-/* Đóng gói: luôn vừa đủ chiều rộng, không kéo ngang */
-.pk-wrap { overflow-x: visible !important; }
-.pk-tbl { width: 100%; table-layout: fixed; }
-.pk-tbl th, .pk-tbl td { padding: 6px 5px !important; font-size: 13px !important; overflow-wrap: anywhere; word-break: normal; }
-.pk-tbl th { white-space: normal; line-height: 1.25; }
-.pk-color { width: 100%; }
-.pk-tbl .btn-sm { padding: 4px 6px; font-size: 12px; white-space: nowrap; }
-/* ✏️ Màu dòng đã tích "Đã đóng gói" (chưa duyệt) */
-.pk-tbl tr.is-done td { background: #7fd8be !important; }
-.pk-tbl tr.is-done td:first-child { box-shadow: inset 4px 0 0 #0f766e; }
-.pk-donetag { display: inline-block; margin-top: 2px; padding: 0 6px; border-radius: 999px; background: #0f766e; color: #fff; font-size: 11px; font-weight: 700; }
-.pk-color { padding: 3px 4px; font-size: 12.5px; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(255,255,255,.7); }
-.pk-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-.pk-tabs .cc-stat { min-width: 120px; }
-/* ===== Giao diện 4.0: một màn hình ===== */
-#ccSetupBtn.on { background: #fff4d6; border-color: #e0a21a; color: #7a4f00; }
-#ccSetupInfo { font-weight: 500; color: var(--text-faint); }
-.cf-strip { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1.15fr); gap: 12px; }
-.cf-box { padding: 12px 14px !important; min-width: 0; }
-.cf-h { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; min-height: 28px; }
-.cf-k { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-faint); }
-.cf-box .cc-row .input { min-width: 0; font-size: 13px; padding: 7px 10px; }
-.cf-ib { width: 36px; padding: 0 !important; height: 36px; justify-content: center; }
-.cf-notice { font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; max-height: 64px; overflow: hidden; color: var(--text); }
-.cf-notice.is-empty { color: var(--text-faint); }
-.cc-file { padding: 8px 10px !important; margin-bottom: 6px !important; }
-.cc-file .top b { font-size: 14px !important; }
-.cc-chips { margin-top: 5px !important; }
-.cc-chip { background: #fff4d6 !important; color: #5c3d00; font-size: 12px !important; }
-.cf-flow { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
-.cf-st { flex: 1 1 150px; min-width: 130px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 11px 14px; cursor: pointer; text-align: left; font: inherit; color: var(--text); transition: border-color .15s, box-shadow .15s, transform .15s; }
-.cf-st:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(60,48,25,.08); }
-.cf-st b { display: block; font-size: 26px; line-height: 1.1; }
-.cf-st .l { font-size: 14px; font-weight: 700; }
-.cf-st .s { font-size: 12.5px; color: var(--text-soft); }
-.cf-st.on { border-color: #e0a21a; background: #fffaf0; box-shadow: 0 0 0 2px #fde7a8; }
-.cf-st.side { flex: 0 1 140px; }
-.cf-st.alert { border-color: #f2cfd2; background: #fdf6f6; } .cf-st.alert b { color: #b4232f; }
-.cf-arr { align-self: center; color: #c9a24a; font-size: 20px; }
-.cf-gap { width: 12px; }
-.cf-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.cf-bar .input { width: auto; flex: 0 0 auto; }
-.cf-bar #pkSearch { flex: 1 1 260px; max-width: 360px; }
-.cf-chk { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; font-size: 13.5px; cursor: pointer; }
-.pk-tbl tr.grp td { background: #fbf6ea !important; color: #5c3d00; }
-.cc-chip.mode { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
-.cc-chip.mode:hover { box-shadow: 0 0 0 2px #f1c75a; }
-.cc-chip.mode.cc { background: #e6f6ec !important; color: #1f6b3d; }
-.cc-chip.mode i { font-style: normal; opacity: .7; }
-.cc-mopt { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--k-edge, #ece7de); border-radius: 14px; margin-bottom: 10px; cursor: pointer; }
-.cc-mopt:has(input:checked) { border-color: #e0a21a; background: #fffaf0; box-shadow: 0 0 0 3px rgba(224,162,26,.14); }
-.cc-mopt input { width: 18px; height: 18px; margin-top: 3px; accent-color: #d99a0b; flex: none; }
-.cc-mopt b { font-size: 15.5px; }
-.cc-mopt p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--text-soft); }
-.cc-mopt code { background: #f7f4ee; border-radius: 6px; padding: 0 5px; font-size: 12.5px; }
-@media (max-width: 1200px) { .cf-strip { grid-template-columns: 1fr; } }
-@media (max-width: 700px) { .cf-arr { display: none; } }
+.pc-row.c-xanh { background: #dcebd6; } .pc-row.c-do { background: #fae3e3; } .pc-row.c-tim { background: #ebe6f3; } .pc-row.c-vang { background: #fff2c9; }
+/* ✏️ Màu dòng đã tích "Đã soạn xong" */
+.pc-row.pc-done { background: #d5f2e8; box-shadow: inset 4px 0 0 #0f766e; }
+.pc-tick { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pc-tick input { width: 24px; height: 24px; accent-color: #0f766e; cursor: pointer; }
+.pc-tick span { font-size: 12px; color: var(--text-faint); }
+.pc-note { font-size: 12.5px; color: var(--text-soft); overflow-wrap: anywhere; }
+/* Nhãn : giá trị */
+.pc-kv { display: grid; grid-template-columns: 74px minmax(0, 1fr); column-gap: 6px; align-items: start; }
+.pc-kv > i { font-style: normal; font-size: 12.5px; color: var(--text-faint); padding-top: 3px; }
+.pc-qty { display: flex; align-items: center; gap: 6px; }
+.pc-qty .pc-ed { font-size: 19px; font-weight: 800; min-width: 30px; text-align: center; padding: 0 6px; background: rgba(255, 255, 255, .7); border: 1px solid var(--field-border); }
+.pc-plus { font-size: 12.5px; font-weight: 700; color: #8a4b00; }
+/* Ô sửa tay */
+.pc-ed { padding: 2px 5px; border-radius: 7px; border: 1px solid transparent; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; cursor: text; }
+.pc-ed:hover { border-color: #e0c988; background: rgba(255, 255, 255, .7); }
+.pc-ed:focus { border-color: #e0a21a; background: #fff; box-shadow: 0 0 0 2px #fde7a8; }
+.pc-ed:empty::before { content: attr(data-ph); color: var(--text-faint); font-weight: 400; }
+.pc-ed.b { font-weight: 700; } .pc-ed.sm { font-size: 12.5px; }
+.pc-ed.saving { border-color: #f59e0b; }
+/* ✏️ Khung cam "Khai thêm" */
+.pc-ed.more:not(:empty) { background: #fff1d6; border-color: #f0b95a; color: #8a4b00; font-weight: 700; width: fit-content; }
+.pc-memo { background: rgba(255, 255, 255, .6); border: 1px dashed var(--field-border); min-height: 42px; }
+.pc-act { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.pc-act select { font: inherit; font-size: 12.5px; padding: 4px 6px; border-radius: 9px; border: 1px solid var(--field-border); background: #fff; }
+.pc-act .btn, .pc-row .btn-sm { padding: 4px 10px; font-size: 12.5px; }
+/* ===== Cần xem lại ===== */
+.pc-rv { border: 1px solid #f2cfd2; border-radius: 16px; background: #fdf6f6; padding: 12px 14px; }
+.pc-rv h4 { margin: 0 0 4px; font-size: 15px; color: #b4232f; }
+.pc-rvi { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding: 10px 0; border-top: 1px solid #f2dfe0; font-size: 13.5px; }
+.pc-rvi .btns { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; }
+.pc-diff { margin-top: 4px; display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 2px 8px; }
+.pc-diff i { font-style: normal; color: var(--text-faint); }
+.pc-diff s { color: var(--text-faint); } .pc-diff b { color: #14532d; }
+.pc-rv details { font-size: 13px; color: var(--text-soft); margin-top: 6px; }
+/* Trạng thái ở thẻ Học viên */
+.pc-st { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; border: 0; font-family: inherit; background: #eee9df; color: #5b5346; }
+button.pc-st { cursor: pointer; } button.pc-st:hover { box-shadow: 0 0 0 2px #f1c75a; }
+.pc-st.wait { background: #fff1d6; color: #8a4b00; } .pc-st.ship { background: #e0f2fe; color: #075985; } .pc-st.sent { background: #dcf3e4; color: #166534; } .pc-st.hold { background: #ede7f6; color: #5b3a8c; }
+/* ===== Cài đặt ===== */
+.pc-wide { max-width: 860px !important; }
+.pc-sec { padding: 14px 0; border-top: 1px solid var(--line); }
+.pc-sec:first-of-type { border-top: 0; padding-top: 0; }
+.pc-sec h4 { margin: 0 0 8px; font-size: 15px; }
+.pc-line { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pc-line .input { flex: 1; min-width: 200px; }
+.pc-file { border: 1px solid var(--k-edge, #ece7de); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.pc-sh { display: grid; grid-template-columns: minmax(0, 1fr) 90px 210px; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.pc-sh select { font: inherit; font-size: 13.5px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--field-border); background: #fff; }
+.pc-sh.san select { background: #e6f6ec; color: #1f6b3d; font-weight: 700; }
+.pc-guide { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pc-guide textarea { min-height: 300px; font-size: 13.5px; line-height: 1.5; }
+@media (max-width: 1000px) {
+  .pc-tabs { grid-template-columns: 1fr 1fr; }
+  .pc-head { display: none !important; }
+  .pc-row.w, .pc-row.v, .pc-row.h { grid-template-columns: 40px minmax(0, 1fr); }
+  .pc-row > div:nth-child(n+3) { grid-column: 2; }
+}
+@media (max-width: 640px) { .pc-guide, .pc-rvi { grid-template-columns: 1fr; } .pc-rvi .btns { justify-content: flex-start; } .pc-sh { grid-template-columns: 1fr auto; } .pc-sh select { grid-column: 1 / -1; } .pc-tab { padding: 10px 12px; gap: 8px; } .pc-tab b { font-size: 21px; } }
 `,
 
     html: `
-<!-- ===== Dải thiết lập form học viên (thu gọn, bấm "⚙️ Thiết lập form" trên thanh tiêu đề để hiện) ===== -->
-<div class="cf-strip hidden" id="cfStrip">
-  <div class="card glass cf-box">
-    <div class="cf-h"><span class="cf-k">🔗 Link gửi học viên</span></div>
-    <div class="cc-row">
-      <input class="input mono" id="ccLink" readonly>
-      <button class="btn btn-ghost cf-ib" id="ccCopy" type="button" title="Sao chép link">⧉</button>
-      <a class="btn btn-ghost cf-ib" id="ccOpen" target="_blank" rel="noopener" title="Mở thử">↗</a>
+<div class="pc-tabs" id="pcTabs"></div>
+
+<!-- Bạn điền lại sau khi đã xuất, hoặc trùng chứng chỉ -->
+<div class="pc-rv hidden" id="pcReview"></div>
+
+<div class="pc-bar">
+  <input class="input" id="pcSearch" placeholder="🔍 Tìm tên, CCCD, SĐT...">
+  <select class="input" id="pcArea" aria-label="Lọc khu vực"></select>
+  <select class="input" id="pcColor" aria-label="Lọc màu">
+    <option value="">Mọi màu</option><option value="xanh">🟩 Xanh</option><option value="do">🟥 Đỏ</option><option value="tim">🟪 Tím</option><option value="vang">🟨 Vàng</option><option value="none">Không màu</option>
+  </select>
+  <select class="input hidden" id="pcWhere" aria-label="Lọc danh sách" style="max-width:300px"></select>
+  <div class="pc-chips" id="pcChips"></div>
+  <span class="pc-sp"></span>
+  <button class="btn btn-ghost btn-sm hidden" id="pcCopy" type="button"></button>
+  <button class="btn btn-primary btn-sm hidden" id="pcMain" type="button"></button>
+</div>
+<div class="pc-hint" id="pcHint"></div>
+<div class="pc-list" id="pcBody"><div class="pc-empty">Đang tải...</div></div>
+
+<!-- ===== CỬA SỔ: CÀI ĐẶT ===== -->
+<div class="modal-backdrop hidden" id="pcMSet">
+  <div class="modal glass pc-wide">
+    <h3>⚙️ Cài đặt Phát chứng chỉ</h3>
+    <div class="pc-sec">
+      <h4>🔗 Link form gửi học viên</h4>
+      <div class="pc-line"><input class="input mono" id="pcLink" readonly><button class="btn btn-ghost" id="pcLinkCopy" type="button">Sao chép</button><a class="btn btn-ghost" id="pcLinkOpen" target="_blank" rel="noopener">Mở thử</a></div>
     </div>
-  </div>
-  <div class="card glass cf-box">
-    <div class="cf-h"><span class="cf-k">📄 File dữ liệu</span><span style="flex:1"></span><button class="btn btn-ghost btn-sm" id="ccAddToggle" type="button">＋ Thêm file</button></div>
-    <div class="cc-row hidden" id="ccAddRow" style="margin-bottom:8px">
-      <input class="input" id="ccUrl" placeholder="Dán link Google Sheet rồi bấm Duyệt">
-      <button class="btn btn-primary btn-sm" id="ccAdd" type="button">Duyệt</button>
+    <div class="pc-sec">
+      <h4>📣 Lời nhắn ở đầu form</h4>
+      <textarea class="input" id="pcNotice" rows="3" maxlength="2000" placeholder="Để trống = không hiện. vd: Hạn chót điền thông tin: 20/12/2026."></textarea>
+      <div style="text-align:right;margin-top:8px"><button class="btn btn-primary btn-sm" id="pcNoticeSave" type="button">Lưu lời nhắn</button></div>
     </div>
-    <div id="ccFiles"><div class="cc-note">Đang tải...</div></div>
-  </div>
-  <div class="card glass cf-box">
-    <div class="cf-h"><span class="cf-k">📣 Lời nhắn trên form</span><span style="flex:1"></span><button class="btn btn-ghost btn-sm" id="ccNoticeEdit" type="button">✏️ Sửa</button></div>
-    <div class="cf-notice is-empty" id="ccNoticeView">Chưa có lời nhắn.</div>
+    <div class="pc-sec">
+      <h4>📄 File dữ liệu học viên</h4>
+      <div id="pcFiles"><div class="pc-note">Đang tải...</div></div>
+      <div class="pc-line"><input class="input" id="pcUrl" placeholder="Dán link Google Sheet để thêm file"><button class="btn btn-ghost" id="pcAdd" type="button">＋ Thêm file</button></div>
+      <div class="pc-note" style="margin-top:10px"><b>Thường:</b> học viên tự chọn môn, ngày thi, phiên bản và cho biết đã nhận chứng chỉ nào.<br>
+        <b>Có sẵn chứng chỉ:</b> form lấy môn và ngày từ sheet (Bảng chuẩn, cột D đến I), học viên chỉ khai thêm chứng chỉ còn thiếu. Dữ liệu form ghi từ cột N.</div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-ghost" type="button" data-pc-close>Đóng</button></div>
   </div>
 </div>
 
-<!-- ===== Thanh quy trình ===== -->
-<div class="cf-flow" id="pkTabs"></div>
-
-<!-- ===== Danh sách học viên đã điền form ===== -->
-<div class="card glass hidden" id="ccListBox">
-  <div class="cc-stats" id="ccStats"></div>
-  <div class="cc-row" style="margin-bottom:10px">
-    <select class="input" id="ccWhere" style="flex:none;width:auto;max-width:360px"></select>
-    <input class="input" id="ccSearch" placeholder="Tìm tên, CCCD, SĐT...">
-    <button class="btn btn-ghost" id="ccReload" type="button">↻ Tải lại</button>
-  </div>
-  <div class="table-wrap"><table class="cc-tbl">
-    <thead><tr><th>#</th><th>Học viên</th><th>Danh sách</th><th>Chứng chỉ</th><th>Trạng thái</th><th>Liên hệ</th><th>Thi (tự khai)</th><th>Địa chỉ nhận</th></tr></thead>
-    <tbody id="ccBody"><tr><td colspan="8" class="cc-note">Đang tải...</td></tr></tbody>
-  </table></div>
-</div>
-
-<!-- ===== Bảng gói hàng ===== -->
-<div id="pkBox" style="display:flex;flex-direction:column;gap:10px">
-  <div class="cf-bar">
-    <input class="input" id="pkSearch" placeholder="🔍 Tìm tên, CCCD, SĐT...">
-    <select class="input" id="pkArea" aria-label="Lọc khu vực"></select>
-    <select class="input" id="pkColor" aria-label="Lọc màu">
-      <option value="">Màu: Tất cả</option><option value="xanh">🟩 Xanh</option><option value="do">🟥 Đỏ</option><option value="tim">🟪 Tím</option><option value="vang">🟨 Vàng</option><option value="none">Không màu</option>
-    </select>
-    <label class="cf-chk hidden" id="pkDoneBox"><input type="checkbox" id="pkDoneOnly"> Chỉ dòng đã đóng</label>
-    <span style="flex:1"></span>
-    <span class="cc-row hidden" id="pkWaitBar">
-      <button class="btn btn-ghost btn-sm" id="pkExport2" type="button" title="Lấy học viên đã điền mà chưa từng xuất">📤 Lấy dữ liệu (Xuất đóng gói)</button>
-      <span class="cc-note">Tích ✔ khi đóng xong →</span>
-      <button class="btn btn-primary btn-sm" id="pkApprove" type="button">✅ Duyệt sang Vận chuyển (0)</button>
-    </span>
-    <span class="cc-row hidden" id="pkShipBar">
-      <button class="btn btn-ghost btn-sm" id="pkPickAll" type="button">☑ Chọn hết</button>
-      <button class="btn btn-ghost btn-sm" id="pkPickNone" type="button">☐ Bỏ chọn</button>
-      <button class="btn btn-ghost btn-sm" id="pkCopy" type="button">📋 Sao chép bảng (Excel / Viettel Post)</button>
-      <button class="btn btn-primary btn-sm" id="pkSend" type="button">✅ Chốt đã gửi (0)</button>
-    </span>
-  </div>
-  <div class="table-wrap pk-wrap"><table class="cc-tbl pk-tbl">
-    <colgroup id="pkCols"></colgroup>
-    <thead id="pkHead"></thead>
-    <tbody id="pkBody"><tr><td class="cc-note">Đang tải...</td></tr></tbody>
-  </table></div>
-</div>
-
-<!-- ===== CỬA SỔ: LỜI NHẮN ===== -->
-<div class="modal-backdrop hidden" id="ccMNotice">
-  <div class="modal glass" style="max-width:640px">
-    <h3>📣 Lời nhắn trên form</h3>
-    <div class="cc-note" style="margin-bottom:8px">Hiện ở đầu trang điền, ngay dưới tiêu đề. Để trống = không hiện.</div>
-    <textarea class="input" id="ccNotice" rows="6" maxlength="2000" placeholder="vd: Hạn chót điền thông tin: 20/12/2026. Chứng chỉ gửi trong tháng 12."></textarea>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" type="button" data-cc-close>Hủy</button>
-      <button class="btn btn-primary" id="ccSaveNotice" type="button">✔ Lưu lời nhắn</button>
+<!-- ===== CỬA SỔ: HẠNG MỤC ===== -->
+<div class="modal-backdrop hidden" id="pcMGuide">
+  <div class="modal glass pc-wide">
+    <h3 id="pcGTitle">✏️ Hạng Mục</h3>
+    <div class="pc-note" style="margin-bottom:10px">Mỗi dòng = 1 ý (1 hàng trong Google Sheet). Học viên đọc 2 phần này trước khi điền form.</div>
+    <div class="pc-guide">
+      <div><b>Những điều lưu ý</b> <span class="pc-note">(cột A)</span><textarea class="input" id="pcGA"></textarea></div>
+      <div><b>Cách tra chứng chỉ</b> <span class="pc-note">(cột B)</span><textarea class="input" id="pcGB"></textarea></div>
     </div>
-  </div>
-</div>
-
-<!-- ===== CỬA SỔ: CÀI ĐẶT CHẾ ĐỘ CỦA 1 THẺ ===== -->
-<div class="modal-backdrop hidden" id="ccMMode">
-  <div class="modal glass" style="max-width:640px">
-    <h3 id="ccMTitle">⚙️ Cài đặt thẻ</h3>
-    <div class="cc-note" style="margin-bottom:12px">Chọn cách form học viên hoạt động cho danh sách này. Mỗi thẻ cài riêng.</div>
-    <label class="cc-mopt"><input type="radio" name="ccMode" value=""><div><b>📝 Thường</b>
-      <p>Như hiện nay: học viên tự chọn môn đã đậu + ngày thi, phiên bản thi, và cho biết đã nhận chứng chỉ nào chưa.</p></div></label>
-    <label class="cc-mopt"><input type="radio" name="ccMode" value="cc"><div><b>🎓 Có sẵn chứng chỉ</b>
-      <p>Chỉ đọc cột gốc: <code>B</code> Họ tên · <code>C</code> Số CCCD · <code>E</code> MOS Word · <code>F</code> MOS Excel · <code>G</code> MOS PowerPoint · <code>H</code> MOS Associate (bỏ qua cột D Phiên bản).<br>
-      Học viên nhập CCCD là thấy ngay mình có chứng chỉ nào, ngày nào (hiện suốt tới khi gửi xong). Form <b>bỏ</b> mục "Môn đã thi đậu" và "Đã nhận chứng chỉ chưa".</p></div></label>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" type="button" data-cc-close>Hủy</button>
-      <button class="btn btn-primary" type="button" id="ccMSave">✔ Lưu cài đặt</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-backdrop hidden" id="ccMGuide">
-  <div class="modal glass cc-wide">
-    <h3 id="ccGTitle">✏️ Thẻ Hạng Mục</h3>
-    <div class="cc-note" style="margin-bottom:10px">Mỗi dòng = 1 ý (1 hàng trong Google Sheet). Học viên đọc 2 phần này trước khi điền; phần "Cách tra chứng chỉ" còn hiện lại lúc học viên điền ngày thi đậu.</div>
-    <div class="cc-guide">
-      <div><b>Những điều lưu ý</b> <span class="cc-note">(cột A)</span><textarea class="input" id="ccGA"></textarea></div>
-      <div><b>Cách tra chứng chỉ</b> <span class="cc-note">(cột B)</span><textarea class="input" id="ccGB"></textarea></div>
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" type="button" data-cc-close>Đóng</button>
-      <button class="btn btn-primary" type="button" id="ccGSave">✔ Lưu vào Google Sheet</button>
-    </div>
+    <div class="modal-actions"><button class="btn btn-ghost" type="button" data-pc-close>Đóng</button><button class="btn btn-primary" type="button" id="pcGSave">Lưu vào Google Sheet</button></div>
   </div>
 </div>
 `,
@@ -248,439 +179,403 @@
     mount: function (ctx) {
       const esc = ctx.esc, toast = ctx.toast;
       const $ = function (id) { return document.getElementById(id); };
-      let FILTER = 'all', GID = '';
+      const ST = { wait: 'Chờ đóng gói', hold: 'Bảo lưu', ship: 'Vận chuyển', sent: 'Đã gửi' };
+      const COLORS = [['', 'Màu'], ['xanh', '🟩 Xanh'], ['do', '🟥 Đỏ'], ['tim', '🟪 Tím'], ['vang', '🟨 Vàng']];
+      const AREA_ORDER = ['Đà Nẵng', 'Hà Nội', 'Hồ Chí Minh'];   // ✏️ thứ tự khu vực
+      let TAB = 'wait', CHIP = 'all', SYNCING = false, VER_OK = false, GID = '';
+      let SAVING = Promise.resolve();   // các ô đang lưu: tải lại phải chờ lưu xong
+      const SEL = {};
+      try { TAB = localStorage.getItem('thk_pk_tab') || 'wait'; } catch (e) { /* bỏ qua */ }
+      if (TAB === 'filled') TAB = 'hv';
+      if (['wait', 'ship', 'sent', 'hv'].indexOf(TAB) < 0) TAB = 'wait';
+
       function busy(btn, on, text) {
         if (on) { btn.dataset.old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>' + (text ? ' ' + text : ''); }
         else { btn.disabled = false; if (btn.dataset.old) btn.innerHTML = btn.dataset.old; }
       }
-      function closeModal() { $('ccMGuide').classList.add('hidden'); $('ccMNotice').classList.add('hidden'); $('ccMMode').classList.add('hidden'); }
-      $('ccMMode').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
-      document.querySelectorAll('[data-cc-close]').forEach(function (b) { b.addEventListener('click', closeModal); });
-      $('ccMGuide').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
-      $('ccMNotice').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
-      ctx.on(document, 'keydown', function (e) { if (e.key === 'Escape') closeModal(); });
-      // Thu gọn / mở dải thiết lập form (trình duyệt nhớ lựa chọn)
-      function setSetup(on) {
-        $('cfStrip').classList.toggle('hidden', !on);
-        $('ccSetupBtn').classList.toggle('on', on);
-        $('ccSetupBtn').lastChild.textContent = on ? ' ▴' : ' ▾';
-        try { localStorage.setItem('thk_cc_setup', on ? '1' : '0'); } catch (e) { /* bỏ qua */ }
+      function digits(t) { return String(t || '').replace(/\D/g, '').replace(/^0+/, ''); }
+      function low(t) { return String(t || '').toLowerCase(); }
+      // Viết tắt tên môn: Word → W, Excel → E, PowerPoint → PPT
+      function ab(t) { return String(t || '').replace(/PowerPoint/g, 'PPT').replace(/\bWord\b/g, 'W').replace(/\bExcel\b/g, 'E'); }
+      function stOf(x) { return Object.keys(ST).find(function (k) { return ST[k] === x.st; }) || 'wait'; }
+      function areaOf(x) { return x.area || 'Chưa rõ khu vực'; }
+      function pack(key) { return (CACHE.pack || []).find(function (x) { return x.key === key; }); }
+      function isUrl(m) { return /^https?:\/\//.test(m || ''); }
+      function copyLink() {
+        navigator.clipboard.writeText(FORM_URL).then(function () { toast('Đã sao chép link form.', 'success'); }, function () { toast('Không sao chép được. Link: ' + FORM_URL, 'error'); });
       }
-      let SETUP_ON = false;
-      try { SETUP_ON = localStorage.getItem('thk_cc_setup') === '1'; } catch (e) { /* bỏ qua */ }
-      setSetup(SETUP_ON);
-      $('ccSetupBtn').addEventListener('click', function () { SETUP_ON = !SETUP_ON; setSetup(SETUP_ON); });
-      $('ccAddToggle').addEventListener('click', function () { $('ccAddRow').classList.toggle('hidden'); if (!$('ccAddRow').classList.contains('hidden')) $('ccUrl').focus(); });
-      function drawNotice() {
-        const t = $('ccNotice').value.trim();
-        $('ccNoticeView').textContent = t || 'Chưa có lời nhắn.';
-        $('ccNoticeView').classList.toggle('is-empty', !t);
+
+      /* ================= TẢI DỮ LIỆU ================= */
+      async function loadPack() {
+        await SAVING;
+        try {
+          const r = await WCB.call('certPackList', {});
+          CACHE.pack = (r.rows || []).map(function (x) { ['subs', 'dates', 'more', 'gotSub'].forEach(function (k) { x[k] = ab(x[k]); }); return x; });
+          CACHE.rv = (r.review || []).map(function (v) { v.subs = ab(v.subs); v.dates = ab(v.dates); return v; });
+          CACHE.err = '';
+          if (r.url) { CACHE.url = r.url; }
+        } catch (e) { CACHE.err = e.message; toast(e.message, 'error'); }
+        // Đang gõ dở trong 1 ô thì chưa vẽ lại, tránh mất chữ
+        if (!typing()) draw();
       }
-      $('ccNoticeEdit').addEventListener('click', function () { $('ccMNotice').classList.remove('hidden'); $('ccNotice').focus(); });
-
-      $('ccLink').value = FORM_URL; $('ccOpen').href = FORM_URL;
-      $('ccCopy').addEventListener('click', function () {
-        navigator.clipboard.writeText(FORM_URL).then(function () { toast('Đã sao chép link.', 'success'); }, function () { $('ccLink').select(); });
-      });
-
-      /* ---------- File ---------- */
-      function drawFiles() {
-        const files = CACHE.files || [];
-        $('ccSetupInfo').textContent = '· ' + files.length + ' file';
-        $('ccFiles').innerHTML = files.map(function (f) {
-          const chips = (f.sheets || []).map(function (s) {
-            return s.ok ? '<button type="button" class="cc-chip mode' + (s.mode === 'cc' ? ' cc' : '') + '" data-mode="' + esc(f.id) + '" data-sheet="' + esc(s.name) + '" title="Bấm để cài đặt chế độ của thẻ này">' +
-                (s.mode === 'cc' ? '🎓 ' : '') + esc(s.name) + ' · ' + s.count + ' <i>⚙️</i></button>'
-              : '<span class="cc-chip bad" title="' + esc(s.reason || '') + '">⛔ ' + esc(s.name) + ' (bỏ qua)</span>';
-          }).join('') || '<span class="cc-note">Chưa quét — bấm ↻ Quét lại</span>';
-          return '<div class="cc-file"><div class="top"><div style="min-width:0"><b title="' + (f.added ? 'Thêm lúc ' + esc(f.added) + (f.by ? ' · @' + esc(f.by) : '') : '') + '">📄 ' + esc(f.name) + '</b></div>' +
-            '<div class="cc-row" style="gap:4px">' +
-              '<button class="btn btn-ghost btn-sm" type="button" data-guide="' + esc(f.id) + '">✏️ Hạng Mục</button>' +
-              '<button class="btn btn-ghost btn-sm" type="button" data-scan="' + esc(f.id) + '" title="Quét lại các thẻ">↻</button>' +
-              '<a class="btn btn-ghost btn-sm" href="https://docs.google.com/spreadsheets/d/' + esc(f.id) + '/edit" target="_blank" rel="noopener" title="Mở Google Sheet">🔗</a>' +
-              '<button class="btn btn-danger btn-sm" type="button" data-del="' + esc(f.id) + '" title="Bỏ file khỏi danh sách">✖</button>' +
-            '</div></div><div class="cc-chips">' + chips + '</div></div>';
-        }).join('') || '<div class="cc-note">Chưa có file nào. Bấm ＋ Thêm file.</div>';
+      function typing() { const a = document.activeElement; return !!(a && a.dataset && a.dataset.ed && $('pcBody').contains(a)); }
+      async function loadList() {
+        try { const r = await WCB.call('certList', {}); CACHE.list = r.list || []; CACHE.listErr = ''; }
+        catch (e) { CACHE.listErr = e.message; }
+        if (TAB === 'hv') draw(); else drawTabs();
       }
       async function loadCfg() {
         try {
           const r = await WCB.call('certCfg', {});
-          if (r.version !== '3.4') toast('Apps Script chưa cập nhật CertForm.gs bản mới (3.4).', 'error');
-          CACHE.files = r.files || []; $('ccNotice').value = r.notice || ''; drawNotice();
-          drawFiles(); loadList(); loadPack();
-        } catch (e) { $('ccFiles').innerHTML = '<div class="cc-no">' + esc(e.message) + '</div>'; }
+          VER_OK = r.version === NEED_VER;
+          if (!VER_OK) toast('Apps Script chưa cập nhật CertForm.gs bản mới (' + NEED_VER + '). Tạm thời không tự lấy form mới.', 'error');
+          CACHE.files = r.files || []; $('pcNotice').value = r.notice || '';
+          drawFiles(); drawTabs();
+        } catch (e) { $('pcFiles').innerHTML = '<div class="pc-note">' + esc(e.message) + '</div>'; }
       }
-      $('ccAdd').addEventListener('click', async function () {
-        const url = $('ccUrl').value.trim();
+      // Lấy bạn mới điền form thành gói mới, rồi tải lại. auto = tự chạy khi mở mục (không báo nếu không có gì mới)
+      async function sync(auto) {
+        if (SYNCING) return;
+        if (auto && (!VER_OK || Date.now() - (CACHE.syncAt || 0) < AUTO_MIN * 60000)) return;
+        SYNCING = true; CACHE.syncAt = Date.now();
+        const b = $('pcSync'); busy(b, true, 'Đang lấy form mới...');
+        try {
+          if (VER_OK) {
+            await SAVING;
+            const r = await WCB.call('certPackExport', {});
+            if (r.added || r.review) toast((r.added ? 'Có ' + r.added + ' gói mới. ' : '') + (r.review ? 'Có ' + r.review + ' bạn cần xem lại.' : ''), 'success');
+            else if (!auto) toast('Chưa có bạn nào mới điền form.', 'info');
+            if (!auto || r.added || r.review) await loadPack();
+          } else await loadPack();
+          if (CACHE.list && (!auto || TAB === 'hv')) await loadList();
+        } catch (e) { toast(e.message, 'error'); }
+        SYNCING = false; busy(b, false);
+      }
+
+      /* ================= VẼ GIAO DIỆN ================= */
+      // Ô sửa tay: bấm vào để sửa, rời ô là tự lưu
+      function ed(x, f, cls, ph) { return '<div class="pc-ed ' + (cls || '') + '" contenteditable="true" spellcheck="false" data-ed="' + f + '" data-ph="' + esc(ph || '—') + '">' + esc(x[f]) + '</div>'; }
+      function kv(label, html) { return '<i>' + label + '</i><div>' + html + '</div>'; }
+      function colorSel(x) { return '<select data-color title="Màu dòng">' + COLORS.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === (x.color || '') ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>'; }
+      function lines(t) { return String(t || '').split('\n').filter(function (s) { return s.trim(); }).length; }
+      function certText(x) { return [x.subs, x.more ? 'Khai thêm: ' + String(x.more).replace(/\n/g, ', ') : ''].filter(Boolean).join('\n'); }
+
+      function hitCommon(x) {
+        const q = low($('pcSearch').value.trim()), fA = $('pcArea').value, fC = $('pcColor').value;
+        if (q && low([x.who, x.vName, x.phone, x.vPhone, x.zalo, x.cccd].join(' ')).indexOf(q) < 0) return false;
+        if (fA && areaOf(x) !== fA) return false;
+        if (fC && (fC === 'none' ? !!x.color : x.color !== fC)) return false;
+        return true;
+      }
+      function drawTabs() {
+        const n = { wait: 0, hold: 0, ship: 0, sent: 0 };
+        (CACHE.pack || []).forEach(function (x) { n[stOf(x)]++; });
+        const rv = (CACHE.rv || []).filter(function (v) { return v.state === 'Chưa xử lý'; }).length;
+        const all = CACHE.list ? CACHE.list.length : (CACHE.files || []).reduce(function (a, f) { return a + (f.sheets || []).reduce(function (c, s) { return c + (s.ok ? Number(s.count) || 0 : 0); }, 0); }, 0);
+        const last = (CACHE.pack || []).find(function (x) { return stOf(x) === 'sent' && x.sentAt; });
+        const v = function (k) { return CACHE.pack ? n[k] : '…'; };
+        const T = [
+          ['wait', v('wait'), '📦 Chờ đóng gói', [rv ? rv + ' cần xem lại' : '', n.hold ? n.hold + ' bảo lưu' : ''].filter(Boolean).join(' · ') || 'soạn chứng chỉ'],
+          ['ship', v('ship'), '🚚 Vận chuyển', 'tạo đơn và gửi hàng'],
+          ['sent', v('sent'), '✅ Đã gửi', last ? 'gần nhất ' + esc(String(last.sentAt).split(' ')[0]) : 'chưa gửi gói nào'],
+          ['hv', all || '…', '👥 Học viên', 'tra cứu mọi danh sách']];
+        $('pcTabs').innerHTML = T.map(function (t) { return '<button type="button" class="pc-tab' + (TAB === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '"><b>' + t[1] + '</b><span>' + t[2] + '<small>' + t[3] + '</small></span></button>'; }).join('');
+        if (CACHE.url) { $('pcSheet').href = CACHE.url; $('pcSheet').classList.remove('hidden'); }
+      }
+      function chips(list) {
+        if (!list.some(function (c) { return c[0] === CHIP; })) CHIP = 'all';
+        $('pcChips').innerHTML = list.map(function (c) { return '<button type="button" class="pc-chip' + (CHIP === c[0] ? ' on' : '') + '" data-chip="' + c[0] + '">' + c[1] + ' (' + c[2] + ')</button>'; }).join('');
+      }
+      function draw() {
+        drawTabs();
+        const hv = TAB === 'hv';
+        $('pcArea').classList.toggle('hidden', hv); $('pcColor').classList.toggle('hidden', hv); $('pcWhere').classList.toggle('hidden', !hv);
+        $('pcReview').classList.add('hidden'); $('pcCopy').classList.add('hidden'); $('pcMain').classList.add('hidden');
+        const areas = {};
+        (CACHE.pack || []).forEach(function (x) { areas[areaOf(x)] = 1; });
+        const cur = $('pcArea').value;
+        $('pcArea').innerHTML = '<option value="">Mọi khu vực</option>' + Object.keys(areas).sort(function (a, b) {
+          const i = AREA_ORDER.indexOf(a), j = AREA_ORDER.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a.localeCompare(b);
+        }).map(function (a) { return '<option value="' + esc(a) + '"' + (a === cur ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('');
+        if (hv) { drawPeople(); return; }
+        if (!CACHE.pack) { chips([]); $('pcHint').textContent = ''; $('pcBody').innerHTML = '<div class="pc-empty">' + esc(CACHE.err || 'Đang tải...') + '</div>'; return; }
+        if (TAB === 'wait') { drawReview(); drawWait(); }
+        else { drawShip(); }
+      }
+
+      /* ---------- 📦 Chờ đóng gói ---------- */
+      function drawWait() {
+        const wait = CACHE.pack.filter(function (x) { return stOf(x) === 'wait'; }), hold = CACHE.pack.filter(function (x) { return stOf(x) === 'hold'; });
+        const done = wait.filter(function (x) { return x.done === '1'; });
+        const F = { all: wait, todo: wait.filter(function (x) { return x.done !== '1'; }), done: done, more: wait.filter(function (x) { return x.more; }), hold: hold };
+        chips([['all', 'Tất cả', F.all.length], ['todo', 'Chưa soạn', F.todo.length], ['done', '✔ Đã soạn', F.done.length], ['more', '➕ Có khai thêm', F.more.length], ['hold', '⏸ Bảo lưu', F.hold.length]]);
+        const isHold = CHIP === 'hold';
+        $('pcHint').textContent = isHold ? 'Các gói tạm để lại. Bấm "Đóng gói" để đưa về danh sách soạn.' : 'Soạn xong gói nào thì tích ô ✔ của gói đó. Bấm vào chữ để sửa, tự lưu khi rời ô.';
+        $('pcMain').classList.toggle('hidden', isHold || !done.length);
+        $('pcMain').textContent = '🚚 Chuyển ' + done.length + ' gói đã soạn sang Vận chuyển';
+        const rows = F[CHIP].filter(hitCommon);
+        let area = null;
+        $('pcBody').innerHTML = (rows.length ? '<div class="pc-row w pc-head"><div>' + (isHold ? '' : 'Xong') + '</div><div>Học viên</div><div>Chứng chỉ cần soạn</div><div>Người nhận</div><div>Ghi chú</div></div>' : '') + rows.map(function (x) {
+          let h = '';
+          if (areaOf(x) !== area) { area = areaOf(x); h = '<div class="pc-grp">📍 ' + esc(area) + ' · ' + rows.filter(function (y) { return areaOf(y) === area; }).length + ' gói</div>'; }
+          const dn = !isHold && x.done === '1';
+          const plus = x.more && Number(x.qty) <= lines(x.subs) ? '<span class="pc-plus" title="Số chứng chỉ chưa gồm phần khai thêm. Kiểm tra đúng thì sửa số bên trái">+' + lines(x.more) + ' khai thêm, chưa tính</span>' : '';
+          return h + '<div class="pc-row w ' + (dn ? 'pc-done' : x.color ? 'c-' + esc(x.color) : '') + '" data-k="' + esc(x.key) + '">' +
+            '<div class="pc-tick">' + (isHold ? '' : '<input type="checkbox" data-done' + (dn ? ' checked' : '') + ' title="Đã soạn xong" aria-label="Đã soạn xong">') + '<span>' + esc(x.stt) + '</span></div>' +
+            '<div>' + ed(x, 'who', 'b') + '<div class="pc-kv">' + kv('Thi tại', ed(x, 'area')) + '</div><div class="pc-note" style="padding:2px 5px">' + esc(x.list) + '<br>Điền form ' + esc(x.fillAt) + '</div></div>' +
+            '<div><div class="pc-qty">' + ed(x, 'qty') + '<span>chứng chỉ</span>' + plus + '</div><div class="pc-kv" style="margin-top:4px">' +
+              kv('Danh sách', ed(x, 'subs', 'b')) + kv('Khai thêm', ed(x, 'more', 'more', 'Chưa khai')) + kv('Form điền', ed(x, 'dates')) + kv('Đã nhận', ed(x, 'gotSub')) + '</div></div>' +
+            '<div class="pc-kv">' + kv('Điện thoại', ed(x, 'phone', 'b')) + kv('Zalo', ed(x, 'zalo')) + kv('Địa chỉ', ed(x, 'addr')) +
+              kv(isUrl(x.maps) ? '<a href="' + esc(x.maps) + '" target="_blank" rel="noopener">📍 Bản đồ</a>' : 'Bản đồ', ed(x, 'maps', 'sm')) + '</div>' +
+            '<div>' + ed(x, 'myNote', 'pc-memo', 'Ghi chú...') + '<div class="pc-act">' + colorSel(x) +
+              (isHold ? '<button class="btn btn-primary btn-sm" type="button" data-to="wait">📦 Đóng gói</button>' : '<button class="btn btn-ghost btn-sm" type="button" data-to="hold" title="Tạm để lại, chưa soạn gói này">⏸ Bảo lưu</button>') + '</div></div></div>';
+        }).join('') || '<div class="pc-empty">' + (F[CHIP].length ? 'Không có gói phù hợp bộ lọc.' : isHold ? 'Không có gói bảo lưu.' : CHIP === 'all' ? 'Đã soạn hết. Bạn mới điền form sẽ tự hiện ở đây.' : 'Không có gói nào.') + '</div>';
+      }
+
+      /* ---------- Cần xem lại (hiện trên danh sách chờ) ---------- */
+      function drawReview() {
+        const rv = CACHE.rv || [], todo = rv.filter(function (v) { return v.state === 'Chưa xử lý'; }), old = rv.filter(function (v) { return v.state !== 'Chưa xử lý'; });
+        $('pcReview').classList.toggle('hidden', !todo.length);
+        if (!todo.length) return;
+        const row = function (label, a, b) {
+          a = String(a || '').replace(/\n/g, ', '); b = String(b || '').replace(/\n/g, ', ');
+          return a === b ? '' : '<i>' + label + '</i><div>' + (a ? '<s>' + esc(a) + '</s> → ' : '') + '<b>' + esc(b || '(trống)') + '</b></div>';
+        };
+        $('pcReview').innerHTML = '<h4>🔍 ' + todo.length + ' bạn cần xem lại</h4>' + todo.map(function (v) {
+          const refill = /điền lại/i.test(v.reason);
+          const olds = (CACHE.pack || []).filter(function (x) { return x.src === v.src; }), open = olds.filter(function (x) { return stOf(x) !== 'sent'; });
+          const o = refill ? (open[open.length - 1] || olds[olds.length - 1]) : null;
+          let diff = '';
+          if (o) {
+            diff = row('Danh sách', o.subs, v.subs) + row('Form điền', o.dates + (o.more ? '\nKhai thêm: ' + String(o.more).replace(/\n/g, ', ') : ''), v.dates) + row('Điện thoại', o.phone, v.phone) + row('Địa chỉ', o.addr, v.addr);
+            if (!diff) diff = '<i>Thay đổi</i><div>Môn, ngày, điện thoại và địa chỉ giống gói cũ.</div>';
+          } else diff = row('Danh sách', '', v.subs) + row('Form điền', '', v.dates) + row('Điện thoại', '', v.phone) + row('Địa chỉ', '', v.addr);
+          return '<div class="pc-rvi" data-rk="' + esc(v.rk) + '"><div><b>' + esc(v.who) + '</b><div class="pc-note">' + esc(v.reason) + ' · ' + esc(v.list) + ' · điền lúc ' + esc(v.fillAt) + '</div><div class="pc-diff">' + diff + '</div></div>' +
+            '<div class="btns">' + (refill && open.length ? '<button class="btn btn-primary btn-sm" type="button" data-rv="update" title="Ghi thông tin mới vào gói cũ">Dùng thông tin mới</button>' : '') +
+              '<button class="btn btn-ghost btn-sm" type="button" data-rv="add" title="Tạo thêm 1 gói nữa cho bạn này">Tạo gói mới</button>' +
+              '<button class="btn btn-ghost btn-sm" type="button" data-rv="skip">Bỏ qua</button></div></div>';
+        }).join('') + (old.length ? '<details><summary>Đã xử lý (' + old.length + ')</summary>' + old.map(function (v) { return '<div>' + esc(v.who) + ' · ' + esc(v.reason) + ' · <b>' + esc(v.state) + '</b></div>'; }).join('') + '</details>' : '');
+      }
+
+      /* ---------- 🚚 Vận chuyển · ✅ Đã gửi ---------- */
+      function shipRows() { return (CACHE.pack || []).filter(function (x) { return stOf(x) === 'ship' && hitCommon(x); }); }
+      // Quy tắc chung: có tích thì làm với gói đã tích, không tích gì thì làm với mọi gói đang hiện
+      function picked() { const r = shipRows(), s = r.filter(function (x) { return SEL[x.key]; }); return s.length ? s : r; }
+      function shipBtns() {
+        const p = picked(), some = p.some(function (x) { return SEL[x.key]; });
+        const t = (some ? p.length + ' gói đã chọn' : 'cả ' + p.length + ' gói');
+        $('pcCopy').classList.toggle('hidden', !p.length); $('pcMain').classList.toggle('hidden', !p.length);
+        $('pcCopy').textContent = '📋 Sao chép ' + t + ' cho Viettel Post';
+        $('pcMain').textContent = '✅ Đánh dấu đã gửi ' + t;
+      }
+      function drawShip() {
+        const ship = TAB === 'ship';
+        chips([]); $('pcChips').innerHTML = '';
+        if (ship) Object.keys(SEL).forEach(function (k) { const x = pack(k); if (!x || stOf(x) !== 'ship' || !hitCommon(x)) delete SEL[k]; });   // gói bị lọc ẩn thì bỏ tích
+        const all = CACHE.pack.filter(function (x) { return stOf(x) === TAB; }), rows = all.filter(hitCommon);
+        $('pcHint').textContent = ship ? 'Chỉ gửi vài gói thì tích các gói đó. Không tích gì là làm với tất cả gói đang hiện.' : '';
+        if (ship) shipBtns();
+        const day = function (x) { return String(x.sentAt || '').split(' ')[0] || 'Chưa rõ ngày'; };
+        let d = null;
+        $('pcBody').innerHTML = (rows.length ? '<div class="pc-row v pc-head"><div>' + (ship ? 'Chọn' : '') + '</div><div>Người nhận</div><div>Địa chỉ</div><div>Hàng gửi</div><div>Ghi chú</div><div></div></div>' : '') + rows.map(function (x) {
+          let h = '';
+          if (!ship && day(x) !== d) { d = day(x); h = '<div class="pc-grp">📅 ' + esc(d) + ' · ' + rows.filter(function (y) { return day(y) === d; }).length + ' gói</div>'; }
+          return h + '<div class="pc-row v ' + (x.color ? 'c-' + esc(x.color) : '') + '" data-k="' + esc(x.key) + '">' +
+            '<div class="pc-tick">' + (ship ? '<input type="checkbox" data-sel' + (SEL[x.key] ? ' checked' : '') + ' aria-label="Chọn gói này">' : '') + '<span>' + esc(x.stt) + '</span></div>' +
+            '<div>' + ed(x, 'vName', 'b') + ed(x, 'vPhone') + '</div><div>' + ed(x, 'vAddr') + '</div>' +
+            '<div>' + ed(x, 'vItem') + '<div class="pc-kv">' + kv('Số lượng', ed(x, 'vQty', 'b')) + kv('Khối lượng', ed(x, 'vWeight')) + '</div><div class="pc-note" style="padding:0 5px;white-space:pre-line">' + esc(certText(x)) + '</div></div>' +
+            '<div>' + ed(x, 'myNote', 'pc-memo', 'Ghi chú...') + '<div class="pc-act">' + colorSel(x) + '</div></div>' +
+            '<div><button class="btn btn-ghost btn-sm" type="button" data-to="' + (ship ? 'wait' : 'ship') + '" title="' + (ship ? 'Trả về Chờ đóng gói' : 'Trả về Vận chuyển') + '">↩ Trả lại</button><div class="pc-note" style="margin-top:4px">' + (ship ? 'Soạn ' + esc(x.packAt) : 'Gửi ' + esc(x.sentAt)) + '</div></div></div>';
+        }).join('') || '<div class="pc-empty">' + (all.length ? 'Không có gói phù hợp bộ lọc.' : ship ? 'Chưa có gói nào chờ gửi. Tích ✔ ở Chờ đóng gói rồi chuyển sang đây.' : 'Chưa gửi gói nào.') + '</div>';
+      }
+
+      /* ---------- 👥 Học viên ---------- */
+      function drawPeople() {
+        $('pcHint').textContent = '';
+        if (!CACHE.list) { chips([]); $('pcChips').innerHTML = ''; $('pcBody').innerHTML = '<div class="pc-empty">' + esc(CACHE.listErr || 'Đang tải danh sách học viên...') + '</div>'; return; }
+        const all = CACHE.list, wh = {}, cnt = {}, at = {};
+        all.forEach(function (x) { wh[x.file + '|' + x.sheet] = x.sheet + ' · ' + x.fileName; const k = digits(x.cccd); cnt[k] = (cnt[k] || 0) + 1; });
+        (CACHE.pack || []).forEach(function (p) { at[p.src] = p; });
+        const cur = wh[$('pcWhere').value] ? $('pcWhere').value : '';
+        $('pcWhere').innerHTML = '<option value="">Mọi danh sách</option>' + Object.keys(wh).map(function (k) { return '<option value="' + esc(k) + '"' + (k === cur ? ' selected' : '') + '>' + esc(wh[k]) + '</option>'; }).join('');
+        const list = all.filter(function (x) { return !cur || x.file + '|' + x.sheet === cur; });
+        const F = { all: list, yes: list.filter(function (x) { return x.filled; }), no: list.filter(function (x) { return !x.filled; }), more: list.filter(function (x) { return x.xw || x.xe || x.xp; }), dup: list.filter(function (x) { return cnt[digits(x.cccd)] > 1; }) };
+        chips([['all', 'Tất cả', F.all.length], ['yes', 'Đã điền form', F.yes.length], ['no', 'Chưa điền', F.no.length], ['more', '➕ Khai thêm', F.more.length], ['dup', 'Ở nhiều danh sách', F.dup.length]]);
+        const q = low($('pcSearch').value.trim());
+        const rows = F[CHIP].filter(function (x) { return !q || low([x.name, x.cccd, x.phone, x.zalo, x.tel, x.n1, x.n2].join(' ')).indexOf(q) >= 0; });
+        const subs = function (a, b, c, d) { return [['W', a], ['E', b], ['PPT', c], ['Associate', d]].filter(function (x) { return x[1]; }).map(function (x) { return esc(x[0] + ' ' + x[1]); }).join('<br>'); };
+        $('pcBody').innerHTML = (rows.length ? '<div class="pc-row h pc-head"><div>#</div><div>Học viên</div><div>Chứng chỉ trong danh sách</div><div>Form đã điền</div><div>Liên hệ, địa chỉ</div><div>Đang ở</div></div>' : '') + rows.map(function (x, i) {
+          const p = at[x.key], s = p ? stOf(p) : '';
+          const xs = subs(x.xw, x.xe, x.xp);
+          return '<div class="pc-row h"><div class="pc-note">' + (i + 1) + '</div>' +
+            '<div><b>' + esc(x.name) + '</b><div>' + esc(x.cccd) + '</div><div class="pc-note">' + esc(x.sheet) + ' · ' + esc(x.fileName) + '</div>' + (cnt[digits(x.cccd)] > 1 ? '<div class="pc-note">⚠ Có ở ' + cnt[digits(x.cccd)] + ' danh sách</div>' : '') +
+              [x.n1, x.n2].filter(Boolean).map(function (n) { return '<div class="pc-note">🗒 ' + esc(n) + '</div>'; }).join('') + '</div>' +
+            '<div><b>' + esc(x.count) + ' chứng chỉ</b>' + (x.ver ? ' · ' + esc(x.ver) : '') + '<div>' + subs(x.w, x.e, x.p, x.mode === 'cc' ? x.sp : '') + '</div><div class="pc-note">' + esc(x.month || x.larea) + '</div></div>' +
+            '<div>' + (x.filled ? (x.mode === 'cc' ? 'Theo danh sách' : subs(x.fw, x.fe, x.fp)) + '<div class="pc-note">' + esc([x.area, x.fver].filter(Boolean).join(' · ')) + '</div>' + (xs ? '<div class="pc-ed more" style="margin:3px 0">➕ Khai thêm<br>' + xs + '</div>' : '') +
+              (x.got ? '<div class="pc-note">' + esc(x.got) + (x.gotSub ? ': ' + esc(x.gotSub) : '') + '</div>' : '') + '<div class="pc-note">' + esc(x.at) + (Number(x.times) > 1 ? ' · lần ' + esc(x.times) : '') + '</div>' : '<span class="pc-note">Chưa điền form</span>') + '</div>' +
+            '<div>' + (x.phone ? '<b>' + esc(x.phone) + '</b>' + (x.zalo ? ' · Zalo ' + esc(x.zalo) : '') : x.tel ? esc(x.tel) + ' <span class="pc-note">(số trong danh sách)</span>' : '') + '<div>' + esc(x.addr) + '</div>' +
+              (x.maps ? '<div class="pc-note">' + (isUrl(x.maps) ? '<a href="' + esc(x.maps) + '" target="_blank" rel="noopener">📍 Bản đồ</a>' : '📍 ' + esc(x.maps)) + '</div>' : '') + (x.note ? '<div class="pc-note">📝 ' + esc(x.note) + '</div>' : '') + '</div>' +
+            '<div>' + (p ? '<button type="button" class="pc-st ' + s + '" data-go="' + s + '" data-who="' + esc(x.cccd) + '" title="Mở gói này">' + ST[s] + '</button>' + (s === 'sent' ? '<div class="pc-note">' + esc(p.sentAt) + '</div>' : '') : '<span class="pc-st">' + (x.filled ? 'Chưa thành gói' : 'Chờ điền form') + '</span>') + '</div></div>';
+        }).join('') || '<div class="pc-empty">Không có học viên phù hợp.</div>';
+      }
+
+      /* ================= THAO TÁC ================= */
+      function go(tab, chip) {
+        TAB = tab; CHIP = chip || 'all';
+        try { localStorage.setItem('thk_pk_tab', TAB); } catch (e) { /* bỏ qua */ }
+        draw(); if (TAB === 'hv' && !CACHE.list) loadList();
+      }
+      $('pcTabs').addEventListener('click', function (e) { const t = e.target.closest('[data-tab]'); if (t) { $('pcSearch').value = ''; go(t.dataset.tab); } });
+      $('pcChips').addEventListener('click', function (e) { const c = e.target.closest('[data-chip]'); if (c) { CHIP = c.dataset.chip; draw(); } });
+      $('pcSearch').addEventListener('input', draw);
+      ['pcArea', 'pcColor', 'pcWhere'].forEach(function (id) { $(id).addEventListener('change', draw); });
+      $('pcSync').addEventListener('click', function () { sync(false); });
+      $('pcCopyLink').addEventListener('click', copyLink);
+
+      // Lưu 1 gói: đổi trên màn hình ngay, máy chủ báo lỗi thì trả lại như cũ
+      function save(x, fields) {
+        const old = {}; Object.keys(fields).forEach(function (k) { old[k] = x[k]; x[k] = fields[k]; });
+        const p = WCB.call('certPackSet', { key: x.key, fields: fields }).then(function (r) { return r; }, function (er) {
+          Object.keys(old).forEach(function (k) { if (x[k] === fields[k]) x[k] = old[k]; });
+          toast('Chưa lưu được: ' + er.message, 'error'); return null;
+        });
+        SAVING = Promise.all([SAVING, p]);
+        return p;
+      }
+      $('pcBody').addEventListener('focusin', function (e) { const d = e.target.closest('[data-ed]'); if (d) d.dataset.old = d.innerText; });
+      $('pcBody').addEventListener('focusout', async function (e) {
+        const d = e.target.closest('[data-ed]'); if (!d) return;
+        const v = d.innerText.replace(/\u00a0/g, ' ').trim();
+        if (v === (d.dataset.old || '').trim()) { if (!v) d.textContent = ''; return; }
+        const x = pack(d.closest('[data-k]').dataset.k); if (!x) return;
+        const f = {}; f[d.dataset.ed] = v;
+        d.classList.add('saving');
+        const r = await save(x, f);
+        d.classList.remove('saving');
+        if (r && r.resort) await loadPack();   // đổi tên / ngày / khu vực -> thứ tự thay đổi
+        else if (!typing()) draw();
+      });
+      $('pcBody').addEventListener('keydown', function (e) { if (e.key === 'Escape' && e.target.dataset && e.target.dataset.ed) { e.target.innerText = e.target.dataset.old || ''; e.target.blur(); } });
+      $('pcBody').addEventListener('change', async function (e) {
+        const tr = e.target.closest('[data-k]'); if (!tr) return;
+        const x = pack(tr.dataset.k); if (!x) return;
+        if (e.target.matches('[data-color]')) { const p = save(x, { color: e.target.value }); draw(); if (!await p) draw(); }
+        else if (e.target.matches('[data-done]')) { const p = save(x, { done: e.target.checked ? '1' : '' }); draw(); if (!await p) draw(); }
+        else if (e.target.matches('[data-sel]')) { if (e.target.checked) SEL[x.key] = 1; else delete SEL[x.key]; shipBtns(); }
+      });
+      async function setStatus(keys, to, btn) {
+        busy(btn, true);
+        try { await SAVING; const r = await WCB.call('certPackStatus', { keys: keys, to: to }); toast(r.message, 'success'); await loadPack(); }
+        catch (e) { toast(e.message, 'error'); draw(); }
+        btn.disabled = false;
+      }
+      $('pcBody').addEventListener('click', function (e) {
+        const g = e.target.closest('[data-go]');
+        if (g) { $('pcSearch').value = g.dataset.who; $('pcArea').value = ''; $('pcColor').value = ''; go(g.dataset.go === 'hold' ? 'wait' : g.dataset.go, g.dataset.go === 'hold' ? 'hold' : 'all'); return; }
+        const b = e.target.closest('button[data-to]'); if (b) setStatus([b.closest('[data-k]').dataset.k], b.dataset.to, b);
+      });
+      // Nút chính: Chờ đóng gói -> chuyển sang Vận chuyển ; Vận chuyển -> đánh dấu đã gửi
+      $('pcMain').addEventListener('click', function () {
+        if (TAB === 'wait') {
+          setStatus(CACHE.pack.filter(function (x) { return stOf(x) === 'wait' && x.done === '1'; }).map(function (x) { return x.key; }), 'ship', this);
+        } else if (TAB === 'ship') {
+          const keys = picked().map(function (x) { return x.key; });
+          if (!keys.length || !HOI.lanNua(this, 'Ấn lần nữa: ' + keys.length + ' gói đã gửi', keys.join())) return;
+          keys.forEach(function (k) { delete SEL[k]; });
+          setStatus(keys, 'sent', this);
+        }
+      });
+      // Sao chép 6 cột đúng mẫu Viettel Post
+      $('pcCopy').addEventListener('click', function () {
+        const rows = picked();
+        const tsv = rows.map(function (x) { return [x.vName, x.vPhone, x.vAddr, x.vItem, x.vQty, x.vWeight].map(function (c) { return String(c || '').replace(/[\t\n]+/g, ' '); }).join('\t'); }).join('\n');
+        navigator.clipboard.writeText(tsv).then(function () { toast('Đã sao chép ' + rows.length + ' dòng. Dán vào Excel hoặc file Viettel Post.', 'success'); }, function () { toast('Không sao chép được.', 'error'); });
+      });
+      $('pcReview').addEventListener('click', async function (e) {
+        const b = e.target.closest('[data-rv]'); if (!b) return;
+        const rk = b.closest('[data-rk]').dataset.rk;
+        if (b.dataset.rv === 'add' && !HOI.lanNua(b, 'Ấn lần nữa để tạo', rk)) return;
+        busy(b, true);
+        try { await SAVING; const r = await WCB.call('certReviewAct', { rk: rk, act: b.dataset.rv }); toast(r.message, 'success'); await loadPack(); }
+        catch (er) { toast(er.message, 'error'); busy(b, false); }
+      });
+
+      /* ================= ⚙️ CÀI ĐẶT ================= */
+      function drawFiles() {
+        $('pcFiles').innerHTML = (CACHE.files || []).map(function (f) {
+          return '<div class="pc-file" data-f="' + esc(f.id) + '"><div class="pc-line" style="margin-bottom:8px"><b style="flex:1;min-width:180px" title="' + (f.added ? 'Thêm lúc ' + esc(f.added) + (f.by ? ' · @' + esc(f.by) : '') : '') + '">' + esc(f.name) + '</b>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-a="guide" title="Sửa phần lưu ý và cách tra chứng chỉ trên form">✏️ Hạng Mục</button>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-a="scan" title="Bấm khi vừa thêm hoặc đổi tên sheet">↻ Quét lại</button>' +
+            '<a class="btn btn-ghost btn-sm" href="https://docs.google.com/spreadsheets/d/' + esc(f.id) + '/edit" target="_blank" rel="noopener">Mở file</a>' +
+            '<button class="btn btn-danger btn-sm" type="button" data-a="del">Bỏ file</button></div>' +
+            ((f.sheets || []).map(function (s) {
+              return s.ok ? '<div class="pc-sh' + (s.mode === 'cc' ? ' san' : '') + '"><span>' + esc(s.name) + '</span><span class="pc-note">' + s.count + ' bạn</span><select data-mode="' + esc(s.name) + '" aria-label="Kiểu form của sheet ' + esc(s.name) + '"><option value="">📝 Thường</option><option value="cc"' + (s.mode === 'cc' ? ' selected' : '') + '>🎓 Có sẵn chứng chỉ</option></select></div>'
+                : '<div class="pc-note" style="padding:4px 0">⛔ ' + esc(s.name) + ': bỏ qua (' + esc(s.reason || '') + ')</div>';
+            }).join('') || '<div class="pc-note">Chưa quét. Bấm ↻ Quét lại.</div>') + '</div>';
+        }).join('') || '<div class="pc-note" style="margin-bottom:8px">Chưa có file nào.</div>';
+      }
+      function closeModal() { ['pcMSet', 'pcMGuide'].forEach(function (id) { $(id).classList.add('hidden'); }); }
+      function closeTop() { if (!$('pcMGuide').classList.contains('hidden')) $('pcMGuide').classList.add('hidden'); else closeModal(); }
+      ['pcMSet', 'pcMGuide'].forEach(function (id) { $(id).addEventListener('click', function (e) { if (e.target === this || e.target.closest('[data-pc-close]')) closeTop(); }); });
+      ctx.on(document, 'keydown', function (e) { if (e.key === 'Escape') closeTop(); });
+      $('pcSetup').addEventListener('click', function () { $('pcMSet').classList.remove('hidden'); });
+      $('pcLink').value = FORM_URL; $('pcLinkOpen').href = FORM_URL;
+      $('pcLinkCopy').addEventListener('click', copyLink);
+      $('pcNoticeSave').addEventListener('click', async function () {
+        const b = this; busy(b, true, 'Đang lưu...');
+        try { const r = await WCB.call('certCfg', { save: true, notice: $('pcNotice').value }); $('pcNotice').value = r.notice || ''; toast(r.message, 'success'); }
+        catch (e) { toast(e.message, 'error'); }
+        busy(b, false);
+      });
+      function filesChanged(files) { CACHE.files = files; drawFiles(); CACHE.syncAt = 0; if (CACHE.list) loadList(); else drawTabs(); }
+      $('pcAdd').addEventListener('click', async function () {
+        const url = $('pcUrl').value.trim();
         if (!url) { toast('Vui lòng dán link Google Sheet.', 'error'); return; }
-        const b = this; busy(b, true, 'Đang xét từng thẻ...');
+        const b = this; busy(b, true, 'Đang xét từng sheet...');
         try {
           const r = await WCB.call('certAddFile', { url: url });
-          CACHE.files = r.files; $('ccUrl').value = ''; $('ccAddRow').classList.add('hidden'); drawFiles();
-          const ok = r.scan.filter(function (s) { return s.ok; }), bad = r.scan.filter(function (s) { return !s.ok; });
-          toast(r.message + ' Nhận ' + ok.length + ' thẻ danh sách' + (bad.length ? ', bỏ qua ' + bad.length + ' thẻ' : '') + (r.guideCreated ? '. Đã tạo thẻ Hạng Mục — bấm ✏️ để điền.' : '.'), 'success');
-          loadList();
+          $('pcUrl').value = ''; filesChanged(r.files);
+          toast(r.message + ' Nhận ' + r.scan.filter(function (s) { return s.ok; }).length + ' sheet học viên.' + (r.guideCreated ? ' Đã tạo thẻ Hạng Mục, bấm ✏️ để điền.' : ''), 'success');
         } catch (e) { toast(e.message, 'error'); }
         busy(b, false);
       });
-      // ⚙️ Cài đặt chế độ từng thẻ
-      let MODE_AT = null;
-      $('ccMSave').addEventListener('click', async function () {
-        if (!MODE_AT) return;
-        const r0 = document.querySelector('input[name="ccMode"]:checked');
-        const b = this; busy(b, true, 'Đang lưu...');
-        try {
-          const r = await WCB.call('certSetSheetMode', { id: MODE_AT.id, sheet: MODE_AT.sheet, mode: r0 ? r0.value : '' });
-          CACHE.files = r.files; drawFiles(); closeModal(); toast(r.message, 'success'); loadList();
-        } catch (er) { toast(er.message, 'error'); }
-        busy(b, false);
+      $('pcFiles').addEventListener('change', async function (e) {
+        const s = e.target.closest('[data-mode]'); if (!s) return;
+        s.disabled = true;
+        try { const r = await WCB.call('certSetSheetMode', { id: s.closest('[data-f]').dataset.f, sheet: s.dataset.mode, mode: s.value }); toast(r.message, 'success'); filesChanged(r.files); }
+        catch (er) { toast(er.message, 'error'); drawFiles(); }
       });
-      $('ccFiles').addEventListener('click', async function (e) {
-        const b = e.target.closest('button'); if (!b) return;
-        if (b.dataset.mode) {
-          const f = (CACHE.files || []).find(function (x) { return x.id === b.dataset.mode; });
-          const sh = f && (f.sheets || []).find(function (x) { return x.name === b.dataset.sheet; });
-          MODE_AT = { id: b.dataset.mode, sheet: b.dataset.sheet };
-          $('ccMTitle').textContent = '⚙️ Cài đặt thẻ "' + b.dataset.sheet + '"' + (f ? ' · ' + f.name : '');
-          document.querySelectorAll('input[name="ccMode"]').forEach(function (r) { r.checked = r.value === ((sh && sh.mode) || ''); });
-          $('ccMMode').classList.remove('hidden');
-          return;
-        }
-        if (b.dataset.guide) { openGuide(b.dataset.guide); return; }
-        if (b.dataset.scan) {
-          busy(b, true);
-          try { const r = await WCB.call('certRescan', { id: b.dataset.scan }); CACHE.files = r.files; drawFiles(); toast(r.message, 'success'); loadList(); }
-          catch (er) { toast(er.message, 'error'); busy(b, false); }
-          return;
-        }
-        if (b.dataset.del) {
-          const f = (CACHE.files || []).find(function (x) { return x.id === b.dataset.del; });
-          if (!await HOI.hoi('Bỏ file "' + (f ? f.name : '') + '" khỏi danh sách?\nHọc viên trong file này sẽ không tra cứu / điền được nữa. File Google Sheet vẫn còn nguyên.')) return;
-          busy(b, true);
-          try { const r = await WCB.call('certRemoveFile', { id: b.dataset.del }); CACHE.files = r.files; drawFiles(); toast(r.message, 'success'); loadList(); }
-          catch (er) { toast(er.message, 'error'); busy(b, false); }
-        }
+      $('pcFiles').addEventListener('click', async function (e) {
+        const b = e.target.closest('button[data-a]'); if (!b) return;
+        const id = b.closest('[data-f]').dataset.f, f = (CACHE.files || []).find(function (x) { return x.id === id; });
+        if (b.dataset.a === 'guide') { openGuide(id, f); return; }
+        if (b.dataset.a === 'del' && !await HOI.hoi('Bỏ file "' + (f ? f.name : '') + '" khỏi danh sách?\nHọc viên trong file này sẽ không tra cứu / điền được nữa. File Google Sheet vẫn còn nguyên.')) return;
+        busy(b, true);
+        try { const r = await WCB.call(b.dataset.a === 'del' ? 'certRemoveFile' : 'certRescan', { id: id }); toast(r.message, 'success'); filesChanged(r.files); }
+        catch (er) { toast(er.message, 'error'); busy(b, false); }
       });
-
-      /* ---------- Hạng Mục ---------- */
-      async function openGuide(id) {
-        const f = (CACHE.files || []).find(function (x) { return x.id === id; });
-        GID = id;
-        $('ccGTitle').textContent = '✏️ Hạng Mục · ' + (f ? f.name : '');
-        $('ccGA').value = 'Đang tải...'; $('ccGB').value = '';
-        $('ccMGuide').classList.remove('hidden');
-        try { const g = await WCB.call('certGuide', { id: id }); $('ccGA').value = (g.a || []).join('\n'); $('ccGB').value = (g.b || []).join('\n'); }
-        catch (e) { toast(e.message, 'error'); closeModal(); }
+      async function openGuide(id, f) {
+        GID = id; $('pcGTitle').textContent = '✏️ Hạng Mục · ' + (f ? f.name : '');
+        $('pcGA').value = 'Đang tải...'; $('pcGB').value = ''; $('pcGSave').disabled = true;
+        $('pcMGuide').classList.remove('hidden');
+        try { const g = await WCB.call('certGuide', { id: id }); if (GID !== id) return; $('pcGA').value = (g.a || []).join('\n'); $('pcGB').value = (g.b || []).join('\n'); $('pcGSave').disabled = false; }
+        catch (e) { toast(e.message, 'error'); $('pcMGuide').classList.add('hidden'); }
       }
-      $('ccGSave').addEventListener('click', async function () {
-        const lines = function (id) { return $(id).value.split('\n').map(function (x) { return x.trim(); }).filter(String); };
+      $('pcGSave').addEventListener('click', async function () {
+        const get = function (id) { return $(id).value.split('\n').map(function (x) { return x.trim(); }).filter(String); };
         const b = this; busy(b, true, 'Đang lưu...');
-        try { const r = await WCB.call('certSaveGuide', { id: GID, a: lines('ccGA'), b: lines('ccGB') }); toast(r.message, 'success'); closeModal(); }
+        try { const r = await WCB.call('certSaveGuide', { id: GID, a: get('pcGA'), b: get('pcGB') }); toast(r.message, 'success'); $('pcMGuide').classList.add('hidden'); }
         catch (e) { toast(e.message, 'error'); }
         busy(b, false);
       });
 
-      /* ---------- Lời nhắn ---------- */
-      $('ccSaveNotice').addEventListener('click', async function () {
-        const b = this; busy(b, true, 'Đang lưu...');
-        try { const r = await WCB.call('certCfg', { save: true, notice: $('ccNotice').value }); $('ccNotice').value = r.notice || ''; drawNotice(); closeModal(); toast(r.message, 'success'); }
-        catch (e) { toast(e.message, 'error'); }
-        busy(b, false);
-      });
-
-      /* ---------- Danh sách học viên ---------- */
-      // Danh sách học viên đã điền: chỉ tải khi bấm ô "Đã điền form" (cho nhanh)
-      let LIST_ON = false;
-      async function loadList() {
-        if (!LIST_ON) return;
-        if (!(CACHE.files || []).length) { CACHE.list = []; draw(); return; }
-        $('ccBody').innerHTML = '<tr><td colspan="8" class="cc-note">Đang tải...</td></tr>';
-        try { const r = await WCB.call('certList', {}); CACHE.list = r.list || []; draw(); drawPack(); }
-        catch (e) { $('ccBody').innerHTML = '<tr><td colspan="8" class="cc-no">' + esc(e.message) + '</td></tr>'; }
-      }
-      function digits(t) { return String(t || '').replace(/\D/g, '').replace(/^0+/, ''); }
-      function draw() {
-        const all = CACHE.list || [];
-        // Danh sách để lọc: file · thẻ
-        const wh = {};
-        all.forEach(function (x) { wh[x.file + '|' + x.sheet] = x.fileName + ' · ' + x.sheet; });
-        const cur = $('ccWhere').value || 'all';
-        $('ccWhere').innerHTML = '<option value="all">Tất cả danh sách</option>' + Object.keys(wh).map(function (k) { return '<option value="' + esc(k) + '"' + (k === cur ? ' selected' : '') + '>' + esc(wh[k]) + '</option>'; }).join('');
-        // CCCD có ở nhiều danh sách
-        const cnt = {};
-        all.forEach(function (x) { const k = digits(x.cccd); cnt[k] = (cnt[k] || 0) + 1; });
-        const list = all.filter(function (x) { return cur === 'all' || (x.file + '|' + x.sheet) === cur; });
-        const nf = list.filter(function (x) { return x.filled; }).length;
-        const st = [['all', 'Tất cả', list.length], ['yes', '✅ Đã điền', nf], ['no', '⏳ Chưa điền', list.length - nf]];
-        $('ccStats').innerHTML = st.map(function (s) { return '<div class="cc-stat' + (FILTER === s[0] ? ' on' : '') + '" data-f="' + s[0] + '">' + s[2] + '<small>' + s[1] + '</small></div>'; }).join('');
-        const q = $('ccSearch').value.trim().toLowerCase();
-        const rows = list.filter(function (x) {
-          if (FILTER === 'yes' && !x.filled) return false;
-          if (FILTER === 'no' && x.filled) return false;
-          return !q || [x.name, x.cccd, x.phone, x.zalo].join(' ').toLowerCase().indexOf(q) >= 0;
-        });
-        const subs = function (a, b, c, d) { return [['Word', a], ['Excel', b], ['PPT', c], ['Associate', d]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join('<br>'); };
-        $('ccBody').innerHTML = rows.map(function (x, i) {
-          const dup = cnt[digits(x.cccd)] > 1;
-          return '<tr><td>' + (i + 1) + '</td>' +
-            '<td><b>' + esc(x.name) + '</b><div class="cc-note">' + esc(x.cccd) + '</div>' + (x.packed ? '<span class="cc-packed">📦 Đã xuất đóng gói</span> ' : '') + (dup ? '<span class="cc-dup" title="CCCD này có ở ' + cnt[digits(x.cccd)] + ' danh sách — học viên chọn danh sách khi điền">⚠ Có ở ' + cnt[digits(x.cccd)] + ' danh sách</span>' : '') + '</td>' +
-            '<td>' + esc(x.sheet) + '<div class="cc-note">' + esc(x.fileName) + '</div><div class="cc-note">' + esc(x.month) + '</div></td>' +
-            '<td>' + esc(x.count) + ' CC' + (x.ver ? ' · ' + esc(x.ver) : '') + (x.mode === 'cc' ? ' <span class="cc-note" title="Thẻ ở chế độ Có sẵn chứng chỉ">🎓</span>' : '') + '<div class="cc-note">' + subs(esc(x.w), esc(x.e), esc(x.p), x.mode === 'cc' ? esc(x.sp) : '') + '</div></td>' +
-            '<td>' + (x.filled ? '<span class="cc-ok">✅ Đã điền</span><div class="cc-note">' + esc(x.at) + (Number(x.times) > 1 ? ' · lần ' + esc(x.times) : '') + '</div>' +
-              '<div class="cc-note">' + esc(x.got) + (x.gotSub ? ': ' + esc(x.gotSub) : '') + '</div>' : '<span class="cc-no">⏳ Chưa điền</span>') + '</td>' +
-            '<td>' + (x.phone ? '📞 ' + esc(x.phone) + '<div class="cc-note">Zalo ' + esc(x.zalo) + '</div>' : '') + '</td>' +
-            '<td>' + (x.filled ? esc([x.area, x.fver].filter(Boolean).join(' · ')) + '<div class="cc-note">' + (x.mode === 'cc' ? 'Theo danh sách' : subs(esc(x.fw), esc(x.fe), esc(x.fp))) + '</div>' : '') + '</td>' +
-            '<td class="w">' + esc(x.addr) + (x.maps ? '<div class="cc-note">' + (/^https?:\/\//.test(x.maps) ? '<a href="' + esc(x.maps) + '" target="_blank" rel="noopener">📍 Google Maps</a>' : '📍 ' + esc(x.maps)) + '</div>' : '') +
-              (x.note ? '<div class="cc-note">📝 ' + esc(x.note) + '</div>' : '') + '</td></tr>';
-        }).join('') || '<tr><td colspan="8" class="cc-note">Không có học viên phù hợp.</td></tr>';
-      }
-
-      /* ================= 📦 ĐÓNG GÓI ================= */
-      const ST = { wait: 'Chờ đóng gói', hold: 'Bảo lưu', ship: 'Vận chuyển', sent: 'Đã gửi' };
-      const TABS = [['wait', '📦 Chờ đóng gói'], ['ship', '🚚 Vận chuyển'], ['sent', '✅ Đã gửi'], ['hold', '⏸ Bảo lưu'], ['rv', '🔍 Xem lại']];
-      const COLORS = [['', '—'], ['xanh', '🟩 Xanh'], ['do', '🟥 Đỏ'], ['tim', '🟪 Tím'], ['vang', '🟨 Vàng']];
-      const AREA_ORDER = ['Đà Nẵng', 'Hà Nội', 'Hồ Chí Minh'];   // ✏️ thứ tự khu vực
-      let PK_TAB = 'wait';
-      const SEL = {};
-      try { PK_TAB = localStorage.getItem('thk_pk_tab') || 'wait'; } catch (e) { /* bỏ qua */ }
-      if (PK_TAB === 'filled') PK_TAB = 'wait';   // danh sách đã điền: chỉ mở khi bấm (cho nhanh)
-
-      async function loadPack() {
-        try {
-          const r = await WCB.call('certPackList', {});
-          // Viết tắt tên môn: Word → W, Excel → E, PowerPoint → PPT (cho gọn)
-          const ab = function (t) { return String(t || '').replace(/PowerPoint/g, 'PPT').replace(/\bWord\b/g, 'W').replace(/\bExcel\b/g, 'E'); };
-          CACHE.pack = (r.rows || []).map(function (x) { x.subs = ab(x.subs); x.dates = ab(x.dates); x.gotSub = ab(x.gotSub); return x; });
-          CACHE.rv = (r.review || []).map(function (v) { v.subs = ab(v.subs); v.dates = ab(v.dates); return v; });
-          if (r.url) { $('pkOpen').href = r.url; $('pkOpen').classList.remove('hidden'); }
-          drawPack();
-        } catch (e) { $('pkBody').innerHTML = '<tr><td class="cc-no">' + esc(e.message) + '</td></tr>'; }
-      }
-      function stOf(x) { return Object.keys(ST).find(function (k) { return ST[k] === x.st; }) || 'wait'; }
-      // Ô sửa tay: bấm vào để sửa, rời ô là tự lưu
-      function ed(x, f, cls) { return '<div class="pk-ed ' + (cls || '') + '" contenteditable="true" spellcheck="false" data-ed="' + f + '">' + esc(x[f]) + '</div>'; }
-      function colorSel(x) { return '<select class="pk-color" data-color title="Màu dòng">' + COLORS.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === (x.color || '') ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>'; }
-      function mapsLink(m) { return m ? '<div class="cc-note">' + (/^https?:\/\//.test(m) ? '<a href="' + esc(m) + '" target="_blank" rel="noopener">📍 Google Maps</a>' : '📍 ' + esc(m)) + '</div>' : ''; }
-      function cols(ws) { const t = ws.reduce(function (a, b) { return a + b; }, 0); $('pkCols').innerHTML = ws.map(function (w) { return '<col style="width:' + (w * 100 / t).toFixed(2) + '%">'; }).join(''); }
-      function areaOf(x) { return AREA_ORDER.indexOf(x.area) >= 0 ? x.area : (x.area || 'Chưa rõ khu vực'); }
-
-      function drawPack() {
-        const all = CACHE.pack || [], rv = CACHE.rv || [];
-        const cnt = { wait: 0, hold: 0, ship: 0, sent: 0, rv: rv.filter(function (v) { return v.state === 'Chưa xử lý'; }).length };
-        all.forEach(function (x) { cnt[stOf(x)]++; });
-        const nDone = all.filter(function (x) { return stOf(x) === 'wait' && x.done === '1'; }).length;
-        // Thanh quy trình: Đã điền form → Chờ đóng gói → Vận chuyển → Đã gửi · Bảo lưu · Xem lại
-        const L = CACHE.list;
-        const nFilled = L ? L.filter(function (x) { return x.filled; }).length : null;
-        const nNotPacked = L ? L.filter(function (x) { return x.filled && !x.packed; }).length : 0;
-        const lastSent = all.filter(function (x) { return stOf(x) === 'sent' && x.sentAt; }).map(function (x) { return String(x.sentAt); })[0];
-        const card = function (k, num, label, sub, cls) {
-          return '<button class="cf-st' + (cls ? ' ' + cls : '') + (PK_TAB === k ? ' on' : '') + '" type="button" data-pt="' + k + '"><b>' + num + '</b><div class="l">' + label + '</div><div class="s">' + sub + '</div></button>';
-        };
-        $('pkTabs').innerHTML =
-          card('filled', nFilled == null ? '—' : nFilled, '📝 Đã điền form', nFilled == null ? 'bấm để xem danh sách' : (nNotPacked ? nNotPacked + ' chưa xuất đóng gói' : 'đã xuất hết')) + '<span class="cf-arr">➜</span>' +
-          card('wait', cnt.wait, '📦 Chờ đóng gói', nDone ? nDone + ' đã đóng xong' : 'tích ✔ khi đóng xong') + '<span class="cf-arr">➜</span>' +
-          card('ship', cnt.ship, '🚚 Vận chuyển', 'chờ chốt đã gửi') + '<span class="cf-arr">➜</span>' +
-          card('sent', cnt.sent, '✅ Đã gửi', lastSent ? 'gần nhất ' + esc(lastSent.split(' ')[0]) : 'chưa gửi gói nào') + '<span class="cf-gap"></span>' +
-          card('hold', cnt.hold, '⏸ Bảo lưu', 'tạm chưa đóng', 'side') +
-          card('rv', cnt.rv, '🔍 Xem lại', cnt.rv ? 'cần xử lý' : 'không có', 'side' + (cnt.rv ? ' alert' : ''));
-        // Đã điền form: hiện danh sách học viên thay cho bảng gói
-        const isList = PK_TAB === 'filled';
-        $('ccListBox').classList.toggle('hidden', !isList);
-        $('pkBox').classList.toggle('hidden', isList);
-        if (isList) { if (!LIST_ON) { LIST_ON = true; if (CACHE.list) draw(); loadList(); } return; }
-        $('pkShipBar').classList.toggle('hidden', PK_TAB !== 'ship');
-        $('pkWaitBar').classList.toggle('hidden', PK_TAB !== 'wait');
-        $('pkDoneBox').classList.toggle('hidden', PK_TAB !== 'wait');
-        $('pkApprove').textContent = '✅ Duyệt sang Vận chuyển (' + nDone + ')';
-        // Bộ lọc khu vực (lấy từ dữ liệu)
-        const areas = {};
-        all.forEach(function (x) { areas[areaOf(x)] = 1; });
-        const curA = $('pkArea').value;
-        $('pkArea').innerHTML = '<option value="">Khu vực: Tất cả</option>' + Object.keys(areas).sort(function (a, b) {
-          const ia = AREA_ORDER.indexOf(a), ib = AREA_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
-        }).map(function (a) { return '<option value="' + esc(a) + '"' + (a === curA ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('');
-        const fA = $('pkArea').value, fC = $('pkColor').value, fD = PK_TAB === 'wait' && $('pkDoneOnly').checked;
-        const q = $('pkSearch').value.trim().toLowerCase();
-        const hit = function (x) {
-          if (q && [x.who, x.vName, x.phone, x.zalo, x.cccd].join(' ').toLowerCase().indexOf(q) < 0) return false;
-          if (fA && areaOf(x) !== fA) return false;
-          if (fC && (fC === 'none' ? !!x.color : x.color !== fC)) return false;
-          if (fD && x.done !== '1') return false;
-          return true;
-        };
-        if (PK_TAB === 'rv') { cols([3, 18, 12, 14, 8, 8, 10, 14, 7, 12]); return drawReview(rv.filter(function (v) { return !q || [v.who, v.phone].join(' ').toLowerCase().indexOf(q) >= 0; })); }
-        const rows = all.filter(function (x) { return stOf(x) === PK_TAB && hit(x); });
-        // Thứ tự lấy đúng như Google Sheet (Apps Script sắp xếp chung), # = cột STT trong Sheet
-        if (PK_TAB === 'ship' || PK_TAB === 'sent') return drawShip(rows);
-        // Chờ đóng gói / Bảo lưu
-        $('pkHead').innerHTML = '<tr><th>#</th>' + (PK_TAB === 'wait' ? '<th title="Đã đóng gói">✔</th>' : '') + '<th>Họ tên - CCCD</th><th>Môn đăng ký</th><th>SĐT người nhận</th><th>SĐT Zalo</th>' +
-          '<th>Ngày đậu đã điền</th><th>Môn đã nhận</th><th>Số CC</th><th>Địa chỉ</th><th>Khu vực thi</th><th>Ghi chú</th><th>Màu</th><th></th></tr>';
-        const nc = PK_TAB === 'wait' ? 14 : 13;
-        // Độ rộng cột (%): rộng cho cột nhiều chữ
-        cols((PK_TAB === 'wait' ? [2.5, 3] : [2.5]).concat([11.5, 9.5, 8.5, 8.5, 10, 5, 3.5, 15.5, 6, 8, 5.5, PK_TAB === 'wait' ? 6 : 9]));
-        let html = '', area = null, n = 0;
-        rows.forEach(function (x) {
-          if (areaOf(x) !== area) {
-            area = areaOf(x);
-            html += '<tr class="grp"><td colspan="' + nc + '">📍 ' + esc(area) + ' · ' + rows.filter(function (y) { return areaOf(y) === area; }).length + ' gói</td></tr>';
-          }
-          const dn = PK_TAB === 'wait' && x.done === '1';
-          html += '<tr class="' + (dn ? 'is-done' : (x.color ? 'c-' + x.color : '')) + '" data-k="' + esc(x.key) + '"><td>' + esc(x.stt || ++n) + '</td>' +
-            (PK_TAB === 'wait' ? '<td class="c"><input type="checkbox" data-done' + (dn ? ' checked' : '') + ' title="Đã đóng gói xong"></td>' : '') +
-            '<td>' + ed(x, 'who') + '<div class="cc-note">' + esc(x.list) + '</div>' + (dn ? '<span class="pk-donetag">✔ ĐÃ ĐÓNG GÓI</span>' : '') + '</td>' +
-            '<td>' + ed(x, 'subs', 'nw') + '</td><td>' + ed(x, 'phone', 'nw') + '</td><td>' + ed(x, 'zalo', 'nw') + '</td>' +
-            '<td>' + ed(x, 'dates', 'nw') + '</td><td>' + ed(x, 'gotSub') + '</td><td>' + ed(x, 'qty', 's') + '</td>' +
-            '<td>' + ed(x, 'addr') + '<div class="cc-note" style="margin-top:4px">Google Maps:</div>' + ed(x, 'maps', 'xs') + mapsLink(x.maps) + '</td>' +
-            '<td>' + ed(x, 'area') + '</td><td>' + ed(x, 'myNote') + '</td><td>' + colorSel(x) + '</td>' +
-            '<td>' + (PK_TAB === 'wait' ? '<button class="btn btn-ghost btn-sm" type="button" data-to="hold" title="Bảo lưu: chưa đóng chứng chỉ học viên này">⏸ Bảo lưu</button>'
-              : '<button class="btn btn-primary btn-sm" type="button" data-to="wait" title="Thêm vào danh sách đóng gói">➕ Đóng gói</button>') + '</td></tr>';
-        });
-        $('pkBody').innerHTML = html || '<tr><td colspan="' + nc + '" class="cc-note">' + (PK_TAB === 'wait' ? 'Chưa có gói nào. <button class="btn btn-primary btn-sm" type="button" data-export>📤 Xuất đóng gói</button> để lấy học viên đã điền.' : 'Không có học viên bảo lưu.') + '</td></tr>';
-      }
-      // Vận chuyển / Đã gửi: 6 cột như danh sách Viettel Post
-      function drawShip(rows) {
-        const ship = PK_TAB === 'ship';
-        Object.keys(SEL).forEach(function (k) { if (!rows.some(function (x) { return x.key === k; })) delete SEL[k]; });
-        cols((ship ? [3] : []).concat([3, 17, 9, 25, 11, 6, 7, 11, 7, 8, ship ? 4 : 8]));
-        $('pkHead').innerHTML = '<tr>' + (ship ? '<th></th>' : '') + '<th>#</th><th>Tên người nhận</th><th>Số điện thoại</th><th>Địa chỉ</th><th>Nội dung</th><th>Số lượng</th><th>Khối lượng</th><th>Ghi chú</th><th>Màu</th><th>' + (ship ? 'Đóng gói lúc' : 'Gửi lúc') + '</th><th></th></tr>';
-        $('pkBody').innerHTML = rows.map(function (x, i) {
-          return '<tr class="' + (x.color ? 'c-' + x.color : '') + '" data-k="' + esc(x.key) + '">' +
-            (ship ? '<td class="c"><input type="checkbox" data-sel' + (SEL[x.key] ? ' checked' : '') + '></td>' : '') + '<td>' + esc(x.stt || i + 1) + '</td>' +
-            '<td>' + ed(x, 'vName') + '</td><td>' + ed(x, 'vPhone', 'nw') + '</td><td>' + ed(x, 'vAddr') + '</td><td>' + ed(x, 'vItem') + '</td>' +
-            '<td>' + ed(x, 'vQty', 's') + '</td><td>' + ed(x, 'vWeight', 's') + '</td><td>' + ed(x, 'myNote') + '</td><td>' + colorSel(x) + '</td>' +
-            '<td class="cc-note">' + esc(ship ? x.packAt : x.sentAt) + '</td>' +
-            '<td>' + (ship ? '<button class="btn btn-ghost btn-sm" type="button" data-to="wait" title="Bỏ dấu đã đóng gói, trả về Chờ đóng gói">↩</button>'
-              : '<button class="btn btn-ghost btn-sm" type="button" data-to="ship" title="Hoàn tác: trả về Vận chuyển">↩ Hoàn tác</button>') + '</td></tr>';
-        }).join('') || '<tr><td colspan="12" class="cc-note">' + (ship ? 'Chưa có gói nào. Ở 📦 Chờ đóng gói, tích ✔ Đã đóng rồi bấm ✅ Duyệt để chuyển sang đây.' : 'Chưa gửi gói nào.') + '</td></tr>';
-        $('pkSend').textContent = '✅ Chốt đã gửi (' + Object.keys(SEL).length + ')';
-      }
-      function drawReview(rows) {
-        $('pkHead').innerHTML = '<tr><th>#</th><th>Lý do</th><th>Danh sách</th><th>Họ tên - CCCD</th><th>Môn đăng ký</th><th>SĐT</th><th>Ngày đậu đã điền</th><th>Địa chỉ</th><th>Điền lúc</th><th>Xử lý</th></tr>';
-        $('pkBody').innerHTML = rows.map(function (v, i) {
-          const todo = v.state === 'Chưa xử lý';
-          return '<tr class="' + (todo ? '' : 'done-rv') + '" data-rk="' + esc(v.rk) + '"><td>' + (i + 1) + '</td><td><b>' + esc(v.reason) + '</b><div class="cc-note">Phát hiện ' + esc(v.at) + '</div></td>' +
-            '<td>' + esc(v.list) + '</td><td>' + esc(v.who) + '</td><td>' + esc(v.subs) + '</td><td>' + esc(v.phone) + '</td><td>' + esc(v.dates) + '</td><td class="w">' + esc(v.addr) + '</td><td>' + esc(v.fillAt) + '</td>' +
-            '<td>' + (todo ? '<div class="cc-row"><button class="btn btn-primary btn-sm" type="button" data-rv="add">➕ Thêm vào danh sách đóng gói</button>' +
-              (/điền lại/i.test(v.reason) && !/Đã gửi/.test(v.reason) ? '<button class="btn btn-ghost btn-sm" type="button" data-rv="update">🔄 Cập nhật gói cũ</button>' : '') +
-              '<button class="btn btn-ghost btn-sm" type="button" data-rv="skip">✖ Bỏ qua</button></div>' : '<span class="cc-note">' + esc(v.state) + '</span>') + '</td></tr>';
-        }).join('') || '<tr><td colspan="10" class="cc-note">Không có trường hợp nào cần xem lại.</td></tr>';
-      }
-
-      // Sửa tay: lưu khi rời ô
-      $('pkBody').addEventListener('focusin', function (e) { const d = e.target.closest('[data-ed]'); if (d) d.dataset.old = d.innerText; });
-      $('pkBody').addEventListener('focusout', async function (e) {
-        const d = e.target.closest('[data-ed]'); if (!d) return;
-        const v = d.innerText.replace(/ /g, ' ').trim();
-        if (v === (d.dataset.old || '').trim()) return;
-        const tr = d.closest('tr[data-k]'); const x = (CACHE.pack || []).find(function (y) { return y.key === tr.dataset.k; });
-        const f = d.dataset.ed, fields = {}; fields[f] = v;
-        d.classList.add('saving');
-        try {
-          const r = await WCB.call('certPackSet', { key: tr.dataset.k, fields: fields });
-          if (x) x[f] = v; d.classList.remove('saving'); d.classList.add('saved'); setTimeout(function () { d.classList.remove('saved'); }, 900);
-          if (r.resort) loadPack();   // đổi khu vực / ngày -> thứ tự thay đổi (web và Sheet cùng đổi)
-        }
-        catch (er) { d.classList.remove('saving'); d.innerText = d.dataset.old || ''; toast(er.message, 'error'); }
-      });
-      $('pkBody').addEventListener('keydown', function (e) { if (e.key === 'Escape' && e.target.dataset && e.target.dataset.ed) { e.target.innerText = e.target.dataset.old || ''; e.target.blur(); } });
-      async function setStatus(keys, to, btn) {
-        if (btn) busy(btn, true);
-        try { const r = await WCB.call('certPackStatus', { keys: keys, to: to }); toast(r.message, 'success'); await loadPack(); loadList(); }
-        catch (e) { toast(e.message, 'error'); if (btn) busy(btn, false); }
-      }
-      $('pkBody').addEventListener('change', async function (e) {
-        const tr = e.target.closest('tr[data-k]'); if (!tr) return;
-        if (e.target.matches('[data-color]')) {
-          const x = (CACHE.pack || []).find(function (y) { return y.key === tr.dataset.k; });
-          const c = e.target.value;
-          if (!tr.classList.contains('is-done')) tr.className = c ? 'c-' + c : '';
-          try { await WCB.call('certPackSet', { key: tr.dataset.k, fields: { color: c } }); if (x) x.color = c; }
-          catch (er) { toast(er.message, 'error'); }
-        } else if (e.target.matches('[data-done]')) {
-          // Tích "Đã đóng": chỉ đổi màu dòng, chưa chuyển sang Vận chuyển
-          const x = (CACHE.pack || []).find(function (y) { return y.key === tr.dataset.k; });
-          const v = e.target.checked ? '1' : '';
-          if (x) x.done = v; drawPack();
-          try { await WCB.call('certPackSet', { key: tr.dataset.k, fields: { done: v } }); }
-          catch (er) { if (x) x.done = v ? '' : '1'; drawPack(); toast(er.message, 'error'); }
-        } else if (e.target.matches('[data-sel]')) {
-          if (e.target.checked) SEL[tr.dataset.k] = 1; else delete SEL[tr.dataset.k];
-          $('pkSend').textContent = '✅ Chốt đã gửi (' + Object.keys(SEL).length + ')';
-        }
-      });
-      $('pkExport2').addEventListener('click', function () { $('pkExport').click(); });
-      $('pkBody').addEventListener('click', async function (e) {
-        const b = e.target.closest('button'); if (!b) return;
-        if (b.hasAttribute('data-export')) { $('pkExport').click(); return; }
-        const tr = b.closest('tr');
-        if (b.dataset.to) {
-          const x = (CACHE.pack || []).find(function (y) { return y.key === tr.dataset.k; });
-          const msg = { hold: 'Bảo lưu "' + (x ? x.who : '') + '"? Gói này sẽ rời danh sách đóng gói.', wait: '', ship: 'Hoàn tác: đưa gói này về 🚚 Vận chuyển?' }[b.dataset.to];
-          if (msg && !await HOI.hoi(msg)) return;
-          setStatus([tr.dataset.k], b.dataset.to, b);
-        } else if (b.dataset.rv) {
-          if (b.dataset.rv === 'add' && !await HOI.hoi('Thêm trường hợp này thành 1 gói mới trong 📦 Chờ đóng gói?')) return;
-          busy(b, true);
-          try { const r = await WCB.call('certReviewAct', { rk: tr.dataset.rk, act: b.dataset.rv }); toast(r.message, 'success'); await loadPack(); }
-          catch (er) { toast(er.message, 'error'); busy(b, false); }
-        }
-      });
-      $('pkTabs').addEventListener('click', function (e) {
-        const t = e.target.closest('[data-pt]'); if (!t) return;
-        PK_TAB = t.dataset.pt; try { localStorage.setItem('thk_pk_tab', PK_TAB); } catch (er) { /* bỏ qua */ }
-        drawPack();
-      });
-      $('pkSearch').addEventListener('input', drawPack);
-      ['pkArea', 'pkColor', 'pkDoneOnly'].forEach(function (id) { $(id).addEventListener('change', drawPack); });
-      $('pkReload').addEventListener('click', async function () { const b = this; busy(b, true); await loadPack(); if (LIST_ON) await loadList(); busy(b, false); toast('Đã tải lại.', 'info'); });
-      $('pkExport').addEventListener('click', async function () {
-        const b = this; busy(b, true, 'Đang xuất...');
-        try {
-          const r = await WCB.call('certPackExport', {});
-          toast(r.message, r.added || r.review ? 'success' : 'info');
-          PK_TAB = r.added ? 'wait' : (r.review ? 'rv' : (PK_TAB === 'filled' ? 'wait' : PK_TAB));
-          await loadPack(); loadList();
-        } catch (e) { toast(e.message, 'error'); }
-        busy(b, false);
-      });
-      $('pkApprove').addEventListener('click', async function () {
-        const keys = (CACHE.pack || []).filter(function (x) { return stOf(x) === 'wait' && x.done === '1'; }).map(function (x) { return x.key; });
-        if (!keys.length) { toast('Chưa tích ✔ Đã đóng dòng nào.', 'error'); return; }
-        if (!await HOI.hoi('Duyệt ' + keys.length + ' gói đã đóng, chuyển sang 🚚 Vận chuyển?')) return;
-        setStatus(keys, 'ship', this);
-      });
-      // 🚚 Vận chuyển: chọn, sao chép, chốt đã gửi
-      function shipRows() {
-        const q = $('pkSearch').value.trim().toLowerCase(), fA = $('pkArea').value, fC = $('pkColor').value;
-        return (CACHE.pack || []).filter(function (x) {
-          return stOf(x) === 'ship' && (!q || [x.who, x.vName, x.phone].join(' ').toLowerCase().indexOf(q) >= 0) &&
-            (!fA || areaOf(x) === fA) && (!fC || (fC === 'none' ? !x.color : x.color === fC));
-        });
-      }
-      $('pkPickAll').addEventListener('click', function () { shipRows().forEach(function (x) { SEL[x.key] = 1; }); drawPack(); });
-      $('pkPickNone').addEventListener('click', function () { Object.keys(SEL).forEach(function (k) { delete SEL[k]; }); drawPack(); });
-      $('pkCopy').addEventListener('click', function () {
-        const rows = shipRows().filter(function (x) { return !Object.keys(SEL).length || SEL[x.key]; });
-        const tsv = rows.map(function (x) { return [x.vName, x.vPhone, x.vAddr, x.vItem, x.vQty, x.vWeight].map(function (c) { return String(c || '').replace(/[\t\n]+/g, ' '); }).join('\t'); }).join('\n');
-        navigator.clipboard.writeText(tsv).then(function () { toast('Đã sao chép ' + rows.length + ' dòng' + (Object.keys(SEL).length ? ' đã chọn' : '') + '. Dán vào Excel / file Viettel Post.', 'success'); }, function () { toast('Không sao chép được.', 'error'); });
-      });
-      $('pkSend').addEventListener('click', async function () {
-        const keys = Object.keys(SEL);
-        if (!keys.length) { toast('Tích chọn các gói đã gửi hàng trước.', 'error'); return; }
-        if (!await HOI.hoi('Chốt ' + keys.length + ' gói là ĐÃ GỬI? Các gói này chuyển sang ✅ Đã gửi.')) return;
-        keys.forEach(function (k) { delete SEL[k]; });
-        setStatus(keys, 'sent', this);
-      });
-
-      $('ccStats').addEventListener('click', function (e) { const s = e.target.closest('[data-f]'); if (s) { FILTER = s.dataset.f; draw(); } });
-      $('ccWhere').addEventListener('change', draw);
-      $('ccSearch').addEventListener('input', draw);
-      $('ccReload').addEventListener('click', loadList);
-
-      if (CACHE.files) drawFiles();
-      if (CACHE.pack || true) drawPack();
-      loadCfg();
+      /* ================= KHỞI ĐỘNG ================= */
+      const pane = $('pcTabs').closest('.vpane');
+      draw();
+      const ready = Promise.all([loadCfg(), loadPack(), TAB === 'hv' ? loadList() : null]);
+      // Chỉ tự lấy form mới khi bạn thật sự mở mục này (không chạy khi web tải ngầm)
+      ready.then(function () { if (!pane || !(pane.classList.contains('vbg') || pane.classList.contains('off'))) sync(true); });
+      if (ctx.onShow) ctx.onShow(function () { ready.then(function () { sync(true); }); });
     }
   });
 })();

@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Trang CÔNG KHAI cho học viên tra cứu thông tin đăng ký thi (không cần đăng nhập).
-       Tiêu đề và dòng mô tả sửa trên web: Đăng ký thi MOS → 🔎 Trang tra cứu cho học viên. -->
+       Tiêu đề, dòng mô tả, số ngày chuyển sang phiếu dự thi chính thức và lời dặn dò sửa trên web:
+       Đăng ký thi MOS → ⚙️ Cài đặt chung → Trang tra cứu. -->
   <!-- ✏️ Có thể sửa: tên hiện khi dán link lên Zalo / Facebook -->
   <title>Tra cứu thông tin thi MOS - Anh The Time</title>
-  <meta name="description" content="Chọn khu vực thi, nhập số điện thoại hoặc Gmail để xem lịch thi và lệ phí.">
+  <meta name="description" content="Chọn khu vực thi, nhập số điện thoại hoặc Gmail để xem lịch thi, phòng thi và lệ phí.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Tra cứu thông tin thi MOS - Anh The Time">
-  <meta property="og:description" content="Chọn khu vực thi, nhập số điện thoại hoặc Gmail để xem lịch thi và lệ phí.">
+  <meta property="og:description" content="Chọn khu vực thi, nhập số điện thoại hoặc Gmail để xem lịch thi, phòng thi và lệ phí.">
   <meta property="og:url" content="https://tracuu-mos-anhthetime.pages.dev/">
   <meta property="og:image" content="https://tracuu-mos-anhthetime.pages.dev/apple-touch-icon.png">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
@@ -34,11 +35,55 @@
     .tc-item .tc-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .tc-item .tc-bar b { font-size: 15px; }
     .tc-hint { font-size: 12.5px; color: var(--text-soft); margin-top: 8px; }
+    /* Trạng thái từng môn, các ngày thi, quy tắc */
+    .tc-subs, .tc-days { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+    .tc-subs li, .tc-days li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.75); font-size: 14.5px; }
+    .tc-subs small, .tc-days small { display: block; color: var(--text-soft); font-size: 13px; }
+    .tc-st { padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #dcfce7; color: #166534; }   /* ✏️ màu "còn sửa được" */
+    .tc-st.x { background: #ffe4e6; color: #be123c; }   /* ✏️ màu "đã chốt" */
+    .tc-news { padding: 18px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+    .tc-news.one { grid-template-columns: 1fr; }
+    .tc-news h2 { font-size: 17px; margin: 0 0 10px; }
+    .tc-news ol { margin: 0; padding-left: 20px; line-height: 1.6; font-size: 14.5px; }
+    .tc-news ol li + li { margin-top: 4px; }
     .tc-wait { padding: 22px; text-align: center; color: var(--text-soft); }
+    /* Phiếu dự thi chính thức */
+    .tk { --tk: #047857; --tk2: #10b981; overflow: hidden; background: rgba(255,255,255,.82); }   /* ✏️ 2 màu xanh của phiếu */
+    .tk.past { --tk: #475569; --tk2: #64748b; }
+    .tk-h { padding: 18px 22px 20px; color: #fff; background: linear-gradient(120deg, var(--tk), var(--tk2)); }
+    .tk-h .r { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+    .tk-left { padding: 4px 13px; border-radius: 999px; background: #fff; color: var(--tk); font-weight: 800; }
+    .tk-h h2 { margin: 10px 0 0; font-size: 26px; line-height: 1.25; }
+    .tk-b { padding: 20px 22px; display: grid; gap: 18px; }
+    .tk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .tk-box { padding: 14px 16px; border-radius: 16px; background: #fff; border: 1px solid #dbe7f0; }
+    .tk small { display: block; font-size: 13px; color: #475569; }
+    .tk-box b { display: block; font-size: 23px; line-height: 1.3; margin: 2px 0; overflow-wrap: anywhere; }
+    .tk-box.room { background: #ecfdf5; border-color: #a7f3d0; } .tk-box.room b { color: #047857; }
+    .tk-box.wait { background: #fff7ed; border-color: #fed7aa; } .tk-box.wait b { color: #9a3412; font-size: 19px; }
+    .tk h3 { font-size: 15.5px; margin: 0 0 8px; }
+    .tk-subs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .tk-subs li { display: grid; grid-template-columns: 132px 1fr; gap: 4px 14px; align-items: center; padding: 11px 14px; border-radius: 14px; background: #fff; border: 1px solid #dbe7f0; }
+    .tk-subs .w { font-weight: 800; font-size: 16px; color: var(--tk); }
+    .tk-subs .n { font-weight: 700; font-size: 16px; }
+    .tk-place { font-size: 15px; line-height: 1.55; } .tk-place a { font-weight: 700; white-space: nowrap; }
+    .tk-info { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 22px; font-size: 14.5px; }
+    .tk-info b { overflow-wrap: anywhere; }
+    .tk-tips { padding: 14px 18px; border-radius: 16px; background: #fffbeb; border: 1px solid #fde68a; }   /* ✏️ màu khung dặn dò */
+    .tk-tips ol { margin: 0; padding-left: 20px; line-height: 1.6; font-size: 15px; } .tk-tips li + li { margin-top: 4px; }
+    .tk details summary { cursor: pointer; font-weight: 700; color: var(--link); font-size: 14.5px; }
+    .tk details img { width: 100%; height: auto; display: block; margin-top: 12px; border-radius: 16px; }
+    .tk-rest { margin: 6px 4px -6px; font-size: 17px; }
+    .tc-warn { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; font-weight: 600; font-size: 14.5px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .tc-warn.x { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
     #tcEngine { position: absolute; left: -30000px; top: 0; width: 1400px; height: 0; overflow: hidden; }
     @media (max-width: 720px) {
       .tc-form { grid-template-columns: 1fr; }
       .tc-title { font-size: 19px; }
+      .tc-news { grid-template-columns: 1fr; }
+      .tk-h, .tk-b { padding-left: 16px; padding-right: 16px; } .tk-h h2 { font-size: 22px; }
+      .tk-two { gap: 8px; } .tk-box { padding: 12px; } .tk-box b { font-size: 19px; } .tk-box.wait b { font-size: 17px; }
+      .tk-subs li { grid-template-columns: 1fr; } .tk-info { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -85,11 +130,41 @@
     (function () {
       /* ✏️ Có thể sửa: câu báo khi không tìm thấy */
       const NOT_FOUND = 'Không tìm thấy thông tin. Hãy kiểm tra lại khu vực thi và SĐT / Gmail bạn đã điền trong form đăng ký. Cần hỗ trợ, nhắn Zalo anh trợ giảng 0981577136.';
+      /* ✏️ Có thể sửa: dòng nhắc vì sao CCCD bị che */
+      const MASK_NOTE = 'Để bảo mật, trang chỉ hiện 4 số cuối CCCD.';
       const AREA_KEY = 'thk_tc_area';
 
       const $ = function (id) { return document.getElementById(id); };
       function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
       function msg(t, type) { const m = $('tcMsg'); if (!t) { m.className = 'alert hidden'; return; } m.textContent = t; m.className = 'alert alert-' + (type || 'error'); }
+
+      const badge = function (closed, t) { return '<span class="tc-st' + (closed ? ' x' : '') + '">' + (closed ? '🔒 ' : '🟢 ') + esc(t) + '</span>'; };
+      // Khung "Các ngày thi" + "Quy tắc" dưới phiếu
+      function newsHtml(n) {
+        const days = n.days.length ? '<section><h2>📅 Các ngày thi sắp tới · ' + esc(n.area) + '</h2><ul class="tc-days" style="margin:0">' + n.days.map(function (x) {
+          return '<li><div><b>' + esc(x.date) + '</b>' + (!x.closed && x.due ? '<small>Hạn chốt: ' + esc(x.due) + '</small>' : '') + '</div>' + badge(x.closed, x.closed ? 'Đã chốt' : 'Chưa chốt') + '</li>';
+        }).join('') + '</ul></section>' : '';
+        const rules = n.rules.length ? '<section><h2>📌 Quy tắc thi</h2><ol>' + n.rules.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></section>' : '';
+        return days || rules ? '<div class="tc-news glass' + (days && rules ? '' : ' one') + '">' + days + rules + '</div>' : '';
+      }
+
+      /* ----- 🎫 Phiếu dự thi chính thức: hiện khi sắp tới ngày thi, thông tin lấy từ "Danh sách chính thức" -----
+         ✏️ Có thể sửa các chữ hiện trên phiếu ngay trong đoạn này. */
+      function leftText(n) { return n > 1 ? 'Còn ' + n + ' ngày' : n === 1 ? 'Ngày mai thi' : n === 0 ? 'Hôm nay thi' : 'Đã qua ngày thi'; }
+      function ticketHtml(x, i) {
+        const row = function (k, v) { return v ? '<div><small>' + k + '</small><b>' + esc(v) + '</b></div>' : ''; };
+        const past = x.left < 0, map = /^https?:\/\//.test(x.map) ? x.map : '';
+        return '<article class="tk glass' + (past ? ' past' : '') + '"><header class="tk-h"><div class="r"><span>✅ Thí sinh chính thức · ' + esc(x.area) + '</span><span class="tk-left">' + leftText(x.left) + '</span></div><h2>' + esc(x.name) + '</h2></header>' +
+          '<div class="tk-b"><div class="tk-two"><div class="tk-box"><small>Ngày thi</small><b>' + esc(x.date) + '</b><small>' + esc(x.weekday) + '</small></div>' +
+            (x.room ? '<div class="tk-box room"><small>Phòng thi</small><b>' + esc(x.room) + '</b></div>' : '<div class="tk-box wait"><small>Phòng thi</small><b>Sẽ cập nhật</b><small>Bạn xem lại trang này trước ngày thi</small></div>') + '</div>' +
+          '<section><h3>Môn thi</h3><ul class="tk-subs">' + x.items.map(function (m) { return '<li><div class="w">' + esc(m.when) + (m.time ? '<small>' + esc(m.time) + '</small>' : '') + '</div><div class="n">' + esc(m.name) + '</div></li>'; }).join('') + '</ul></section>' +
+          '<section class="tk-place"><h3>Địa điểm thi</h3><b>' + esc(x.area) + '</b><br>' + esc(x.address || 'Sẽ thông báo sau') + (map ? ' <a href="' + esc(map) + '" target="_blank" rel="noopener">📍 Mở bản đồ</a>' : '') + '</section>' +
+          (past ? '' : '<section class="tk-tips"><h3>📌 Dặn dò trước khi thi</h3><ol>' + x.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></section>') +
+          '<section><h3>Thông tin thí sinh</h3><div class="tk-info">' + row('Ngày sinh', x.dob) + row('Giới tính', x.gender) + row('Số CCCD', x.cccd) + row('Số điện thoại', x.phone) + row('Gmail', x.email) + row('Ngôn ngữ thi', x.lang) + row('Phân loại', x.kind) + '</div>' +
+            (/•/.test(x.cccd) ? '<div class="tc-hint">' + esc(MASK_NOTE) + '</div>' : '') + '</section>' +
+          '<details><summary>🖼 Lưu ảnh phiếu về máy</summary><div class="tc-hint">Trên điện thoại: nhấn giữ vào ảnh để lưu. <a class="hidden" data-dl="' + i + '" download="phieu-du-thi.png">⬇ Tải ảnh</a></div><div data-img="' + i + '" class="tc-wait">⏳ Đang tạo ảnh...</div></details>' +
+          '</div></article>';
+      }
 
       // Khởi động bộ vẽ ảnh
       let API = null;
@@ -132,14 +207,24 @@
           const list = r.results || [];
           if (!list.length) { $('tcRes').innerHTML = ''; msg(NOT_FOUND, 'info'); return; }
           if (!API) throw new Error('Trang chưa tải xong, vui lòng tải lại trang.');
-          const items = [];
-          list.forEach(function (d) { API.cards(d).forEach(function (c) { items.push(c); }); });
+          const items = [], news = [];
+          list.forEach(function (d) {
+            const cs = API.cards(d);
+            cs.forEach(function (c) { items.push(c); });
+            const h = API.news && cs.some(function (c) { return !c.off; }) ? newsHtml(API.news(d)) : '';   // chỉ có phiếu chính thức thì không nhắc hạn chốt nữa
+            if (h && news.indexOf(h) < 0) news.push(h);
+          });
+          if (!items.length) { $('tcRes').innerHTML = ''; msg(NOT_FOUND, 'info'); return; }
+          items.sort(function (a, b) { return !a.off - !b.off; });     // phiếu chính thức lên đầu
           $('tcRes').innerHTML = items.map(function (c, i) {
-            return '<div class="tc-item glass"><div class="tc-bar"><b>📄 ' + esc(c.rec.name || '') + '</b>' +
+            if (c.off) return ticketHtml(c.off, i);
+            return (c.rest ? '<h2 class="tk-rest">Các môn còn lại</h2>' : '') + '<div class="tc-item glass"><div class="tc-bar"><b>📄 ' + esc(c.rec.name || '') + '</b>' +
               '<a class="btn btn-ghost btn-sm hidden" data-dl="' + i + '" download="thong-tin-thi-' + i + '.png">⬇ Tải ảnh</a></div>' +
+              (c.warn || []).map(function (w) { return '<div class="tc-warn' + (w.miss ? ' x' : '') + '">' + (w.miss ? '⚠️ ' : '⏳ ') + esc(w.text) + '</div>'; }).join('') +
+              '<ul class="tc-subs">' + (c.subs || []).map(function (x) { return '<li><div><b>' + esc(x.name) + '</b><small>' + esc(x.when) + '</small></div>' + (x.st ? badge(x.st.closed, x.st.text) : '') + '</li>'; }).join('') + '</ul>' +
               '<div data-img="' + i + '" class="tc-wait">⏳ Đang tạo ảnh...</div>' +
-              '<div class="tc-hint">Bấm vào ảnh để xem to. Trên điện thoại: nhấn giữ vào ảnh để lưu. Thông tin sai, vui lòng nhắn ngay để được chỉnh sửa.</div></div>';
-          }).join('');
+              '<div class="tc-hint">Bấm vào ảnh để xem to. Trên điện thoại: nhấn giữ vào ảnh để lưu. Thông tin sai, vui lòng nhắn ngay để được chỉnh sửa.' + (/•/.test(c.rec.cccd || '') ? ' ' + esc(MASK_NOTE) : '') + '</div></div>';
+          }).join('') + news.join('');
           for (let i = 0; i < items.length; i++) {
             const box = document.querySelector('[data-img="' + i + '"]');
             try {
@@ -147,7 +232,7 @@
               const url = URL.createObjectURL(blob);
               box.outerHTML = '<a href="' + url + '" target="_blank" rel="noopener" title="Bấm để xem ảnh lớn"><img src="' + url + '" alt="Phiếu thông tin đăng ký thi"></a>';
               const a = document.querySelector('[data-dl="' + i + '"]');
-              a.href = url; a.download = 'thong-tin-thi-' + String(items[i].rec.name || 'hoc-vien').replace(/\s+/g, '-') + '.png'; a.classList.remove('hidden');
+              a.href = url; a.download = (items[i].off ? 'phieu-du-thi-' : 'thong-tin-thi-') + String(items[i].rec.name || 'hoc-vien').replace(/\s+/g, '-') + '.png'; a.classList.remove('hidden');
             } catch (er) {
               box.outerHTML = '<pre style="white-space:pre-wrap;font-family:inherit;margin:0">' + esc(items[i].text) + '</pre>';
             }

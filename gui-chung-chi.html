@@ -169,6 +169,23 @@
         </div>
       </div>
 
+      <!-- Khai thêm chứng chỉ còn thiếu: chỉ hiện với danh sách "Có sẵn chứng chỉ" -->
+      <div class="gc-q hidden" id="gcQX">
+        <!-- ✏️ Có thể sửa: câu hỏi và lời nhắc -->
+        <span class="lab"><span class="qn">3</span>. Ngoài các chứng chỉ trên, bạn còn chứng chỉ nào <u>đã thi bên Anh The Time</u> không?</span>
+        <div class="gc-box" id="gcXNote" style="margin-bottom:10px"></div>
+        <div class="gc-opts">
+          <label class="gc-opt"><input type="radio" name="gcMore" value="no" checked> Không có, bỏ qua</label>
+          <label class="gc-opt"><input type="radio" name="gcMore" value="yes"> Có, tôi muốn điền thêm</label>
+        </div>
+        <div class="hidden" id="gcXBox">
+          <div class="gc-sub">Chọn chứng chỉ còn thiếu và điền ngày thi đậu</div>
+          <div class="gc-opts" id="gcXSubs"></div>
+          <div id="gcXDates"></div>
+          <div class="gc-box hidden" id="gcXRemind" style="margin-top:12px;background:rgba(255,251,235,.85)"></div>
+        </div>
+      </div>
+
       <div class="gc-q">
         <span class="lab"><span class="qn">4</span>. Khu vực thi</span>
         <div class="gc-opts" id="gcAreas"></div>
@@ -274,6 +291,8 @@
         const cc = isCC();
         $('gcQ3').classList.toggle('hidden', cc);
         $('gcQ5').classList.toggle('hidden', cc);
+        $('gcQX').classList.toggle('hidden', !cc);
+        if (cc) drawExtra();
         let n = 0;
         document.querySelectorAll('#gcS3 .gc-q').forEach(function (q) { if (!q.classList.contains('hidden')) q.querySelector('.qn').textContent = ++n; });
       }
@@ -312,6 +331,36 @@
       // Môn thi + ô ngày
       $('gcSubs').innerHTML = SUBJ.map(function (s) { return '<label class="gc-opt"><input type="checkbox" data-sub="' + s + '"> ' + s + '</label>'; }).join('');
       $('gcGotSubs').innerHTML = SUBJ.map(function (s) { return '<label class="gc-opt"><input type="checkbox" data-got="' + s + '"> ' + s + '</label>'; }).join('');
+      // Khai thêm chứng chỉ còn thiếu
+      function listDate(s) { const c = ((WHO && WHO.certs) || []).find(function (x) { return x.sub === 'MOS ' + s; }); return c ? c.date : ''; }
+      function drawExtra() {
+        const have = (WHO.certs || []).map(function (c) { return c.sub + ' (' + c.date + ')'; });
+        // ✏️ Có thể sửa: lời nhắc trong khung
+        $('gcXNote').innerHTML = have.length
+          ? '<p style="margin:0">✅ <b>' + esc(have.join(', ')) + '</b> đã có sẵn trong danh sách và <b>sẽ được gửi cho bạn</b>, không cần điền lại.<br>Chỉ điền ở đây nếu danh sách còn <b>thiếu</b> chứng chỉ của bạn.</p>'
+          : '<p style="margin:0">Danh sách chưa ghi chứng chỉ nào của bạn. Hãy chọn "Có" và điền các chứng chỉ bạn đã thi đậu.</p>';
+        $('gcXSubs').innerHTML = SUBJ.map(function (s) {
+          return '<label class="gc-opt"><input type="checkbox" data-x="' + s + '"> ' + s + (listDate(s) ? ' <small>(danh sách đã có)</small>' : '') + '</label>';
+        }).join('');
+        $('gcXDates').innerHTML = '';
+        $('gcXBox').classList.add('hidden');
+        $('gcXRemind').innerHTML = $('gcRemind').innerHTML;
+        $('gcXRemind').classList.add('hidden');
+      }
+      function drawXDates() {
+        const keep = {};
+        document.querySelectorAll('#gcXDates [data-xd]').forEach(function (i) { keep[i.dataset.xd] = i.value; });
+        const on = SUBJ.filter(function (s) { return document.querySelector('[data-x="' + s + '"]').checked; });
+        $('gcXDates').innerHTML = on.map(function (s) {
+          const f = function (k, ph, cls, max) { return '<input class="input ' + cls + '" data-xd="' + s + '|' + k + '" inputmode="numeric" maxlength="' + max + '" placeholder="' + ph + '" value="' + esc(keep[s + '|' + k] || '') + '">'; };
+          return '<div class="gc-date"><b>Ngày thi pass ' + s + '</b><div class="dmy">' + f('d', 'Ngày', '', 2) + f('m', 'Tháng', '', 2) + f('y', 'Năm', 'y', 4) + '</div></div>';
+        }).join('');
+        $('gcXRemind').classList.toggle('hidden', !on.length);
+      }
+      $('gcXSubs').addEventListener('change', drawXDates);
+      document.querySelectorAll('input[name="gcMore"]').forEach(function (r) {
+        r.addEventListener('change', function () { $('gcXBox').classList.toggle('hidden', radio('gcMore') !== 'yes'); });
+      });
       function drawDates() {
         const keep = {};
         document.querySelectorAll('#gcDates [data-d]').forEach(function (i) { keep[i.dataset.d] = i.value; });
@@ -375,6 +424,8 @@
         const again = e.filled ? '⚠️ Bạn đã điền thông tin' + (multi ? ' cho danh sách này' : '') + (e.filledAt ? ' lúc ' + e.filledAt : '') + '. Nếu điền và gửi lại, thông tin mới sẽ GHI ĐÈ lên thông tin cũ.' : '';
         ['gcAgain', 'gcAgain2'].forEach(function (id) { $(id).textContent = again; $(id).classList.toggle('hidden', !again); });
         resetForm();
+        // Danh sách đã có khu vực thi -> chọn sẵn, học viên vẫn đổi được
+        document.querySelectorAll('input[name="gcArea"]').forEach(function (r) { r.checked = !!e.area && r.value === e.area; });
         layoutForm();
         step(2);
       }
@@ -403,6 +454,20 @@
         });
         if (!cc && !Object.keys(pass).length) return err('Hãy chọn ít nhất 1 môn đã thi đậu.');
         if (bad) return err(bad);
+        const extra = {};
+        if (cc && radio('gcMore') === 'yes') {
+          const on = SUBJ.filter(function (s) { return document.querySelector('[data-x="' + s + '"]').checked; });
+          if (!on.length) return err('Hãy tích chứng chỉ còn thiếu, hoặc chọn "Không có, bỏ qua".');
+          for (const s of on) {
+            const v = function (k) { return Number(digits((document.querySelector('[data-xd="' + s + '|' + k + '"]') || {}).value)); };
+            const d = v('d'), m = v('m'), y = v('y'), dt = new Date(y, m - 1, d);
+            if (!d || !m || y < 2015 || dt.getMonth() !== m - 1 || dt.getDate() !== d) return err('Ngày thi pass môn ' + s + ' chưa đúng (ngày / tháng / năm, vd 16 / 10 / 2026).');
+            if (dt > new Date()) return err('Ngày thi pass môn ' + s + ' không được sau hôm nay.');
+            const had = listDate(s).split('/').map(Number);
+            if (had[0] === d && had[1] === m && had[2] === y) return err('Chứng chỉ ' + s + ' ngày ' + listDate(s) + ' đã có trong danh sách, bạn không cần điền thêm.');
+            extra[s] = { d: d, m: m, y: y };
+          }
+        }
         const ver = cc ? '' : radio('gcVer'); if (!cc && !ver) return err('Hãy chọn phiên bản thi 2019 hoặc 365.');
         const area = radio('gcArea'); if (!area) return err('Hãy chọn khu vực thi.');
         const received = cc ? '' : radio('gcGot'); if (!cc && !received) return err('Hãy chọn bạn đã nhận hay chưa nhận chứng chỉ.');
@@ -413,14 +478,15 @@
         if (t('gcXa').length < 2) return err('Hãy điền xã / phường.');
         if (t('gcTinh').length < 2) return err('Hãy điền tỉnh / thành phố.');
         if (t('gcMaps').length < 8) return err('Hãy dán địa chỉ Google Maps theo hướng dẫn.');
-        DATA = { phone: phone, zalo: zalo, pass: pass, ver: ver, area: area, received: received, gotSub: gotSub,
+        DATA = { phone: phone, zalo: zalo, pass: pass, ver: ver, area: area, received: received, gotSub: gotSub, extra: extra,
           addr: t('gcAddr'), thon: t('gcThon'), xa: t('gcXa'), tinh: t('gcTinh'), maps: t('gcMaps'), note: t('gcNote') };
         const two = function (n) { return ('0' + n).slice(-2); };
         const rows = [
           ['Họ và tên', WHO.name], ['Số CCCD', WHO.cccd],
           ['SĐT nhận hàng (shipper gọi)', phone], ['SĐT Zalo', zalo]
         ].concat(cc ? [
-          ['Chứng chỉ của bạn', (WHO.certs || []).map(function (c) { return c.sub + ': ' + c.date; }).join('\n') || '—'],
+          ['Chứng chỉ có sẵn (sẽ gửi)', (WHO.certs || []).map(function (c) { return c.sub + ': ' + c.date; }).join('\n') || '—'],
+          ['Chứng chỉ khai thêm', Object.keys(extra).map(function (s) { const p = extra[s]; return s + ': ' + two(p.d) + '/' + two(p.m) + '/' + p.y; }).join('\n') || 'Không có'],
           ['Khu vực thi', area]
         ] : [
           ['Môn đã thi đậu', Object.keys(pass).map(function (s) { const p = pass[s]; return s + ': ' + two(p.d) + '/' + two(p.m) + '/' + p.y; }).join('\n')],
