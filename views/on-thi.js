@@ -1056,7 +1056,7 @@
         $('otMailAll').textContent = '✉️ Gửi ' + nReady + ' bạn chưa gửi'; $('otMailAll').classList.toggle('hidden', !nReady || OFF === 'mail');
         $('otAgain').classList.toggle('hidden', TAB !== 'hv' || OFF !== 'mail');
 
-        const q = $('otQ').value.trim().toLowerCase();
+        const q = $('otQ').value.trim();
         const miss = TAB === 'hv' ? S.filter(function (s) { return s.kind !== 'other' && s.bs === 'miss'; }).length : 0;
         nbBtn('otPList', miss);
         const inTab = S.filter(function (s) { return TAB === 'other' ? inOther(s) : s.kind !== 'other'; });
@@ -1069,7 +1069,7 @@
           if (FEE && !FL[FEE](s)) return false;
           if (OFF && !OL[OFF](s)) return false;
           if (NOBILL && miss && s.bs !== 'miss') return false;
-          if (q && s.rows.map(function (x) { return [x.zalo, x.gmail, x.sdt, x.mon, x.code, x.ma].join(' '); }).join(' ').toLowerCase().indexOf(q) < 0) return false;
+          if (q && !TIM.khop(s.rows.map(function (x) { return [x.zalo, x.gmail, x.sdt, x.mon, x.code, x.ma].join(' '); }).join(' '), q)) return false;
           return true;
         }).reverse();   // mới nhất lên trên
         if (TAB === 'hv') list.sort(function (a, b) { return (a.kind === 'sent') - (b.kind === 'sent'); });   // chưa gửi lên đầu
@@ -1661,10 +1661,10 @@
         $('otMonUp').innerHTML = '⬆️ Sheet <b>Dữ liệu</b> chưa có dòng <b>Học phí</b>. Bấm nâng cấp để thêm / sửa môn trên web (chỉ chèn 1 dòng ở dòng 10, không mất dữ liệu). ' +
           '<button class="btn btn-primary btn-sm" type="button" id="otMonUpBtn" style="margin-left:8px">⬆️ Nâng cấp sheet Dữ liệu</button>';
         $('otFormLink').classList.toggle('hidden', !FORM_URL); if (FORM_URL) $('otFormLink').href = FORM_URL;
-        const q = $('otMQ').value.trim().toLowerCase(), f = $('otMF').value;
+        const q = $('otMQ').value.trim(), f = $('otMF').value;
         const list = MON.filter(function (m) {
           if (f && kindOf(m) !== f) return false;
-          return !q || [m.tenDK, m.tenWeb, m.nhom].join(' ').toLowerCase().indexOf(q) >= 0;
+          return TIM.khop([m.tenDK, m.tenWeb, m.nhom].join(' '), q);
         });
         const sec = [['paid', '💰 Có phí'], ['free', '🎁 Miễn phí'], ['unk', '❔ Chưa rõ học phí']];
         const html = sec.map(function (g) {
@@ -1765,14 +1765,14 @@
       function drawPick(reset) {
         const keep = {};
         if (!reset) $('otMaPick').querySelectorAll('input:checked').forEach(function (c) { keep[c.value] = 1; });
-        const q = $('otMaQ').value.trim().toLowerCase();
+        const q = $('otMaQ').value.trim();
         const sec = [['paid', '💰 Có phí'], ['free', '🎁 Miễn phí'], ['unk', '❔ Chưa rõ học phí']];
         $('otMaPick').innerHTML = sec.map(function (g) {
           const rows = MON.filter(function (m) { return kindOf(m) === g[0]; });
           if (!rows.length) return '';
           return '<div class="g">' + g[1] + ' (' + rows.length + ')</div>' + rows.map(function (m) {
             const left = m.codes - m.used, out = m.codes && left <= 0;
-            const hide = q && [m.tenDK, m.tenWeb].join(' ').toLowerCase().indexOf(q) < 0;
+            const hide = !TIM.khop([m.tenDK, m.tenWeb].join(' '), q);
             return '<label class="' + (out ? 'dis' : '') + '"' + (hide ? ' style="display:none"' : '') + '><input type="checkbox" value="' + m.stt + '"' + (keep[m.stt] ? ' checked' : '') + (out ? ' disabled' : '') + '>' +
               '<span' + (kindOf(m) === 'free' ? ' class="ot-free"' : '') + '>' + esc(m.tenWeb || m.tenDK) + '</span><span class="p">' + feeTxt(m) + (m.codes ? ' · <span class="ot-small">' + (out ? 'hết mã' : 'còn ' + left + ' mã') + '</span>' : '') + '</span></label>';
           }).join('');

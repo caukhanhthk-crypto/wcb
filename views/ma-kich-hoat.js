@@ -444,12 +444,12 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
       }
       function renderPicks() {
         const area = document.getElementById('pickArea');
-        const q = (document.getElementById('pkQ').value || '').trim().toLowerCase();
+        const q = (document.getElementById('pkQ').value || '').trim();
         document.querySelectorAll('[data-gf]').forEach(function (b) { b.classList.toggle('on', b.dataset.gf === GF); });
         let html = '';
         pickGroups().forEach(function (gr) {
           if (GF && gr.g !== GF) return;
-          const items = gr.items.filter(function (s) { return !q || s.name.toLowerCase().indexOf(q) >= 0; });
+          const items = gr.items.filter(function (s) { return TIM.khop(s.name, q); });
           if (!items.length && !(gr.key === 'oth' && !q && !gr.items.length && GF === G_OTHER)) return;
           html += '<div class="mk-gh"><b>' + esc(gr.title) + '</b><span class="sub">' + esc(gr.sub) + '</span><span style="flex:1"></span>' +
             (items.length ? '<button class="btn btn-ghost btn-sm" type="button" data-pick-col="' + gr.key + '">Chọn cả</button>' : '') + '</div>' +
@@ -637,12 +637,11 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
 
       /* ---------- Lịch sử ---------- */
       function filteredHistory() {
-        const q = document.getElementById('hSearch').value.trim().toLowerCase();
+        const q = document.getElementById('hSearch').value.trim();
         const sub = document.getElementById('hSubject').value;
         return MOS.history.filter(function (h) {
           if (sub && h.subject !== sub) return false;
-          if (!q) return true;
-          return (h.code + ' ' + h.to + ' ' + h.by + ' ' + h.subject + ' ' + h.time).toLowerCase().indexOf(q) >= 0;
+          return TIM.khop(h.code + ' ' + h.to + ' ' + h.by + ' ' + h.subject + ' ' + h.time, q);
         });
       }
       function renderHistory() {

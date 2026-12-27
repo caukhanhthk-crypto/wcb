@@ -1,19 +1,21 @@
 /*********************************************************
- *  thk | MỤC: 🎓 PHÁT CHỨNG CHỈ  (bản 5.0 — gọn: 4 thẻ, mỗi thẻ 1 việc)
+ *  thk | MỤC: 🎓 PHÁT CHỨNG CHỈ  (bản 5.1 — gọn: 4 thẻ, mỗi thẻ 1 việc)
  *  - 📦 Chờ đóng gói: tự lấy bạn mới điền form. Soạn xong thì tích ✔, bấm "Chuyển sang Vận chuyển".
  *       Bạn điền lại / trùng hiện ngay phía trên để xử lý. Gói tạm để lại xem bằng nút lọc "Bảo lưu".
  *  - 🚚 Vận chuyển: sao chép bảng cho Viettel Post, gửi hàng xong bấm "Đánh dấu đã gửi".
  *  - ✅ Đã gửi: xếp theo ngày gửi.
  *  - 👥 Học viên: tra mọi học viên trong các danh sách, đang ở bước nào.
+ *  - Số chứng chỉ = số môn (đủ Word, Excel, PowerPoint thì thêm 1 Associate) trừ số đã nhận. Sửa "Đã nhận" thì tự tính lại.
  *  - ⚙️ Cài đặt: link form, lời nhắn, file dữ liệu, kiểu form từng sheet, Hạng Mục (gộp 1 cửa sổ).
- *  Dữ liệu vẫn lưu ở Google Sheet "thk - Đóng gói chứng chỉ" như cũ. Máy chủ: CertForm.gs 3.7.
+ *  Dữ liệu vẫn lưu ở Google Sheet "thk - Đóng gói chứng chỉ" như cũ. Máy chủ: CertForm.gs 3.8.
  *********************************************************/
 (function () {
   /* ✏️ Có thể sửa: link trang điền thông tin gửi cho học viên */
   const FORM_URL = 'https://dky-guichungchi-mos-anhthetime.pages.dev';
   /* ✏️ Có thể sửa: mở mục này sau bao nhiêu phút thì tự lấy bạn mới điền form 1 lần nữa */
   const AUTO_MIN = 5;
-  const NEED_VER = '3.7';      // bản CertForm.gs cần có
+  const NEED_VER = '3.8';      // bản CertForm.gs cần có
+  const OK_VERS = ['3.7', '3.8'];   // bản vẫn chạy được (3.7: gói mới chưa tự trừ số đã nhận)
   const CACHE = {};
 
   WCB_VIEW({
@@ -194,7 +196,6 @@ button.pc-st { cursor: pointer; } button.pc-st:hover { box-shadow: 0 0 0 2px #f1
         else { btn.disabled = false; if (btn.dataset.old) btn.innerHTML = btn.dataset.old; }
       }
       function digits(t) { return String(t || '').replace(/\D/g, '').replace(/^0+/, ''); }
-      function low(t) { return String(t || '').toLowerCase(); }
       // Viết tắt tên môn: Word → W, Excel → E, PowerPoint → PPT
       function ab(t) { return String(t || '').replace(/PowerPoint/g, 'PPT').replace(/\bWord\b/g, 'W').replace(/\bExcel\b/g, 'E'); }
       function stOf(x) { return Object.keys(ST).find(function (k) { return ST[k] === x.st; }) || 'wait'; }
@@ -227,8 +228,8 @@ button.pc-st { cursor: pointer; } button.pc-st:hover { box-shadow: 0 0 0 2px #f1
       async function loadCfg() {
         try {
           const r = await WCB.call('certCfg', {});
-          VER_OK = r.version === NEED_VER;
-          if (!VER_OK) toast('Apps Script chưa cập nhật CertForm.gs bản mới (' + NEED_VER + '). Tạm thời không tự lấy form mới.', 'error');
+          VER_OK = OK_VERS.indexOf(r.version) >= 0;
+          if (r.version !== NEED_VER) toast('Apps Script chưa cập nhật CertForm.gs bản mới (' + NEED_VER + ').' + (VER_OK ? ' Gói mới sẽ chưa tự trừ số chứng chỉ đã nhận.' : ' Tạm thời không tự lấy form mới.'), 'error');
           CACHE.files = r.files || []; $('pcNotice').value = r.notice || '';
           drawFiles(); drawTabs();
         } catch (e) { $('pcFiles').innerHTML = '<div class="pc-note">' + esc(e.message) + '</div>'; }
@@ -258,11 +259,24 @@ button.pc-st { cursor: pointer; } button.pc-st:hover { box-shadow: 0 0 0 2px #f1
       function kv(label, html) { return '<i>' + label + '</i><div>' + html + '</div>'; }
       function colorSel(x) { return '<select data-color title="Màu dòng">' + COLORS.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === (x.color || '') ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>'; }
       function lines(t) { return String(t || '').split('\n').filter(function (s) { return s.trim(); }).length; }
+      // Gói lấy từ sheet "Có sẵn chứng chỉ" (kiểu Thường: học viên điền thẳng môn và ngày, không có Khai thêm)
+      function isCC(x) { return /^Có sẵn trong danh sách/.test(x.dates || ''); }
+      // Tên môn có trong 1 đoạn chữ, vd "W 16/10/2026" hoặc "Word, Excel" -> { W: 1, E: 1 }
+      function monIn(t) { const o = {}; t = String(t || '').replace(/power\s*point|\bppt\b|\bpp\b/gi, 'PPT').replace(/\b(word|w)\b/gi, 'W').replace(/\b(excel|e)\b/gi, 'E').replace(/associate|specialist/gi, 'Associate'); (t.match(/(^|[^A-Za-zÀ-ỹ])(W|E|PPT|Associate)(?![A-Za-zÀ-ỹ])/g) || []).forEach(function (m) { o[m.replace(/[^A-Za-z]/g, '')] = 1; }); return o; }
+      // Số chứng chỉ theo công thức (giống certQty_ trong CertForm.gs): tổng và số đã nhận
+      function qtyOf(x) {
+        const got = monIn(x.gotSub), g = Object.keys(got);
+        if (isCC(x)) { const has = monIn(x.subs); return { all: lines(x.subs), got: g.filter(function (m) { return has[m]; }).length }; }
+        const has = monIn(String(x.dates || '').replace(/Phiên bản.*/, ''));
+        g.forEach(function (m) { has[m] = 1; });
+        const n = ['W', 'E', 'PPT'].filter(function (m) { return has[m]; }).length;
+        return { all: n === 3 ? 4 : n, got: g.length };
+      }
       function certText(x) { return [x.subs, x.more ? 'Khai thêm: ' + String(x.more).replace(/\n/g, ', ') : ''].filter(Boolean).join('\n'); }
 
       function hitCommon(x) {
-        const q = low($('pcSearch').value.trim()), fA = $('pcArea').value, fC = $('pcColor').value;
-        if (q && low([x.who, x.vName, x.phone, x.vPhone, x.zalo, x.cccd].join(' ')).indexOf(q) < 0) return false;
+        const q = $('pcSearch').value.trim(), fA = $('pcArea').value, fC = $('pcColor').value;
+        if (q && !TIM.khop([x.who, x.vName, x.phone, x.vPhone, x.zalo, x.cccd].join(' '), q)) return false;
         if (fA && areaOf(x) !== fA) return false;
         if (fC && (fC === 'none' ? !!x.color : x.color !== fC)) return false;
         return true;
@@ -319,12 +333,14 @@ button.pc-st { cursor: pointer; } button.pc-st:hover { box-shadow: 0 0 0 2px #f1
           let h = '';
           if (areaOf(x) !== area) { area = areaOf(x); h = '<div class="pc-grp">📍 ' + esc(area) + ' · ' + rows.filter(function (y) { return areaOf(y) === area; }).length + ' gói</div>'; }
           const dn = !isHold && x.done === '1';
-          const plus = x.more && Number(x.qty) <= lines(x.subs) ? '<span class="pc-plus" title="Số chứng chỉ chưa gồm phần khai thêm. Kiểm tra đúng thì sửa số bên trái">+' + lines(x.more) + ' khai thêm, chưa tính</span>' : '';
+          const c = qtyOf(x), calc = Math.max(0, c.all - c.got);
+          const minus = c.got ? '<span class="pc-note">' + (Number(x.qty) === calc ? '= ' + c.all + ' trừ ' + c.got + ' đã nhận' : 'công thức: ' + c.all + ' trừ ' + c.got + ' đã nhận = ' + calc) + '</span>' : '';
+          const plus = x.more && Number(x.qty) <= calc ? '<span class="pc-plus" title="Số chứng chỉ chưa gồm phần khai thêm. Kiểm tra đúng thì sửa số bên trái">+' + lines(x.more) + ' khai thêm, chưa tính</span>' : '';
           return h + '<div class="pc-row w ' + (dn ? 'pc-done' : x.color ? 'c-' + esc(x.color) : '') + '" data-k="' + esc(x.key) + '">' +
             '<div class="pc-tick">' + (isHold ? '' : '<input type="checkbox" data-done' + (dn ? ' checked' : '') + ' title="Đã soạn xong" aria-label="Đã soạn xong">') + '<span>' + esc(x.stt) + '</span></div>' +
             '<div>' + ed(x, 'who', 'b') + '<div class="pc-kv">' + kv('Thi tại', ed(x, 'area')) + '</div><div class="pc-note" style="padding:2px 5px">' + esc(x.list) + '<br>Điền form ' + esc(x.fillAt) + '</div></div>' +
-            '<div><div class="pc-qty">' + ed(x, 'qty') + '<span>chứng chỉ</span>' + plus + '</div><div class="pc-kv" style="margin-top:4px">' +
-              kv('Danh sách', ed(x, 'subs', 'b')) + kv('Khai thêm', ed(x, 'more', 'more', 'Chưa khai')) + kv('Form điền', ed(x, 'dates')) + kv('Đã nhận', ed(x, 'gotSub')) + '</div></div>' +
+            '<div><div class="pc-qty">' + ed(x, 'qty') + '<span>chứng chỉ</span>' + minus + plus + '</div><div class="pc-kv" style="margin-top:4px">' +
+              kv('Danh sách', ed(x, 'subs', 'b')) + (isCC(x) || x.more ? kv('Khai thêm', ed(x, 'more', 'more', 'Chưa khai')) : '') + kv('Form điền', ed(x, 'dates')) + kv('Đã nhận', ed(x, 'gotSub')) + '</div></div>' +
             '<div class="pc-kv">' + kv('Điện thoại', ed(x, 'phone', 'b')) + kv('Zalo', ed(x, 'zalo')) + kv('Địa chỉ', ed(x, 'addr')) +
               kv(isUrl(x.maps) ? '<a href="' + esc(x.maps) + '" target="_blank" rel="noopener">📍 Bản đồ</a>' : 'Bản đồ', ed(x, 'maps', 'sm')) + '</div>' +
             '<div>' + ed(x, 'myNote', 'pc-memo', 'Ghi chú...') + '<div class="pc-act">' + colorSel(x) +
@@ -401,8 +417,8 @@ button.pc-st { cursor: pointer; } button.pc-st:hover { box-shadow: 0 0 0 2px #f1
         const list = all.filter(function (x) { return !cur || x.file + '|' + x.sheet === cur; });
         const F = { all: list, yes: list.filter(function (x) { return x.filled; }), no: list.filter(function (x) { return !x.filled; }), more: list.filter(function (x) { return x.xw || x.xe || x.xp; }), dup: list.filter(function (x) { return cnt[digits(x.cccd)] > 1; }) };
         chips([['all', 'Tất cả', F.all.length], ['yes', 'Đã điền form', F.yes.length], ['no', 'Chưa điền', F.no.length], ['more', '➕ Khai thêm', F.more.length], ['dup', 'Ở nhiều danh sách', F.dup.length]]);
-        const q = low($('pcSearch').value.trim());
-        const rows = F[CHIP].filter(function (x) { return !q || low([x.name, x.cccd, x.phone, x.zalo, x.tel, x.n1, x.n2].join(' ')).indexOf(q) >= 0; });
+        const q = $('pcSearch').value.trim();
+        const rows = F[CHIP].filter(function (x) { return TIM.khop([x.name, x.cccd, x.phone, x.zalo, x.tel, x.n1, x.n2].join(' '), q); });
         const subs = function (a, b, c, d) { return [['W', a], ['E', b], ['PPT', c], ['Associate', d]].filter(function (x) { return x[1]; }).map(function (x) { return esc(x[0] + ' ' + x[1]); }).join('<br>'); };
         $('pcBody').innerHTML = (rows.length ? '<div class="pc-row h pc-head"><div>#</div><div>Học viên</div><div>Chứng chỉ trong danh sách</div><div>Form đã điền</div><div>Liên hệ, địa chỉ</div><div>Đang ở</div></div>' : '') + rows.map(function (x, i) {
           const p = at[x.key], s = p ? stOf(p) : '';
@@ -449,6 +465,11 @@ button.pc-st { cursor: pointer; } button.pc-st:hover { box-shadow: 0 0 0 2px #f1
         if (v === (d.dataset.old || '').trim()) { if (!v) d.textContent = ''; return; }
         const x = pack(d.closest('[data-k]').dataset.k); if (!x) return;
         const f = {}; f[d.dataset.ed] = v;
+        // Sửa "Đã nhận" -> số chứng chỉ tự tăng / giảm theo (giữ phần bạn đã tự sửa tay)
+        if (d.dataset.ed === 'gotSub') {
+          const a = qtyOf(x), b = qtyOf(Object.assign({}, x, { gotSub: v })), n = Number(x.qty);
+          if (x.qty !== '' && !isNaN(n)) f.qty = String(Math.max(0, n + (b.all - b.got) - (a.all - a.got)));
+        }
         d.classList.add('saving');
         const r = await save(x, f);
         d.classList.remove('saving');

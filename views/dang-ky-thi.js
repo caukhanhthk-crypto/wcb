@@ -2397,7 +2397,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           const g = BYKEY[GROUP] ? BYKEY[GROUP].group : '';
           return [].concat.apply([], sideIds().map(function (x) { return ROWS[x]; })).filter(function (r) { return r.group === g && !r.rec.hidden; });
         }
-        const q = $('mrQ').value.trim().toLowerCase();
+        const q = $('mrQ').value.trim();
         const f = $('mrF').value;
         const fd = $('mrFD').value;
         if (f !== 'unread') KEEP = {};
@@ -2405,8 +2405,8 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           if (f === 'hidden') { if (!r.rec.hidden) return false; }
           else if (r.rec.hidden) return false;
           if (q) {
-            const t = [r.rec.name, r.rec.phone, r.rec.cccd, r.rec.email, r.rec.zalo, r.rec.work, r.s.formEmail].join(' ').toLowerCase();
-            if (t.indexOf(q) < 0) return false;
+            const t = [r.rec.name, r.rec.phone, r.rec.cccd, r.rec.email, r.rec.zalo, r.rec.work, r.s.formEmail].join(' ');
+            if (!TIM.khop(t, q)) return false;
           }
           if (f === 'unread' && !isNew(r) && !KEEP[r.s.key]) return false;
           if (f.indexOf('mk_') === 0 && markOf(r) !== f.slice(3)) return false;

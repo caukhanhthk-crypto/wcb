@@ -558,9 +558,9 @@
         ta.scrollIntoView({ block: 'center' }); ta.focus(); dirty();
       });
       function filterT() {
-        const q = $('tbTQ').value.trim().toLowerCase();
+        const q = $('tbTQ').value.trim();
         Array.prototype.forEach.call($('tbTList').children, function (r) {
-          r.style.display = !q || r.querySelector('textarea').value.toLowerCase().indexOf(q) >= 0 ? '' : 'none';
+          r.style.display = TIM.khop(r.querySelector('textarea').value, q) ? '' : 'none';
         });
         $('tbTAll').checked = false;
         Array.prototype.forEach.call($('tbTList').children, function (r) { r.querySelector('[data-tsel]').checked = false; });

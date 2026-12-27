@@ -34,6 +34,27 @@ const WCB_MENU = [
 ];
 WCB_MENU.forEach(function (m) { m.href = 'app.html#' + m.id; });
 
+/* Tìm kiếm dùng chung cho mọi mục: gõ có dấu, không dấu, HOA hay thường đều ra.
+   TIM.khop(chữ cần dò, chữ gõ vào) -> true / false. Chưa gõ gì -> true
+   - "nguyen van a" ra "Nguyễn Văn A"; gõ đảo tên "an nguyen" cũng ra "Nguyễn Văn An"
+   - số điện thoại, CCCD gõ cách quãng "0912 345 678" cũng ra */
+const TIM = (function () {
+  function gon(t) { return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function khop(text, q) {
+    q = gon(q);
+    if (!q) return true;
+    const t = gon(text);
+    if (t.indexOf(q) >= 0) return true;
+    if (/^[\d .\-]+$/.test(q)) { const so = q.replace(/\D/g, ''); return so.length >= 6 && t.replace(/[.\-]/g, '').indexOf(so) >= 0; }
+    const tu = q.split(' ');
+    if (tu.length < 2) return false;
+    const co = {};
+    t.split(/[^a-z0-9]+/).forEach(function (w) { co[w] = 1; });
+    return tu.every(function (w) { return co[w] === 1; });
+  }
+  return { gon: gon, khop: khop };
+})();
+
 /* Nơi các file views/*.js đăng ký nội dung của mình */
 const WCB_VIEWS = {};
 function WCB_VIEW(def) { WCB_VIEWS[def.id] = def; }

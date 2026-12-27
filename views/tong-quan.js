@@ -219,12 +219,11 @@
         ITEMS.push({ href: m.href, icon: m.icon, text: m.label, sub: 'Mở công cụ', key: m.label + ' ' + (m.desc || '') });
         (SHORTCUTS[m.id] || []).forEach(function (s) { ITEMS.push({ href: m.href, icon: m.icon, text: s, sub: m.label, key: s + ' ' + m.label }); });
       });
-      function norm(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase(); }
       let RES = [], CUR = 0;
       function showRes() {
-        const q = norm($('hbQ').value.trim());
+        const q = $('hbQ').value.trim();
         if (!q) { $('hbRes').classList.add('hidden'); return; }
-        RES = ITEMS.filter(function (it) { return norm(it.key).indexOf(q) >= 0; }).slice(0, 7);
+        RES = ITEMS.filter(function (it) { return TIM.khop(it.key, q); }).slice(0, 7);
         CUR = 0;
         $('hbRes').innerHTML = RES.length ? RES.map(function (it, i) {
           return '<a href="' + it.href + '"' + (i === 0 ? ' class="on"' : '') + '>' + it.icon + ' ' + esc(it.text) + '<small>' + esc(it.sub) + '</small></a>';

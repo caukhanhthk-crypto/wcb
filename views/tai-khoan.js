@@ -217,13 +217,13 @@ td.wrap { white-space: normal; min-width: 150px; }
         document.getElementById('stLocked').textContent = count('locked');
 
         // Lọc
-        const q = document.getElementById('search').value.trim().toLowerCase();
+        const q = document.getElementById('search').value.trim();
         const fs = document.getElementById('filterStatus').value;
         const fr = document.getElementById('filterRole').value;
         const order = { pending: 0, active: 1, locked: 2 };
         const list = USERS
           .filter(function (u) {
-            return (!q || u.username.indexOf(q) >= 0 || String(u.fullname).toLowerCase().indexOf(q) >= 0) &&
+            return TIM.khop(u.username + ' ' + u.fullname, q) &&
                    (!fs || u.status === fs) && (!fr || u.role === fr);
           })
           .sort(function (a, b) { return (order[a.status] - order[b.status]) || a.username.localeCompare(b.username); });
