@@ -1,5 +1,5 @@
 /*********************************************************
- *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 4.8 — Cài đặt chung xếp thành 4 bước; Cài đặt chung có thêm địa điểm thi, ca thi, ngôn ngữ; nút Sao chép ở Xuất danh sách; sửa Nơi công tác ngay trong danh sách chính thức, đồng bộ với hồ sơ học viên; 📤 Xuất danh sách kiểu New / Cũ ở tab DS chính thức; danh sách chính thức của APD theo mẫu cột riêng; thẻ file ở trang chủ gọn lại; ⚙️ Cài đặt chung cho Toàn quốc và APD, danh sách file chia theo bên, phiếu dự thi chính thức ở trang tra cứu; 📢 Tin lịch thi gửi nhóm Zalo, ngày đã chốt, quy tắc; tô màu đánh dấu học viên, báo học viên mới chưa đọc; Việc cần xử lý chỉ hiện việc còn thiếu; hồ sơ: đầu và cuối khung luôn hiện, chỉ phần giữa cuộn; khung Việc cần xử lý 6 bước ở cột phải, thu gọn được thành biểu tượng; gộp Lịch & ca với Ngày thi)
+ *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 4.9 — ↪ tích chọn học viên hoặc cả ngày để dời sang ngày thi đang mở, còn hạn; Cài đặt chung xếp thành 4 bước; Cài đặt chung có thêm địa điểm thi, ca thi, ngôn ngữ; nút Sao chép ở Xuất danh sách; sửa Nơi công tác ngay trong danh sách chính thức, đồng bộ với hồ sơ học viên; 📤 Xuất danh sách kiểu New / Cũ ở tab DS chính thức; danh sách chính thức của APD theo mẫu cột riêng; thẻ file ở trang chủ gọn lại; ⚙️ Cài đặt chung cho Toàn quốc và APD, danh sách file chia theo bên, phiếu dự thi chính thức ở trang tra cứu; 📢 Tin lịch thi gửi nhóm Zalo, ngày đã chốt, quy tắc; tô màu đánh dấu học viên, báo học viên mới chưa đọc; Việc cần xử lý chỉ hiện việc còn thiếu; hồ sơ: đầu và cuối khung luôn hiện, chỉ phần giữa cuộn; khung Việc cần xử lý 6 bước ở cột phải, thu gọn được thành biểu tượng; gộp Lịch & ca với Ngày thi)
  *  - Danh sách file Google Sheet đăng ký (dán link → Duyệt → lưu lại)
  *  - Mở file: chia Hà Nội / TP.HCM; xem, đánh dấu lỗi, lọc trùng, sửa học viên;
  *    ẩn hàng; đánh dấu đăng ký thi lại; xem bill ngay trong web;
@@ -370,6 +370,12 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
 .mr-foot { position: sticky; bottom: -16px; margin: 10px -18px -16px; padding: 10px 18px; background: rgba(236,246,255,.95); border-top: 1px solid var(--line); z-index: 2; }
 .mr-zchk { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; font-size: 12px; margin-left: 8px; cursor: pointer; text-transform: none; letter-spacing: 0; }
 .modal.mr-wide { max-width: 980px; }
+/* ↪ Cửa sổ dời ngày thi (bản 4.9) */
+.dn-top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
+.dn-top label { min-width: 0; max-width: 100%; } .dn-top label b { flex: none; } .dn-top select.input { width: auto; min-width: 0; flex: 0 1 auto; }
+.dn-warn { margin-bottom: 10px; padding: 9px 12px; border-radius: 10px; background: #fff4d6; color: #7a4f00; font-size: 13px; }
+#mrMDoi tbody tr { cursor: pointer; } #mrMDoi tbody tr.off { opacity: .5; } #mrMDoi tbody tr.full { background: #fdecec; }
+#mrMDoi label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .mr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 12px; }
 .mr-grid .field { margin-bottom: 0; }
 .mr-orig { font-size: 11px; color: #b45309; margin-top: 2px; }
@@ -1117,7 +1123,31 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
   </div>
 </div>
 
-<!-- ===== CỬA SỔ: HỦY / CHUYỂN CẢ NGÀY THI ===== -->
+<!-- ===== CỬA SỔ: DỜI HỌC VIÊN SANG NGÀY THI ĐANG MỞ ===== -->
+<div class="modal-backdrop hidden" id="mrMDoi">
+  <div class="modal glass mr-wide">
+    <h3 id="mrDNTitle"></h3>
+    <div class="dn-top">
+      <label><b>Dời sang</b> <select class="input" id="mrDNTo"></select></label>
+      <label class="mr-note" id="mrDNKeepL"><input type="checkbox" id="mrDNKeep"> Ưu tiên giữ nguyên ca</label>
+      <label class="mr-note" id="mrDNAnyL"><input type="checkbox" id="mrDNAny"> Hết chỗ thì được đổi sáng / chiều</label>
+    </div>
+    <div id="mrDNWarn"></div>
+    <div class="table-wrap" style="max-height:46vh;overflow:auto">
+      <table><thead><tr><th style="width:36px"><input type="checkbox" id="mrDNAll" title="Chọn cả ngày" aria-label="Chọn cả ngày"></th><th>Học viên</th><th>Đang xếp</th><th>Sau khi dời</th></tr></thead><tbody id="mrDNBody"></tbody></table>
+    </div>
+    <div class="mr-note" id="mrDNSum" style="margin-top:8px"></div>
+    <div class="mr-note"><label id="mrDNOffL"><input type="checkbox" id="mrDNOff"> <span id="mrDNOffT"></span></label></div>
+    <div class="mr-note"><label id="mrDNCloseL"><input type="checkbox" id="mrDNClose"> Đóng ngày cũ sau khi dời (không nhận thêm ai)</label></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-mr-close>Hủy</button>
+      <button class="btn btn-ghost hidden" type="button" id="mrDNFit">Bỏ tích bạn hết chỗ</button>
+      <button class="btn btn-primary" type="button" id="mrDNApply">↪ Dời</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CỬA SỔ: HỦY CẢ NGÀY / DỜI SANG NGÀY THI MỚI ===== -->
 <div class="modal-backdrop hidden" id="mrMMove">
   <div class="modal glass mr-wide">
     <h3 id="mrMVTitle"></h3>
@@ -2498,12 +2528,15 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         if (fdv && !GROUP) {
           const its = dayItems(fdv);
           const nst = Object.keys(its.reduce(function (a, x) { a[x.r.s.key] = 1; return a; }, {})).length;
+          const nPick = pickedOn(fdv).length;
           db.innerHTML = '📅 Ngày <b>' + esc(weekday(fdv)) + ', ' + esc(fdv) + '</b>: ' + nst + ' học viên · ' + its.length + ' môn đã xếp.' +
             '<span style="flex:1"></span>' +
-            '<button class="btn btn-danger btn-sm" type="button" data-day="cancel">❌ Hủy toàn bộ ca đã xếp</button>' +
-            '<button class="btn btn-ghost btn-sm" type="button" data-day="move">↪ Chuyển sang ngày khác</button>' +
+            (nst ? (nPick ? '<button class="btn btn-primary btn-sm" type="button" data-day="pick">↪ Dời ' + nPick + ' bạn đã chọn</button>'
+              : '<span class="mr-note">Tích ô đầu dòng để dời từng bạn</span>') +
+              '<button class="btn btn-ghost btn-sm" type="button" data-day="all">↪ Dời cả ngày</button>' : '') +
             '<button class="btn btn-ghost btn-sm" type="button" data-day="new">➕ Dời sang ngày thi mới</button>' +
-            '<button class="btn btn-primary btn-sm" type="button" data-day="official">📋 Đưa vào DS chính thức</button>' +
+            '<button class="btn btn-danger btn-sm" type="button" data-day="cancel">❌ Hủy toàn bộ ca đã xếp</button>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-day="official">📋 Đưa vào DS chính thức</button>' +
             (offOf(fdv).length ? '<span class="mr-chip g" title="Đã có trong danh sách chính thức">✅ Đã có trong DS (' + offOf(fdv).length + ')</span>' : '');
           db.classList.remove('hidden');
         } else db.classList.add('hidden');
@@ -2797,7 +2830,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       }
       $('mrDCodeOk').addEventListener('change', function () { EDIT.rec.codeOk = this.checked; });
 
-      ['mrQ', 'mrF', 'mrFD'].forEach(function (id) { $(id).addEventListener('input', function () { GROUP = ''; SHOWN = PAGE_SIZE; if (id === 'mrF') SEL = {}; renderStudents(); }); });
+      ['mrQ', 'mrF', 'mrFD'].forEach(function (id) { $(id).addEventListener('input', function () { GROUP = ''; SHOWN = PAGE_SIZE; if (id !== 'mrQ') SEL = {}; renderStudents(); }); });
       $('mrMore').addEventListener('click', function () { SHOWN += PAGE_SIZE; renderStudents(); });
       $('mrStats').addEventListener('click', function (e) {
         if (e.target.closest('[data-clear]')) { $('mrQ').value = ''; $('mrFD').value = ''; GROUP = ''; SEL = {}; $('mrF').value = ''; SHOWN = PAGE_SIZE; renderStudents(); return; }
@@ -4505,7 +4538,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         } catch (err) { toast(err.message, 'error'); busy(btn, false); }
       });
 
-      /* ================= HỦY / CHUYỂN CẢ NGÀY THI ================= */
+      /* ================= HỦY CẢ NGÀY / DỜI SANG NGÀY THI MỚI ================= */
       let MV = null;   // { mode, from, side, items, plan }
       // Các môn đã xếp vào ngày d (bỏ qua hàng ẩn, môn hủy thi)
       function dayItems(d, side) {
@@ -4526,23 +4559,19 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       $('mrDayBar').addEventListener('click', function (e) {
         const b = e.target.closest('[data-day]'); if (!b) return;
         if (b.dataset.day === 'official') { pushOfficial($('mrFD').value, b); return; }
+        if (b.dataset.day === 'pick' || b.dataset.day === 'all') { openDoi($('mrFD').value, b.dataset.day === 'all'); return; }
         openMove(b.dataset.day, $('mrFD').value);
       });
       function openMove(mode, from) {
         const items = dayItems(from);
         if (!items.length && mode !== 'cancel') { toast('Ngày này chưa có học viên nào được xếp.', 'error'); return; }
         MV = { mode: mode, from: from, side: S.side, items: items };
-        const T = { cancel: '❌ Hủy toàn bộ ca đã xếp · ', move: '↪ Chuyển sang ngày khác · ', new: '➕ Dời sang ngày thi mới · ' };
+        const T = { cancel: '❌ Hủy toàn bộ ca đã xếp · ', new: '➕ Dời sang ngày thi mới · ' };
         $('mrMVTitle').textContent = T[mode] + SIDES[S.side] + ' · ' + weekday(from) + ', ' + from;
         $('mrMVInfo').innerHTML = mode === 'cancel'
           ? 'Dùng khi bên tổ chức hủy ngày thi. Mọi môn đã xếp ngày này sẽ <b>bỏ ca</b>, chuyển trạng thái <b>Dời lịch</b> (chờ xếp lại, ghi chú tự động). Sau đó bạn dùng 🪄 Gợi ý xếp ca hoặc xếp tay.'
-          : mode === 'move'
-            ? 'Chuyển toàn bộ học viên đã xếp ngày này sang một <b>ngày thi đang có</b>. Môn được chuyển đặt trạng thái <b>Dời lịch</b> và ghi chú tự động.'
-            : 'Tạo <b>ngày thi mới</b> (sức chứa từng ca chép từ ngày cũ) và dời toàn bộ học viên sang đó. Môn được chuyển đặt trạng thái <b>Dời lịch</b> và ghi chú tự động.';
-        const others = lichOf(S.side).filter(function (e) { return e.date !== from; });
-        $('mrMVTarget').innerHTML = mode === 'move'
-          ? '<select class="input" id="mrMVDate" style="width:auto">' + (others.length ? others.map(function (e) { return '<option value="' + esc(e.date) + '">Sang ngày ' + esc(e.date) + ' (' + esc(weekday(e.date)) + ')</option>'; }).join('') : '<option value="">Chưa có ngày khác</option>') + '</select>'
-          : mode === 'new' ? '<input class="input" id="mrMVDate" style="width:170px" placeholder="Ngày mới dd/mm/yyyy">' : '';
+          : 'Tạo <b>ngày thi mới</b> (sức chứa từng ca chép từ ngày cũ) và dời toàn bộ học viên sang đó. Môn được chuyển đặt trạng thái <b>Dời lịch</b> và ghi chú tự động.';
+        $('mrMVTarget').innerHTML = mode === 'new' ? '<input class="input" id="mrMVDate" style="width:170px" placeholder="Ngày mới dd/mm/yyyy">' : '';
         $('mrMVKeepL').classList.toggle('hidden', mode === 'cancel');
         $('mrMVKeep').checked = true; $('mrMVClose').checked = true;
         drawMove();
@@ -4551,18 +4580,16 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       // Tính ngày + ca mới cho từng môn
       function planMove() {
         const side = MV.side, mode = MV.mode;
-        const tdate = mode === 'cancel' ? '' : (mode === 'new' ? validDate(($('mrMVDate') || {}).value) : (($('mrMVDate') || {}).value || ''));
+        const tdate = mode === 'cancel' ? '' : validDate(($('mrMVDate') || {}).value);
         MV.to = tdate;
         if (mode === 'cancel') return MV.items.map(function (it) { return { it: it, date: '', ca: '' }; });
         if (!tdate) return null;
         const fromE = lichOf(side).find(function (e) { return e.date === MV.from; });
-        const exist = lichOf(side).some(function (e) { return e.date === tdate; });
-        if (mode === 'new' && exist) return 'exists';
+        if (lichOf(side).some(function (e) { return e.date === tdate; })) return 'exists';
         const cap = function (ca) {
-          if (mode === 'new') { const v = fromE ? fromE.caps[unitsOf(side).indexOf(ca)] : ''; return (v === '' || v == null) ? Infinity : (parseInt(v, 10) || 0); }
-          return capOf(side, tdate, ca);
+          const v = fromE ? fromE.caps[unitsOf(side).indexOf(ca)] : ''; return (v === '' || v == null) ? Infinity : (parseInt(v, 10) || 0);
         };
-        const used = mode === 'new' ? {} : usedCount(side);
+        const used = {};
         if (grouped(side)) return MV.items.map(function (it) {   // buổi / ngày: giữ nguyên buổi
           const un = unitsOf(side).indexOf(it.ca) >= 0 ? it.ca : unitsOf(side)[0];
           const k = tdate + '|' + un;
@@ -4570,9 +4597,6 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           return { it: it, date: tdate, ca: un, over: used[k] > cap(un) };
         });
         const taken = {};   // ca đã dùng của từng học viên ở ngày đích
-        if (mode === 'move') (ROWS[side] || []).forEach(function (r) {
-          r.rec.subs.forEach(function (x) { if (x.date === tdate && x.ca && x.ttThi !== CANCEL) (taken[r.s.key] = taken[r.s.key] || {})[x.ca] = 1; });
-        });
         const keep = $('mrMVKeep').checked;
         return MV.items.map(function (it) {
           const k = CAS.indexOf(it.ca);
@@ -4593,7 +4617,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         const plan = planMove();
         MV.plan = Array.isArray(plan) ? plan : null;
         if (!Array.isArray(plan)) {
-          $('mrMVBody').innerHTML = '<tr><td colspan="5" class="mr-note">' + (plan === 'exists' ? '⚠️ Ngày này đã có trong lịch — hãy dùng "↪ Chuyển sang ngày khác".' : (MV.mode === 'new' ? 'Nhập ngày mới dạng dd/mm/yyyy.' : 'Chưa có ngày thi khác để chuyển sang. Thêm ngày ở tab Lịch & ca thi hoặc dùng "➕ Dời sang ngày thi mới".')) + '</td></tr>';
+          $('mrMVBody').innerHTML = '<tr><td colspan="5" class="mr-note">' + (plan === 'exists' ? '⚠️ Ngày này đã có trong lịch — hãy dùng "↪ Dời cả ngày".' : 'Nhập ngày mới dạng dd/mm/yyyy.') + '</td></tr>';
           $('mrMVSum').textContent = '';
           return;
         }
@@ -4612,7 +4636,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       $('mrMVKeep').addEventListener('change', drawMove);
       $('mrMVClose').addEventListener('change', drawMove);
       $('mrMVApply').addEventListener('click', async function () {
-        if (!MV.plan) { toast(MV.mode === 'new' ? 'Nhập ngày mới hợp lệ (dd/mm/yyyy), chưa có trong lịch.' : 'Chưa chọn được ngày đích.', 'error'); return; }
+        if (!MV.plan) { toast('Nhập ngày mới hợp lệ (dd/mm/yyyy), chưa có trong lịch.', 'error'); return; }
         const close = $('mrMVClose').checked;
         const label = MV.mode === 'cancel' ? 'Bên tổ chức hủy ngày ' + MV.from : 'Bên tổ chức đổi ngày ' + MV.from + ' → ' + MV.to;
         if (!await HOI.hoi(label + ': áp dụng cho ' + MV.plan.length + ' môn' + (close ? ' và đóng ngày ' + MV.from : '') + '?')) return;
@@ -4652,6 +4676,165 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           toast(MV.mode === 'cancel' ? 'Đã bỏ ca ' + MV.plan.length + ' môn của ngày ' + MV.from + '. Học viên chuyển sang Dời lịch.' : 'Đã chuyển ' + MV.plan.length + ' môn sang ngày ' + MV.to + '.', 'success');
         } catch (err) { toast(err.message, 'error'); }
         busy(btn, false);
+      });
+
+      /* ================= ↪ DỜI HỌC VIÊN SANG NGÀY THI ĐANG MỞ (bản 4.9) =================
+       * - Chọn từng bạn (ô tích) hoặc cả ngày. Chỉ dời các môn xếp đúng ngày đang xem, môn ở ngày khác giữ nguyên.
+       * - Chỉ dời tới ngày: có trong lịch của khu vực, chưa thi, còn hạn (chưa chốt danh sách), ca không đóng, còn slot.
+       * - Bạn thi nhiều môn: hoặc dời đủ, hoặc không dời; không vượt sức chứa. */
+      let DN = null;   // { from, side, list: [{ r, items }], on: { khóa: 1 }, plan }
+      // Học viên (đang tích) có môn xếp vào ngày d
+      function pickedOn(d) {
+        const k = {}; dayItems(d).forEach(function (it) { if (SEL[it.r.s.key]) k[it.r.s.key] = 1; });
+        return Object.keys(k);
+      }
+      // Còn dời tới ngày này được không: { ok, why, left }
+      function doiState(side, date, used) {
+        const st = dayState(side, date);
+        if (!st || st.past || daysTo(date) <= 0) return { ok: false, why: 'đã thi' };
+        if (st.closed) return { ok: false, why: '🔒 hết hạn đăng ký, đã chốt' };
+        const caps = unitsOf(side).map(function (c) { return capOf(side, date, c); });
+        if (caps.every(function (c) { return !c; })) return { ok: false, why: 'không mở đăng ký' };
+        const left = unitsOf(side).reduce(function (a, c, i) { return a + Math.max(0, caps[i] - (used[date + '|' + c] || 0)); }, 0);
+        return { ok: left > 0, why: 'hết slot', left: left, due: st.due };
+      }
+      function openDoi(from, all) {
+        if (EDIT && isDirty()) { toast('Hồ sơ ' + (EDIT.rec.name || 'đang mở') + ' có thay đổi chưa lưu. Bấm Lưu hoặc đóng hồ sơ trước khi dời.', 'error'); return; }
+        const by = {}, on = {};
+        dayItems(from).forEach(function (it) { (by[it.r.s.key] = by[it.r.s.key] || { r: it.r, items: [] }).items.push(it); });
+        const list = Object.keys(by).map(function (k) { if (all || SEL[k]) on[k] = 1; return by[k]; })
+          .sort(function (a, b) { return ((on[b.r.s.key] || 0) - (on[a.r.s.key] || 0)) || (a.r.i - b.r.i); });
+        if (!list.length) { toast('Ngày này chưa có học viên nào được xếp.', 'error'); return; }
+        DN = { from: from, side: S.side, list: list, on: on, plan: {} };
+        const used = usedCount(S.side);
+        const days = lichOf(S.side).filter(function (e) { return e.date !== from; }).map(function (e) { return { date: e.date, st: doiState(S.side, e.date, used) }; })
+          .filter(function (x) { return x.st.why !== 'đã thi'; });
+        const open = days.filter(function (x) { return x.st.ok; });
+        $('mrDNTitle').textContent = '↪ Dời ngày thi · ' + SIDES[S.side] + ' · ' + weekday(from) + ', ' + from;
+        $('mrDNTo').innerHTML = (open.length ? '' : '<option value="">Chưa có ngày nào đang mở</option>') + days.map(function (x) {
+          return '<option value="' + esc(x.date) + '"' + (x.st.ok ? '' : ' disabled') + '>' + esc(weekday(x.date)) + ', ' + esc(x.date) + ' · ' +
+            esc(x.st.ok ? (x.st.left === Infinity ? 'không giới hạn slot' : 'còn ' + x.st.left + ' slot') + (x.st.due ? ' · hạn ' + x.st.due.slice(0, 5) : '') : x.st.why) + '</option>';
+        }).join('');
+        $('mrDNTo').value = open.length ? open[0].date : '';
+        $('mrDNKeep').checked = true; $('mrDNAny').checked = false; $('mrDNClose').checked = false; $('mrDNOff').checked = true;
+        $('mrDNKeepL').classList.toggle('hidden', grouped(S.side));
+        $('mrDNAnyL').classList.toggle('hidden', modeOf(S.side) === 'ngay');
+        const now = dayState(S.side, from);
+        $('mrDNWarn').innerHTML = !open.length ? '<div class="dn-warn">Chưa có ngày thi khác đang mở, còn hạn và còn slot. Thêm ngày hoặc tăng slot ở tab <b>Lịch & ca thi</b>.</div>'
+          : now && !now.past && now.closed ? '<div class="dn-warn">🔒 Ngày ' + esc(from) + ' đã chốt danh sách. Nhớ báo bên tổ chức khi dời.</div>' : '';
+        drawDoi();
+        openModal('mrMDoi');
+      }
+      // Xếp ca ở ngày mới. Trả về { khóa: [ca mới theo từng môn] hoặc null nếu hết chỗ }
+      function planDoi() {
+        const side = DN.side, to = $('mrDNTo').value, out = {};
+        if (!to) return out;
+        const us = unitsOf(side), used = usedCount(side), keep = $('mrDNKeep').checked, any = $('mrDNAny').checked, day = modeOf(side) === 'ngay';
+        const half = function (c) { return day ? 0 : (c === 'CH' || CAS.indexOf(c) >= 3 ? 1 : 0); };   // 0 = sáng, 1 = chiều
+        const best = function (x) {
+          const mine = {};                                  // ca bạn này đã có sẵn ở ngày mới (môn khác)
+          x.r.rec.subs.forEach(function (y) { if (y.date === to && y.ca && y.ttThi !== CANCEL) mine[y.ca] = 1; });
+          let top = null;
+          const go = function (i, cas, add) {
+            if (i === x.items.length) {
+              const ch = x.items.filter(function (it, j) { return it.ca !== cas[j]; }).length;
+              const hf = x.items.filter(function (it, j) { return half(it.ca) !== half(cas[j]); }).length;
+              const idx = grouped(side) ? [0] : cas.concat(Object.keys(mine)).map(function (c) { return CAS.indexOf(c); });
+              const gap = Math.max.apply(null, idx) - Math.min.apply(null, idx);
+              const sc = [hf, keep ? ch : 0, gap, cas.reduce(function (a, c) { return a + (used[to + '|' + c] || 0); }, 0)];
+              if (!top || cmp(sc, top.sc) < 0) top = { sc: sc, cas: cas, same: !ch };
+              return;
+            }
+            us.forEach(function (c) {
+              if (!any && half(c) !== half(x.items[i].ca)) return;
+              if (!grouped(side) && (mine[c] || add[c])) return;       // mỗi ca có giờ chỉ thi 1 môn
+              if ((used[to + '|' + c] || 0) + (add[c] || 0) >= capOf(side, to, c)) return;
+              const n = Object.assign({}, add); n[c] = (n[c] || 0) + 1;
+              go(i + 1, cas.concat(c), n);
+            });
+          };
+          go(0, [], {});
+          return top;
+        };
+        const take = function (x, b) { out[x.r.s.key] = b ? b.cas : null; if (b) b.cas.forEach(function (c) { used[to + '|' + c] = (used[to + '|' + c] || 0) + 1; }); };
+        const pick = DN.list.filter(function (x) { return DN.on[x.r.s.key]; });
+        // Lượt 1: ai giữ nguyên được ca thì xếp trước. Lượt 2: các bạn còn lại
+        const rest = !keep ? pick : pick.filter(function (x) { const b = best(x); if (b && b.same) { take(x, b); return false; } return true; });
+        rest.forEach(function (x) { take(x, best(x)); });
+        return out;
+      }
+      function doiCa(date, ca) { return '<b>' + esc(shortDate(date)) + (ca === DAY_CA ? '' : ' ' + esc(isHourCa(ca) ? ca : (UNIT_NAME[ca] || ca).toLowerCase())) + '</b>'; }
+      function doiPicked() { return DN.list.filter(function (x) { return DN.on[x.r.s.key]; }); }
+      function drawDoi() {
+        const to = $('mrDNTo').value, P = DN.plan = planDoi(), T = catCaTime();
+        $('mrDNBody').innerHTML = DN.list.map(function (x) {
+          const k = x.r.s.key, on = !!DN.on[k], p = P[k], full = on && to && !p;
+          const line = function (d, ca, m) { return '<div>' + esc(m) + ': ' + doiCa(d, ca) + (T[ca] ? ' <span class="mr-note">' + esc(T[ca]) + '</span>' : ''); };
+          return '<tr data-dn="' + esc(k) + '" class="' + (on ? '' : 'off') + (full ? ' full' : '') + '"><td><input type="checkbox"' + (on ? ' checked' : '') + ' aria-label="Chọn ' + esc(x.r.rec.name) + '"></td>' +
+            '<td><b>' + esc(x.r.rec.name) + '</b><div class="mr-note">#' + x.r.i + ' · ' + esc(x.r.rec.phone || '') + '</div></td>' +
+            '<td>' + x.items.map(function (it) { return line(DN.from, it.ca, it.mon) + '</div>'; }).join('') + '</td>' +
+            '<td>' + (!on ? '<span class="mr-note">Giữ nguyên</span>' : !to ? '—' : full ? '<b style="color:#c81e1e">Hết chỗ ' + ($('mrDNAny').checked || modeOf(DN.side) === 'ngay' ? 'ở ngày này' : 'cùng buổi') + '</b>'
+              : x.items.map(function (it, j) { return line(to, p[j], it.mon) + (p[j] !== it.ca ? ' <span class="mr-note">(đổi ' + (isHourCa(p[j]) ? 'ca' : 'buổi') + ')</span>' : '') + '</div>'; }).join('')) + '</td></tr>';
+        }).join('');
+        const sel = doiPicked(), n = sel.length, whole = n === DN.list.length;
+        const bad = to ? sel.filter(function (x) { return !P[x.r.s.key]; }).length : 0;
+        const off = sel.filter(function (x) { return offRowOf(x.r.s.key, DN.from); }).length;
+        $('mrDNAll').checked = whole; $('mrDNAll').indeterminate = n > 0 && !whole;
+        $('mrDNSum').innerHTML = 'Đã chọn <b>' + n + '</b>/' + DN.list.length + ' bạn' + (whole ? ' (cả ngày)' : '') + (bad ? ' · <b style="color:#c81e1e">' + bad + ' bạn hết chỗ</b>, hãy đổi ngày khác hoặc bỏ tích' : '');
+        $('mrDNOffL').classList.toggle('hidden', !off);
+        $('mrDNOffT').textContent = 'Rút ' + off + ' bạn khỏi Danh sách chính thức ngày ' + DN.from + ' (xóa dòng và phòng thi cũ)';
+        $('mrDNCloseL').classList.toggle('hidden', !whole);
+        $('mrDNFit').classList.toggle('hidden', !bad);
+        $('mrDNApply').textContent = '↪ Dời ' + n + ' bạn'; $('mrDNApply').disabled = !n || !to || bad > 0;
+      }
+      ['mrDNTo', 'mrDNKeep', 'mrDNAny'].forEach(function (id) { $(id).addEventListener('change', drawDoi); });
+      $('mrDNAll').addEventListener('change', function () { const on = this.checked; DN.on = {}; if (on) DN.list.forEach(function (x) { DN.on[x.r.s.key] = 1; }); drawDoi(); });
+      $('mrDNBody').addEventListener('click', function (e) {
+        const tr = e.target.closest('tr[data-dn]'); if (!tr) return;
+        const k = tr.dataset.dn; if (DN.on[k]) delete DN.on[k]; else DN.on[k] = 1;
+        drawDoi();
+      });
+      $('mrDNFit').addEventListener('click', function () { doiPicked().forEach(function (x) { if (!DN.plan[x.r.s.key]) delete DN.on[x.r.s.key]; }); drawDoi(); });
+      $('mrDNApply').addEventListener('click', async function () {
+        const M = DN, to = $('mrDNTo').value, sel = doiPicked(), P = M.plan, whole = sel.length === M.list.length;
+        const close = whole && $('mrDNClose').checked;
+        const ids = $('mrDNOff').checked ? sel.map(function (x) { return offRowOf(x.r.s.key, M.from); }).filter(Boolean).map(function (o) { return o.id; }) : [];
+        if (!await HOI.hoi('Dời ' + (whole ? 'cả ngày, ' : '') + sel.length + ' bạn sang ' + weekday(to) + ', ' + to + '?\n• Ngày cũ: ' + M.from +
+          (ids.length ? '\n• Rút ' + ids.length + ' bạn khỏi Danh sách chính thức ngày cũ' : '') + (close ? '\n• Đóng ngày ' + M.from : ''))) return;
+        const btn = this; busy(btn, true, 'Đang dời...');
+        let step = '';
+        try {
+          await saveRecs(sel.map(function (x) {
+            const rec = clone(x.r.rec), cas = P[x.r.s.key];
+            const nt = x.items.map(function (it, j) {
+              const y = rec.subs[it.j]; y.ttThi = MOVE; y.date = to; y.ca = cas[j];
+              return it.mon + (it.ca !== cas[j] ? ' ' + it.ca + '→' + cas[j] : '');
+            });
+            const mv = String(rec.movedFrom || '').split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && t !== to && t !== M.from; });
+            rec.movedFrom = mv.concat(M.from).join(', ');
+            rec.note = (rec.note ? rec.note + '\n' : '') + '[' + today() + '] Dời ' + M.from + ' → ' + to + ': ' + nt.join(', ');
+            return rec;
+          }));
+          if (ids.length) {
+            step = 'Đã dời xong, nhưng chưa rút được khỏi Danh sách chính thức: ';
+            const o = await WCB.call('mregRemoveOfficial', { id: S.fileId, ids: ids });
+            D.official = o.official; ids.forEach(function (id) { delete OFFSEL[id]; delete ROOM_EDIT[id]; delete WORK_EDIT[id]; });
+          }
+          if (close) {
+            step = 'Đã dời xong, nhưng chưa đóng được ngày cũ: ';
+            const entries = lichOf(M.side).map(function (e) {
+              return e.date !== M.from ? { date: e.date, caps: e.caps.slice(), note: e.note || '' }
+                : { date: e.date, caps: ['0', '0', '0', '0', '0', '0'], note: (e.note ? e.note + ' | ' : '') + '[' + today() + '] Dời cả ngày sang ' + to + ' (đã đóng)' };
+            });
+            D.lich = (await WCB.call('mregSaveLich', { id: S.fileId, side: M.side, entries: entries })).lich;
+          }
+          toast('Đã dời ' + sel.length + ' bạn sang ngày ' + to + '.', 'success');
+        } catch (err) { toast(step + err.message, 'error'); if (!step) { busy(btn, false); return; } }
+        busy(btn, false);
+        closeModals(); SEL = {};
+        renderAll();
+        if (whole) $('mrFD').value = to;      // dời cả ngày thì mở luôn ngày mới để xem
+        renderStudents(); renderOver();
       });
 
       /* ================= TRẢ SLOT THI ================= */
