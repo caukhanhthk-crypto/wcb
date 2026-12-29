@@ -1,5 +1,5 @@
 /*********************************************************
- *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 4.9 — ↪ tích chọn học viên hoặc cả ngày để dời sang ngày thi đang mở, còn hạn; Cài đặt chung xếp thành 4 bước; Cài đặt chung có thêm địa điểm thi, ca thi, ngôn ngữ; nút Sao chép ở Xuất danh sách; sửa Nơi công tác ngay trong danh sách chính thức, đồng bộ với hồ sơ học viên; 📤 Xuất danh sách kiểu New / Cũ ở tab DS chính thức; danh sách chính thức của APD theo mẫu cột riêng; thẻ file ở trang chủ gọn lại; ⚙️ Cài đặt chung cho Toàn quốc và APD, danh sách file chia theo bên, phiếu dự thi chính thức ở trang tra cứu; 📢 Tin lịch thi gửi nhóm Zalo, ngày đã chốt, quy tắc; tô màu đánh dấu học viên, báo học viên mới chưa đọc; Việc cần xử lý chỉ hiện việc còn thiếu; hồ sơ: đầu và cuối khung luôn hiện, chỉ phần giữa cuộn; khung Việc cần xử lý 6 bước ở cột phải, thu gọn được thành biểu tượng; gộp Lịch & ca với Ngày thi)
+ *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 5.2 — nút tự sửa tên trường và bảng danh sách trường ngay trong hồ sơ, Hoàn tác và Làm lại nằm cạnh tên học viên; tên trường lưu ở Hạng Mục cột S-T, sửa ở Cài đặt chung; đổi lịch đăng ký sang ngày đang mở rồi gợi ý ca; nút Hoàn tác, Làm lại trong hồ sơ; 🏫 sửa tên trường theo danh sách chuẩn (từng bạn, đang lọc, cả khu vực); nút Bỏ hết lọc; gợi ý xếp ca chọn được ngày khác, trạng thái theo form; tô nền ô học viên đã tích Zalo và ô bị trùng; ↪ tích chọn học viên hoặc cả ngày để dời sang ngày thi đang mở, còn hạn; Cài đặt chung xếp thành 5 bước; Cài đặt chung có thêm địa điểm thi, ca thi, ngôn ngữ; nút Sao chép ở Xuất danh sách; sửa Nơi công tác ngay trong danh sách chính thức, đồng bộ với hồ sơ học viên; 📤 Xuất danh sách kiểu New / Cũ ở tab DS chính thức; danh sách chính thức của APD theo mẫu cột riêng; thẻ file ở trang chủ gọn lại; ⚙️ Cài đặt chung cho Toàn quốc và APD, danh sách file chia theo bên, phiếu dự thi chính thức ở trang tra cứu; 📢 Tin lịch thi gửi nhóm Zalo, ngày đã chốt, quy tắc; tô màu đánh dấu học viên, báo học viên mới chưa đọc; Việc cần xử lý chỉ hiện việc còn thiếu; hồ sơ: đầu và cuối khung luôn hiện, chỉ phần giữa cuộn; khung Việc cần xử lý 6 bước ở cột phải, thu gọn được thành biểu tượng; gộp Lịch & ca với Ngày thi)
  *  - Danh sách file Google Sheet đăng ký (dán link → Duyệt → lưu lại)
  *  - Mở file: chia Hà Nội / TP.HCM; xem, đánh dấu lỗi, lọc trùng, sửa học viên;
  *    ẩn hàng; đánh dấu đăng ký thi lại; xem bill ngay trong web;
@@ -24,6 +24,8 @@
     ['duong', 'Xanh dương', '#0055ff', '#cfe0ff'],
     ['tim', 'Tím', '#8a00e6', '#e8d0ff']
   ];
+  /* ✏️ Có thể sửa: màu nền cả ô khi [đã tích tên Zalo, bị trùng đăng ký] */
+  const CELL_COLOR = ['#fde047', '#ead1ff'];
   /* ✏️ Có thể sửa: học viên mới CHƯA ĐỌC: [màu nhãn, màu nền của dòng] */
   const NEW_COLOR = ['#e65100', '#ffe2c4'];
 
@@ -343,6 +345,10 @@
 .mr-bill iframe { width: 100%; height: 70vh; border: 1px solid var(--glass-border); border-radius: 12px; background: #fff; }
 .mr-dtop { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .mr-dtop h3 { margin: 0; font-size: 18px; }
+#mrFormDetail .mr-dt1 h3 { flex: 0 1 auto; }                    /* Hoàn tác, Làm lại nằm sát tên học viên */
+#mrFormDetail .mr-dt1 .mr-hist { flex: none; }
+#mrFormDetail .mr-dt1 .pos { margin-left: auto; }
+@media (max-width: 700px) { #mrFormDetail .mr-hist span { display: none; } }
 .zl.on, input.input.zl-on { background: #fde047; color: #713f12; font-weight: 700; }
 .zl { border-radius: 4px; padding: 0 3px; }
 /* Lỗi: tím đậm = trùng thông tin, đỏ đậm = sai định dạng / điền sai */
@@ -370,6 +376,37 @@ input.input.e-p, input.input.e-r, select.input.e-r { border-color: currentColor;
 .mr-foot { position: sticky; bottom: -16px; margin: 10px -18px -16px; padding: 10px 18px; background: rgba(236,246,255,.95); border-top: 1px solid var(--line); z-index: 2; }
 .mr-zchk { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; font-size: 12px; margin-left: 8px; cursor: pointer; text-transform: none; letter-spacing: 0; }
 .modal.mr-wide { max-width: 980px; }
+/* ✖ Nút Bỏ hết lọc: mờ khi chưa lọc gì, đỏ khi đang lọc */
+#mrClear:disabled { opacity: .45; cursor: default; }
+#mrClear:not(:disabled) { background: #dc2626; border-color: #dc2626; color: #fff; font-weight: 700; }
+/* 🏫 Gợi ý tên trường khi gõ */
+.tr-pop { position: fixed; z-index: 9999; max-height: 260px; overflow-y: auto; padding: 4px; border-radius: 10px; background: #fff; border: 1px solid #d9d2c5; box-shadow: 0 10px 30px rgba(40,32,20,.22); font-size: 13.5px; color: #3f3a33; }
+.tr-pop div { padding: 7px 10px; border-radius: 7px; cursor: pointer; }
+.tr-pop div.on, .tr-pop div:hover { background: #f3ead6; }
+.tr-pop small { color: #8a8272; margin-left: 6px; }
+/* Hồ sơ: nút tự sửa tên trường + bảng danh sách trường dưới ô Nơi công tác */
+#mrDInfo .tr-lb { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-bottom: 1px; }
+#mrDInfo .tr-lb label { margin: 0; }
+#mrDInfo .tr-lb button { border: 0; padding: 0 9px; border-radius: 999px; background: #1f6b3d; color: #fff; font: inherit; font-size: 12px; line-height: 18px; font-weight: 700; cursor: pointer; }   /* ✏️ màu nút Sửa tên trường */
+.tr-hint { grid-column: 1 / -1; font-size: 13px; line-height: 1.45; border: 1px solid #e4ddcf; border-radius: 12px; background: #fffdf8; overflow: hidden; }
+.tr-hint .bar { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 7px 12px; }
+.tr-hint .bar button { border: 0; background: none; padding: 2px 0; color: #7a4f00; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.tr-hint input { display: block; width: calc(100% - 24px); margin: 0 12px 8px; }
+.tr-hint .ds { max-height: 232px; overflow-y: auto; }          /* ✏️ chiều cao bảng danh sách trường */
+.tr-hint .ds > button { display: flex; width: 100%; gap: 10px; align-items: center; text-align: left; border: 0; border-top: 1px solid #efe9dd; background: none; padding: 7px 12px; font: inherit; color: #3f3a33; cursor: pointer; }
+.tr-hint .ds > button:hover, .tr-hint .ds > button:focus-visible { background: #f3ead6; }
+.tr-hint .ds > button.top { background: #edf8f0; }
+.tr-hint .ds b { flex: 1; font-weight: 600; } .tr-hint .ds small { color: #756d5e; } .tr-hint .ds i { font-style: normal; font-weight: 700; color: #1f6b3d; white-space: nowrap; }
+#mrDLichDK select { display: inline-block; width: auto; max-width: 330px; padding: 5px 8px; font-size: 13px; }
+/* 🏫 Cửa sổ sửa tên trường, 🪄 cửa sổ gợi ý xếp ca */
+.tr-seg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+.tr-seg button { padding: 6px 12px; border-radius: 999px; border: 1px solid #d9d2c5; background: #fff; color: #3f3a33; font: inherit; font-size: 13px; cursor: pointer; }
+.tr-seg button.on { background: #7a4f00; border-color: #7a4f00; color: #fff; font-weight: 700; }
+.tr-seg button:disabled { opacity: .45; cursor: default; text-decoration: line-through; }
+.tr-seg label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: 13px; }
+#mrTrBody td, #mrSugBody td { white-space: normal; vertical-align: top; } #mrTrBody input.input { width: 100%; min-width: 220px; padding: 6px 9px; font-size: 13.5px; }
+#mrTrBody tr.sure td { background: #edf8f0; } #mrTrBody tr.maybe td { background: #fff8e3; }
+#mrSugBody select.input { width: auto; max-width: 190px; padding: 5px 8px; font-size: 12.5px; }
 /* ↪ Cửa sổ dời ngày thi (bản 4.9) */
 .dn-top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
 .dn-top label { min-width: 0; max-width: 100%; } .dn-top label b { flex: none; } .dn-top select.input { width: auto; min-width: 0; flex: 0 1 auto; }
@@ -636,6 +673,11 @@ body.mr-pro .mr-table tr.st-err { --stc: #dc2626; } body.mr-pro .mr-table tr.st-
 .mr-dot.on { border: 0; background: var(--mkc); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
 .mr-table tbody tr.is-new td { background: ${NEW_COLOR[1]} !important; }
 body.mr-pro .mr-table tbody tr.mk td { background: var(--mkb) !important; }
+/* Tô nền cả ô: đã tích Zalo / bị trùng (màu sửa ở CELL_COLOR đầu file) */
+body.mr-pro .mr-table tbody tr[data-key] td.bg-zl { background: ${CELL_COLOR[0]} !important; }
+body.mr-pro .mr-table tbody tr[data-key] td.bg-dup { background: ${CELL_COLOR[1]} !important; box-shadow: inset 0 0 0 2px #a855f7; }
+body.mr-pro .mr-table td.bg-zl .sm, body.mr-pro .mr-table td.bg-zl .zl { color: #4a3000; }
+.bg-zl .e-p { background: ${CELL_COLOR[1]}; border-radius: 4px; padding: 0 3px; }
 .mr-table tbody tr.is-new .nm { font-weight: 800; }
 body.mr-pro .mr-table tr.mk.cur td, body.mr-pro .mr-table tr.is-new.cur td { box-shadow: inset 0 2px 0 var(--p-ac), inset 0 -2px 0 var(--p-ac); }
 .mr-newtag { display: inline-block; margin-right: 5px; padding: 0 6px; border-radius: 999px; background: ${NEW_COLOR[0]}; color: #fff; font-size: 10.5px; line-height: 16px; font-weight: 700; vertical-align: 1px; }
@@ -935,6 +977,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         <option value="">↕ Theo thứ tự form</option>
         <option value="new">🆕 Mới đăng ký lên đầu</option>
       </select>
+      <button class="btn btn-ghost btn-sm" id="mrClear" type="button" title="Xóa ô tìm, trạng thái, ngày thi, nhóm trùng và ô đang tích, về lại Tất cả" disabled>✖ Bỏ hết lọc</button>
     </div>
     <div class="mr-bar2">
       <div class="mr-stats" id="mrStats"></div>
@@ -942,6 +985,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       <button class="btn btn-ghost btn-sm hidden" id="mrMarkSel" type="button">🎨 Tô màu</button>
       <button class="btn btn-ghost btn-sm hidden" id="mrCodeSel" type="button">✅ Đã cấp mã cho hàng đã chọn</button>
       <button class="btn btn-ghost btn-sm hidden" id="mrHideSel" type="button">🙈 Ẩn hàng đã chọn</button>
+      <button class="btn btn-ghost btn-sm" id="mrTruong" type="button" title="Sửa tên trường theo danh sách chuẩn: hàng đang chọn, đang lọc hoặc tất cả">🏫 Tên trường</button>
       <button class="btn btn-primary btn-sm" id="mrSuggest" type="button" title="Đang chọn hàng nào thì chỉ gợi ý cho hàng đó">✦ Gợi ý xếp ca</button>
     </div>
     <div class="mr-banner hidden" id="mrGroupBar"></div>
@@ -962,7 +1006,10 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       <div class="mr-dt1">
         <button class="btn btn-ghost btn-sm" type="button" id="mrDPrev" title="Học viên trước trong danh sách đang lọc">◀</button>
         <button class="btn btn-ghost btn-sm" type="button" id="mrDNext" title="Học viên kế tiếp trong danh sách đang lọc">▶</button>
-        <h3 id="mrDTitle"></h3><span class="pos" id="mrDPos"></span>
+        <h3 id="mrDTitle"></h3>
+        <button class="btn btn-ghost btn-sm mr-hist" type="button" id="mrDUndo" title="Hoàn tác: quay lại bước sửa trước (Ctrl + Z)" disabled>↶<span> Hoàn tác</span></button>
+        <button class="btn btn-ghost btn-sm mr-hist" type="button" id="mrDRedo" title="Làm lại bước vừa hoàn tác (Ctrl + Y)" disabled>↷<span> Làm lại</span></button>
+        <span class="pos" id="mrDPos"></span>
         <button class="btn btn-ghost btn-sm" type="button" id="mrDX" title="Đóng (Esc)">✖</button>
       </div>
       <div class="mr-dnav" id="mrDNav"></div>
@@ -1094,7 +1141,6 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       </div>
       <div id="mrXuBody"></div>
     </div>
-    <datalist id="mrWorks"></datalist>
   </div>
 </div>
 
@@ -1212,7 +1258,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
 <!-- ===== CỬA SỔ: CÀI ĐẶT CHUNG (bản 4.2) ===== -->
 <div class="modal-backdrop hidden" id="mrMSet">
   <div class="modal glass mr-set">
-    <div class="mr-set-top"><div><h3>⚙️ Cài đặt chung</h3><div class="mr-note">Làm lần lượt 4 bước, xong bấm Lưu 1 lần. Áp dụng cho mọi file đăng ký thi MOS</div></div><span class="sp"></span>
+    <div class="mr-set-top"><div><h3>⚙️ Cài đặt chung</h3><div class="mr-note">Làm lần lượt 5 bước, xong bấm Lưu 1 lần. Áp dụng cho mọi file đăng ký thi MOS</div></div><span class="sp"></span>
       <button class="mr-set-x" type="button" data-mr-close title="Đóng">✕</button></div>
     <div class="mr-set-w"><nav class="mr-set-nav" id="mrSetNav"></nav><div class="mr-set-c" id="mrSetBody"><div class="mr-note">Đang tải...</div></div></div>
     <div class="mr-set-f"><span class="mr-note" id="mrSetNote"></span><span class="sp"></span>
@@ -1247,14 +1293,37 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
 <div class="modal-backdrop hidden" id="mrMSug">
   <div class="modal glass mr-wide">
     <h3>🪄 Gợi ý xếp ca</h3>
+    <div class="tr-seg" id="mrSugDays"></div>
     <div class="mr-note" id="mrSugInfo" style="margin-bottom:8px"></div>
     <div class="table-wrap" style="max-height:55vh;overflow:auto">
-      <table><thead><tr><th style="width:28px"><input type="checkbox" id="mrSugAll" checked></th><th>Học viên</th><th>Lịch đăng ký</th><th>Gợi ý</th></tr></thead>
+      <table><thead><tr><th style="width:28px"><input type="checkbox" id="mrSugAll" checked></th><th>Học viên</th><th>Lịch đăng ký</th><th>Đổi riêng bạn này</th><th>Gợi ý</th></tr></thead>
       <tbody id="mrSugBody"></tbody></table>
     </div>
     <div class="modal-actions">
       <button class="btn btn-ghost" type="button" data-mr-close>Hủy</button>
       <button class="btn btn-primary" type="button" id="mrSugApply">✔ Áp dụng</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CỬA SỔ: 🏫 TÊN TRƯỜNG ===== -->
+<div class="modal-backdrop hidden" id="mrMTr">
+  <div class="modal glass mr-wide">
+    <h3>🏫 Sửa tên trường</h3>
+    <div id="mrTrFix">
+      <div class="tr-seg" id="mrTrScope"></div>
+      <div class="tr-seg" id="mrTrView"><b>Xem:</b><button type="button" data-trv="each">Từng học viên</button><button type="button" data-trv="name">Gộp tên giống nhau</button></div>
+      <div class="mr-note" id="mrTrInfo" style="margin-bottom:8px"></div>
+      <div class="table-wrap" style="max-height:52vh;overflow:auto">
+        <table><thead><tr><th style="width:28px"><input type="checkbox" id="mrTrAll" title="Chọn / bỏ chọn tất cả dòng có tên mới"></th><th style="width:38%">Đang ghi</th><th>Sửa thành</th><th style="width:96px"></th></tr></thead>
+        <tbody id="mrTrBody"></tbody></table>
+      </div>
+      <div class="tr-seg" style="margin:10px 0 0"><label title="Tên mới được ghi vào thẻ Hạng Mục, cột S-T, để lần sau có gợi ý"><input type="checkbox" id="mrTrNew" checked> Tên chưa có trong danh sách thì lưu luôn vào danh sách trường</label></div>
+      <div class="modal-actions" style="flex-wrap:wrap">
+        <button class="btn btn-ghost" type="button" id="mrTrOpen" style="margin-right:auto">⚙️ Danh sách trường</button>
+        <button class="btn btn-ghost" type="button" data-mr-close>Đóng</button>
+        <button class="btn btn-primary" type="button" id="mrTrApply">✔ Sửa</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1369,7 +1438,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       }
       function appOf(code) { return !MOS6[code] ? code : (/^PP/.test(code) ? 'PP' : code.charAt(0)); }
       function parseSubs(monText, ttText) {
-        const tts = {};
+        const tts = {}, sts = {};
         String(ttText || '').split(',').forEach(function (x) {
           const t = x.trim().toLowerCase();
           if (!t) return;
@@ -1377,10 +1446,11 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           const nm = normMon(t), ex = (SUBJ[nm] && !MOS6[nm]) ? nm : '';   // môn ngoài MOS (vd GEN AI)
           const app = ex ? ex : /word/.test(t) ? 'W' : /excel/.test(t) ? 'E' : /(ppt|power|pp)/.test(t) ? 'PP' : '';
           if (app && tt) tts[app] = tt;
+          if (app && /dời|hủy|huỷ/.test(t)) sts[app] = /dời/.test(t) ? MOVE : CANCEL;      // form ghi dời lịch / hủy thi
         });
         return String(monText || '').split(',').map(function (x) { return normMon(x); }).filter(Boolean).map(function (mon) {
           const tt = SUBJ[mon] ? (tts[appOf(mon)] || '') : '';
-          return { mon: mon, tt: tt, date: '', ca: '', ttThi: tt ? TT[tt] : '' };
+          return { mon: mon, tt: tt, date: '', ca: '', ttThi: (SUBJ[mon] && sts[appOf(mon)]) || (tt ? TT[tt] : '') };
         });
       }
       function baseRec(s) {
@@ -1390,23 +1460,25 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           cccd: s.cccd, email: s.email, phone: s.phone, work: s.work, zalo: s.zalo,
           lang: String(s.lang || '').toUpperCase().trim(),
           subs: parseSubs(s.monText, s.ttText), bill: '', feeStatus: '', note: '',
-          hidden: false, retake: false, movedFrom: '', zaloOk: false, codeOk: false
+          hidden: false, retake: false, movedFrom: '', zaloOk: false, codeOk: false, lich: ''
         };
       }
       function recOf(s) {
         const sv = D.saved[s.key];
         if (!sv) return baseRec(s);
         const r = clone(sv);
-        r.hidden = !!r.hidden; r.retake = !!r.retake; r.movedFrom = r.movedFrom || ''; r.zaloOk = !!r.zaloOk; r.codeOk = !!r.codeOk;
+        r.hidden = !!r.hidden; r.retake = !!r.retake; r.movedFrom = r.movedFrom || ''; r.zaloOk = !!r.zaloOk; r.codeOk = !!r.codeOk; r.lich = r.lich || '';
         return r;
       }
+      // Lịch đăng ký đang dùng: bản đã đổi trên web, chưa đổi thì lấy trên form
+      function dkOf(s, rec) { return (rec && rec.lich) || s.lichDK; }
       const INFO_FIELDS = [
         ['gender', 'Giới tính'], ['name', 'Họ tên'], ['dob', 'Ngày sinh'], ['cccd', 'CCCD'],
         ['email', 'Email'], ['phone', 'SĐT'], ['work', 'Nơi công tác'], ['zalo', 'Tên zalo']
       ];
       function editedFields(s, rec) {
         const b = baseRec(s);
-        return INFO_FIELDS.map(function (f) { return f[0]; }).concat(['lang']).filter(function (k) { return String(rec[k] || '') !== String(b[k] || ''); });
+        return INFO_FIELDS.map(function (f) { return f[0]; }).concat(['lang', 'lich']).filter(function (k) { return String(rec[k] || '') !== String(b[k] || ''); });
       }
       function activeSubs(rec) { return rec.subs.filter(function (x) { return SUBJ[x.mon] && x.ttThi !== CANCEL; }); }
       function allCancel(rec) { return rec.subs.length > 0 && rec.subs.every(function (x) { return x.ttThi === CANCEL; }); }
@@ -1551,7 +1623,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         if (Number(rec.bill) > need0.total && need0.n) Y('Chuyển dư ' + money(Number(rec.bill) - need0.total));
         if (s.formEmail && rec.email && s.formEmail.toLowerCase() !== String(rec.email).toLowerCase()) f.push({ lv: 'i', m: 'Email đăng nhập form khác: ' + s.formEmail });
         if (!allCancel(rec)) {
-          const cands = parseLichDK(s.lichDK);
+          const cands = parseLichDK(dkOf(s, rec));
           const side = s.key.split('|')[0];
           if (!cands.length) Y('Lịch đăng ký không có ngày cụ thể');
           else if (!cands.some(function (c) { return findDate(side, c); })) Y('Lịch đăng ký không khớp ngày thi nào đang có');
@@ -1724,7 +1796,10 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         return [u > 0 ? 0 : 1, left === Infinity ? 1e6 - u : left];
       }
       function planNeed(rec, side) { return rec.subs.filter(function (x) { return SUBJ[x.mon] && x.ttThi !== CANCEL && !(x.date && x.ca && unitsOf(side).indexOf(x.ca) >= 0); }).length; }
-      function planFor(s, rec, side, used) {
+      // opt (cửa sổ Gợi ý xếp ca): { form: xét lịch trên form, days: [các ngày chọn thêm], tt: trả trạng thái về như form }
+      // pen: 0 = đúng lịch trên form, 1 = ngày chọn thêm + đúng buổi đã đăng ký, 2 = ngày chọn thêm, buổi khác
+      function planFor(s, rec, side, used, opt) {
+        const days = (opt && opt.days) || [], dk = parseLichDK(dkOf(s, rec));
         const needIdx = [];
         rec.subs.forEach(function (x, i) { if (SUBJ[x.mon] && x.ttThi !== CANCEL && !(x.date && x.ca && unitsOf(side).indexOf(x.ca) >= 0)) needIdx.push(i); });   // ca không hợp kiểu xếp hiện tại -> xếp lại
         if (!needIdx.length) return null;
@@ -1732,10 +1807,41 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         let cands;
         if (needIdx.some(function (i) { return rec.subs[i].ttThi === MOVE; })) {
           const moved = String(rec.movedFrom || '').split(',').map(function (x) { return x.trim(); });
-          cands = lichOf(side).filter(function (e) { return moved.indexOf(e.date) < 0; }).map(function (e) { return { date: e.date, buoi: '', ca: '' }; });
+          cands = days.length ? [] : lichOf(side).filter(function (e) { return moved.indexOf(e.date) < 0 && daysTo(e.date) > 0; }).map(function (e) { return { date: e.date, buoi: '', ca: '' }; });
+          if (opt && !days.length) {   // cửa sổ gợi ý: bạn dời lịch cũng ưu tiên lịch trên form, rồi mới tới ngày khác đang mở
+            const df = dk.map(function (c) { return { date: findDate(side, c), buoi: c.buoi, ca: c.ca }; }).filter(function (c) { return c.date && moved.indexOf(c.date) < 0 && daysTo(c.date) > 0; });
+            cands = !opt.form ? [] : df.concat(cands.filter(function (c) { return doiState(side, c.date, used).ok; }).map(function (c) { c.pen = 3; return c; }));
+          }
         } else {
-          cands = parseLichDK(s.lichDK).map(function (c) { return { date: findDate(side, c), buoi: c.buoi, ca: c.ca }; }).filter(function (c) { return c.date; });
+          cands = opt && !opt.form ? [] : dk.map(function (c) { return { date: findDate(side, c), buoi: c.buoi, ca: c.ca }; }).filter(function (c) { return c.date; });
         }
+        if (days.length) {
+          const want = {}; dk.forEach(function (c) { const b = c.buoi || (c.ca ? (CAS.indexOf(c.ca) < 3 ? 'S' : 'C') : ''); if (b) want[b] = 1; });
+          const wb = Object.keys(want), one = wb.length === 1 && modeOf(side) !== 'ngay' ? wb[0] : '';
+          days.forEach(function (d) {
+            if (one) cands.push({ date: d, buoi: one, ca: '', pen: 1 });
+            cands.push({ date: d, buoi: one ? (one === 'S' ? 'C' : 'S') : '', ca: '', pen: one ? 2 : 1 });
+          });
+        }
+        // Xếp vào ngày chọn thêm: lịch đăng ký của bạn đó đổi theo ngày, buổi vừa xếp
+        const relich = function (nr, date, win) {
+          if (!days.length) return;
+          const h = {}; win.forEach(function (c) { if (c !== DAY_CA) h[c === 'SA' || (CAS.indexOf(c) >= 0 && CAS.indexOf(c) < 3) ? 'sáng' : 'chiều'] = 1; });
+          const k = Object.keys(h), t = date + (k.length === 1 ? ' buổi ' + k[0] : '');
+          const had = rec.subs.some(function (x, i) { return needIdx.indexOf(i) < 0 && x.date && x.date !== date && x.ttThi !== CANCEL; });
+          nr.lich = had ? (dkOf(s, rec) ? dkOf(s, rec) + ', ' : '') + t : t;
+        };
+        const other = function (c) { return c.pen === 2 ? ' (khác buổi đăng ký)' : c.pen === 3 ? ' (khác lịch trên form)' : ''; };
+        const none = function (t) { return days.length ? 'Hết chỗ ở ngày đã chọn' : opt && !opt.form ? 'Chưa chọn ngày nào' : t; };
+        const status = function (nr) {        // trạng thái của môn vừa xếp: như bạn ấy điền trên form
+          if (!opt || !opt.tt) return;
+          const b0 = baseRec(s).subs;
+          needIdx.forEach(function (i) {
+            const x = nr.subs[i], b = b0.find(function (y) { return y.mon === x.mon; });
+            if (!x.tt && b) x.tt = b.tt;
+            if (b && b.ttThi === MOVE) x.ttThi = MOVE; else if (TT[x.tt]) x.ttThi = TT[x.tt];
+          });
+        };
         if (grouped(side)) {   // theo BUỔI / NGÀY: mọi môn vào cùng 1 buổi (ngày), còn đủ slot, ưu tiên đúng đăng ký, nơi ít người hơn
           const md = modeOf(side);
           let bd = null;
@@ -1744,15 +1850,16 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
             us.forEach(function (un, ui) {
               const u = used[c.date + '|' + un] || 0;
               if (u + n > capOf(side, c.date, un)) return;
-              const sc = fillOf(side, c.date, [un], used).concat([ci, ui]);
-              if (!bd || cmp(sc, bd.sc) < 0) bd = { date: c.date, un: un, sc: sc };
+              const sc = [c.pen || 0].concat(fillOf(side, c.date, [un], used), [ci, ui]);
+              if (!bd || cmp(sc, bd.sc) < 0) bd = { date: c.date, un: un, sc: sc, o: other(c), pen: c.pen };
             });
           });
-          if (!bd) return { ok: false, rec: rec, text: cands.length ? 'Hết slot ở ' + (md === 'ngay' ? 'ngày' : 'buổi') + ' đã đăng ký' : (anyMove(rec) ? 'Không còn ngày nào để dời' : 'Lịch đăng ký không có ngày cụ thể') };
+          if (!bd) return { ok: false, rec: rec, text: none(cands.length ? 'Hết slot ở ' + (md === 'ngay' ? 'ngày' : 'buổi') + ' đã đăng ký' : (anyMove(rec) ? 'Không còn ngày nào để dời' : 'Lịch đăng ký không có ngày cụ thể')) };
           const nr0 = clone(rec);
           needIdx.forEach(function (i) { nr0.subs[i].date = bd.date; nr0.subs[i].ca = bd.un; });
+          status(nr0); if (bd.pen) relich(nr0, bd.date, [bd.un]);
           return { ok: true, rec: nr0, date: bd.date, win: needIdx.map(function () { return bd.un; }),
-            text: needIdx.map(function (i) { return rec.subs[i].mon; }).join(', ') + ' → ' + shortDate(bd.date) + (md === 'buoi' ? ' ' + UNIT_NAME[bd.un].toLowerCase() : '') };
+            text: needIdx.map(function (i) { return rec.subs[i].mon; }).join(', ') + ' → ' + shortDate(bd.date) + (md === 'buoi' ? ' ' + UNIT_NAME[bd.un].toLowerCase() : '') + bd.o };
         }
         let best = null;
         cands.forEach(function (c, ci) {
@@ -1773,24 +1880,25 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
               const gap = Math.max.apply(null, all) - Math.min.apply(null, all) + 1 - all.length;   // 0 = các ca sát nhau
               const hard = all.some(function (k) { return hardCa(CAS[k]); });
               const multi = all.length > 1;
-              const score = [gap, multi === hard ? 0 : 1].concat(fill, [multi ? 0 : (startIdx === bl[1] ? 1 : 0), ci, startIdx]);
-              if (!best || cmp(score, best.score) < 0) best = { score: score, date: c.date, win: win, lone: !multi && hard };
+              const score = [c.pen || 0, gap, multi === hard ? 0 : 1].concat(fill, [multi ? 0 : (startIdx === bl[1] ? 1 : 0), ci, startIdx]);
+              if (!best || cmp(score, best.score) < 0) best = { score: score, date: c.date, win: win, lone: !multi && hard, o: other(c), pen: c.pen };
             }
           });
         });
-        if (!best) return { ok: false, rec: rec, text: cands.length ? 'Hết chỗ ở buổi đã đăng ký' : (anyMove(rec) ? 'Không còn ngày nào để dời' : 'Lịch đăng ký không có ngày cụ thể') };
+        if (!best) return { ok: false, rec: rec, text: none(cands.length ? 'Hết chỗ ở buổi đã đăng ký' : (anyMove(rec) ? 'Không còn ngày nào để dời' : 'Lịch đăng ký không có ngày cụ thể')) };
         const nr = clone(rec);
         needIdx.forEach(function (i, j) { nr.subs[i].date = best.date; nr.subs[i].ca = best.win[j]; });
+        status(nr); if (best.pen) relich(nr, best.date, best.win);
         return { ok: true, rec: nr, date: best.date, win: best.win, lone: best.lone,
-          text: needIdx.map(function (i, j) { return rec.subs[i].mon + ' → ' + shortDate(best.date) + ' ' + best.win[j]; }).join(' · ') };
+          text: needIdx.map(function (i, j) { return rec.subs[i].mon + ' → ' + shortDate(best.date) + ' ' + best.win[j]; }).join(' · ') + best.o };
       }
-      function suggestMany(rows, side) {
+      function suggestMany(rows, side, optOf) {
         const early = function (a, b) { return tsKey(a.s.ts) < tsKey(b.s.ts) ? -1 : 1; };
         const run = function (list) {
           const used = usedCount(side), touched = {};
           let placed = 0;
           const out = list.map(function (r) {
-            const p = planFor(r.s, r.rec, side, used);
+            const p = planFor(r.s, r.rec, side, used, optOf && optOf(r.s.key));
             if (!p) return null;
             if (p.ok) { placed++; p.win.forEach(function (ca) { const k = p.date + '|' + ca; used[k] = (used[k] || 0) + 1; touched[k] = 1; }); }
             p.s = r.s;
@@ -2193,8 +2301,8 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           ctx.setSub('📄 ' + res.file.name);
           const tNow = new Date();
           $('mrSync').textContent = '● Đã đồng bộ lúc ' + pad2(tNow.getHours()) + ':' + pad2(tNow.getMinutes());
-          if (!(parseFloat(res.version) >= 3.2)) {
-            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới (3.2) và Triển khai → Phiên bản mới, nếu không chưa sửa được địa điểm thi, ca thi trong Cài đặt chung.';
+          if (!(parseFloat(res.version) >= 3.4)) {
+            $('mrErr').textContent = '⚠️ Apps Script đang là bản cũ (' + (res.version || '?') + '). Hãy dán MosReg.gs mới (3.4) và Triển khai → Phiên bản mới, nếu không chưa lưu được tên trường và lịch đăng ký đã đổi.';
             $('mrErr').classList.remove('hidden');
           }
           if (res.cat && res.cat.source === 'none') {
@@ -2203,6 +2311,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           }
           renderAll();
           loadCodeLog(force);
+          loadTruong(force);
         } catch (e) {
           $('mrErr').textContent = e.message;
           if (/Mos đky/.test(e.message)) {
@@ -2507,7 +2616,9 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           (nRetake ? chip('#d97706', 'retake', 'Thi lại', nRetake) : '') +
           (nHidden ? chip('#94a3b8', 'hidden', 'Đã ẩn', nHidden) : '') +
           (Object.keys(SEL).length ? '<span class="mr-chip on">☑ Đang chọn <b>' + Object.keys(SEL).length + '</b></span>' : '');
-        if (f || $('mrQ').value.trim() || $('mrFD').value) $('mrStats').innerHTML += '<span class="mr-chip" data-clear="1" title="Bỏ mọi ô lọc, ô tìm">🔎 Thấy <b>' + list.length + '</b> · ✖ Bỏ lọc</span>';
+        const loc = !!(f || $('mrQ').value.trim() || $('mrFD').value || GROUP);
+        if (loc) $('mrStats').innerHTML += '<span class="mr-chip">🔎 Thấy <b>' + list.length + '</b></span>';
+        $('mrClear').disabled = !loc && !Object.keys(SEL).length;
         renderTodo();
         $('mrReadAll').classList.toggle('hidden', f !== 'unread' || !nNew(S.side));
         $('mrMarkSel').classList.toggle('hidden', !Object.keys(SEL).length);
@@ -2567,7 +2678,8 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           const cls = ' st-' + st + (rec.hidden ? ' is-hidden' : '') + (allCancel(rec) ? ' is-cancel' : '') + (EDIT && EDIT.s.key === s.key ? ' cur' : '') + (isNew(r) ? ' is-new' : '');
           const mc = MARK_COLORS.find(function (c) { return c[0] === markOf(r); });
           const trTag = '<tr data-key="' + esc(s.key) + '" class="' + cls + (mc ? ' mk' : '') + '"' + (mc ? ' style="--mkc:' + mc[2] + ';--mkb:' + mc[3] + '"' : '') + '>';
-          const cName = '<td><div class="c3"><div class="nm" title="' + esc(rec.name) + '">' + (isNew(r) ? '<span class="mr-newtag" title="Học viên mới, bạn chưa mở xem">Mới</span>' : '') + mk(r, 'name', esc(rec.name || '(chưa có tên)')) + (r.ed.length ? '<span class="mr-ed" title="Đã sửa: ' + esc(r.ed.join(', ')) + '">✏️</span>' : '') + '</div>' +
+          const dup = has(r, 'p');
+          const cName = '<td' + (rec.zaloOk ? ' class="bg-zl"' : dup && compact ? ' class="bg-dup"' : '') + '><div class="c3"><div class="nm" title="' + esc(rec.name) + '">' + (isNew(r) ? '<span class="mr-newtag" title="Học viên mới, bạn chưa mở xem">Mới</span>' : '') + mk(r, 'name', esc(rec.name || '(chưa có tên)')) + (r.ed.length ? '<span class="mr-ed" title="Đã sửa: ' + esc(r.ed.join(', ')) + '">✏️</span>' : '') + '</div>' +
               '<div class="sm l1">#' + r.i + (byNew ? ' · <b title="Đăng ký lúc ' + esc(s.ts) + '">' + esc(tsShort(s.ts)) + '</b>' : '') + ' · ' + mk(r, 'gender', esc(rec.gender || '?')) + ' · ' + mk(r, 'dob', esc(rec.dob || '?')) + (compact ? ' · ' + mk(r, 'phone', esc(rec.phone || '—')) : '') + '</div>' +
               '<div class="sm l1">' + (compact ? '' : zaloLine) + tagsOf(r, cross) + '</div></div></td>';
           // Lọc "Chưa cấp mã": nút xác nhận đã cấp ở ngoài web. Lọc "Đã cấp mã": bỏ được phần tự đánh dấu
@@ -2582,9 +2694,9 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           const cSel = '<td><input type="checkbox" data-sel="' + esc(s.key) + '"' + (SEL[s.key] ? ' checked' : '') + '><button type="button" class="mr-dot' + (mc ? ' on' : '') + '" data-mark="1" title="' + (mc ? 'Đang đánh dấu: ' + esc(mc[1]) + '. Bấm để đổi' : 'Bấm để đánh dấu màu') + '" aria-label="Đánh dấu màu"></button></td>';
           if (compact) return trTag + cSel + cName + cAct + '</tr>';
           return trTag + cSel + cName +
-            '<td><div class="c3"><div class="mono">' + mk(r, 'phone', esc(rec.phone || '—')) + '</div><div class="mono sm">' + mk(r, 'cccd', esc(rec.cccd || '—')) + '</div>' +
+            '<td' + (dup ? ' class="bg-dup"' : '') + '><div class="c3"><div class="mono">' + mk(r, 'phone', esc(rec.phone || '—')) + '</div><div class="mono sm">' + mk(r, 'cccd', esc(rec.cccd || '—')) + '</div>' +
               '<div class="sm l1" title="' + esc(rec.email) + '">' + mk(r, 'email', esc(rec.email || '—')) + '</div></div></td>' +
-            '<td><div class="c3" title="' + esc(s.lichDK) + '">' + subChips(rec) + '<div class="mr-ldk">' + esc(s.lichDK || '—') + '</div></div></td>' +
+            '<td><div class="c3" title="' + esc(rec.lich ? 'Đã đổi. Trên form: ' + (s.lichDK || 'trống') : s.lichDK) + '">' + subChips(rec) + '<div class="mr-ldk">' + (rec.lich ? '✎ ' : '') + esc(dkOf(s, rec) || '—') + '</div></div></td>' +
             '<td><div class="c3">' + slotLines(rec) + '</div></td>' +
             '<td><div class="c3"><div class="l1"><b style="font-size:12px">' + money(amt) + '</b>' + (dl ? ' <span class="mr-due' + (dl.over ? ' over' : '') + '" title="Hạn chót hoàn thành lệ phí">· hạn ' + esc(dl.text.slice(0, 5)) + '</span>' : '') + '</div>' +
               (r.fee ? '<div><span class="fee-b ' + feeClass(r.fee) + '">' + esc(r.fee) + '</span></div>' : '<div></div>') +
@@ -2831,9 +2943,9 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       $('mrDCodeOk').addEventListener('change', function () { EDIT.rec.codeOk = this.checked; });
 
       ['mrQ', 'mrF', 'mrFD'].forEach(function (id) { $(id).addEventListener('input', function () { GROUP = ''; SHOWN = PAGE_SIZE; if (id !== 'mrQ') SEL = {}; renderStudents(); }); });
+      $('mrClear').addEventListener('click', function () { ['mrQ', 'mrF', 'mrFD'].forEach(function (id) { $(id).value = ''; }); GROUP = ''; SEL = {}; SHOWN = PAGE_SIZE; renderStudents(); });
       $('mrMore').addEventListener('click', function () { SHOWN += PAGE_SIZE; renderStudents(); });
       $('mrStats').addEventListener('click', function (e) {
-        if (e.target.closest('[data-clear]')) { $('mrQ').value = ''; $('mrFD').value = ''; GROUP = ''; SEL = {}; $('mrF').value = ''; SHOWN = PAGE_SIZE; renderStudents(); return; }
         const c = e.target.closest('[data-filter]'); if (!c) return;
         GROUP = ''; SEL = {}; $('mrF').value = c.dataset.filter; SHOWN = PAGE_SIZE; renderStudents();
       });
@@ -2843,7 +2955,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           const tr = e.target.closest('tr[data-key]'); const r = tr && BYKEY[tr.dataset.key];
           if (!r) return;
           const rec = clone(r.rec); rec.zaloOk = e.target.checked;
-          try { await saveRecs([rec]); if (EDIT && EDIT.s.key === rec.key) { EDIT.rec.zaloOk = rec.zaloOk; EDIT.orig = JSON.stringify(EDIT.rec); syncZalo(); } }
+          try { await saveRecs([rec]); if (EDIT && EDIT.s.key === rec.key) { EDIT.rec.zaloOk = rec.zaloOk; histSet('zaloOk', rec.zaloOk); EDIT.orig = JSON.stringify(EDIT.rec); syncZalo(); } }
           catch (err) { toast(err.message, 'error'); }
           return;
         }
@@ -2911,7 +3023,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         if (!recs.length) return 0;
         await saveRecs(recs);
         if (EDIT && keys.indexOf(EDIT.s.key) >= 0) {   // hồ sơ đang mở: đổi riêng ô này, phần đang sửa dở giữ nguyên
-          const o = JSON.parse(EDIT.orig); o.codeOk = on; EDIT.orig = JSON.stringify(o); EDIT.rec.codeOk = on; syncCode();
+          const o = JSON.parse(EDIT.orig); o.codeOk = on; EDIT.orig = JSON.stringify(o); EDIT.rec.codeOk = on; histSet('codeOk', on); syncCode();
         }
         if (on && recs.some(function (r) { return !(D.saved[r.key] || {}).codeOk; })) throw new Error('Apps Script chưa lưu được ô "Đã cấp mã". Hãy cập nhật MosReg.gs bản 2.5.');
         return recs.length;
@@ -2936,6 +3048,42 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       });
 
       /* ================= CHI TIẾT / SỬA HỌC VIÊN ================= */
+      /* ----- ↶ ↷ Hoàn tác, làm lại khi sửa hồ sơ (bản 5.1): chỉ trong lúc chưa lưu ----- */
+      let HIST = { list: [], at: 0, fld: '', t: 0 };
+      function histBtn() { $('mrDUndo').disabled = HIST.at < 1; $('mrDRedo').disabled = HIST.at >= HIST.list.length - 1; }
+      function histReset() { HIST = { list: EDIT ? [JSON.stringify(EDIT.rec)] : [], at: 0, fld: '', t: 0 }; histBtn(); }
+      // Ghi 1 bước nếu hồ sơ vừa đổi. Gõ liền tay trong cùng 1 ô thì gộp thành 1 bước
+      function histNote(fld) {
+        if (!EDIT || !HIST.list.length) return;
+        const j = JSON.stringify(EDIT.rec), now = Date.now();
+        if (j === HIST.list[HIST.at]) return;
+        if (fld && fld === HIST.fld && now - HIST.t < 1200 && HIST.at > 0 && HIST.at === HIST.list.length - 1) HIST.list[HIST.at] = j;
+        else { HIST.list = HIST.list.slice(Math.max(0, HIST.at - 99), HIST.at + 1).concat(j); HIST.at = HIST.list.length - 1; }
+        HIST.fld = fld || ''; HIST.t = now; histBtn();
+      }
+      // Phần lưu ngay ở danh sách bên trái (tích Zalo, đã cấp mã) thì không hoàn tác
+      function histSet(k, v) { HIST.list = HIST.list.map(function (j) { const o = JSON.parse(j); o[k] = v; return JSON.stringify(o); }); }
+      function histGo(n) {
+        histNote('');
+        const at = HIST.at + n; if (!EDIT || at < 0 || at >= HIST.list.length) return;
+        const f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : '', top = $('mrDBody').scrollTop;
+        HIST.at = at; HIST.fld = ''; EDIT.rec = JSON.parse(HIST.list[at]);
+        $('mrDSugMsg').textContent = '';
+        fillDetail(true); histBtn(); $('mrDBody').scrollTop = top;
+        const el = f && ROOT.querySelector('#mrDInfo [data-f="' + f + '"]'); if (el) { el.focus(); popOff(); }
+      }
+      $('mrDUndo').addEventListener('click', function () { histGo(-1); });
+      $('mrDRedo').addEventListener('click', function () { histGo(1); });
+      ['input', 'change', 'click'].forEach(function (ev) {
+        $('mrFormDetail').addEventListener(ev, function (e) { if (!e.target.closest('#mrDUndo, #mrDRedo')) histNote(ev === 'input' ? e.target.dataset.f || e.target.id : ''); });
+      });
+      ctx.on(document, 'keydown', function (e) {
+        const k = e.key.toLowerCase();
+        if (!EDIT || !(e.ctrlKey || e.metaKey) || e.altKey || (k !== 'z' && k !== 'y')) return;
+        if (e.target !== document.body && !(e.target.closest && e.target.closest('#mrFormDetail'))) return;
+        if (document.querySelector('.hoi-nen') || !$('mrFormDetail').offsetParent) return;
+        e.preventDefault(); histGo(k === 'y' || e.shiftKey ? 1 : -1);
+      });
       function isDirty() { return !!EDIT && JSON.stringify(EDIT.rec) !== EDIT.orig; }
       async function okToLeave() { return !isDirty() || await HOI.hoi('Thông tin của ' + (EDIT.rec.name || 'học viên') + ' có thay đổi CHƯA LƯU. Bỏ các thay đổi đó?'); }
       // Mở khung chi tiết bên phải (danh sách bên trái thu gọn)
@@ -2946,7 +3094,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         if (S.tab !== 'students') { S.tab = 'students'; }
         EDIT = { s: r.s, rec: clone(r.rec) };
         markRead([key]);
-        EDIT.orig = JSON.stringify(EDIT.rec);
+        EDIT.orig = JSON.stringify(EDIT.rec); histReset();
         $('mrDSugMsg').textContent = '';
         $('mrSplit').classList.add('open');
         $('mrFormDetail').classList.remove('hidden');
@@ -3030,9 +3178,13 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         if (k && BYKEY[k]) openDetail(k); else { closePanel(true); toast('Đã lưu. Đây là học viên cuối của danh sách đang lọc.', 'success'); }
       });
       function lichDKLine() {
-        $('mrDLichDK').innerHTML = 'Lịch đăng ký: <b>' + esc(EDIT.s.lichDK || '—') + '</b>' + (EDIT.rec.movedFrom ? ' · Đã dời từ: ' + esc(EDIT.rec.movedFrom) : '');
+        const side = EDIT.rec.side, used = usedCount(side, EDIT.s.key), cur = EDIT.rec.lich || '', list = [], hs = modeOf(side) === 'ngay' ? [''] : [' buổi sáng', ' buổi chiều', ''];
+        lichOf(side).forEach(function (e) { if (doiState(side, e.date, used).ok) hs.forEach(function (h) { list.push(e.date + h); }); });
+        if (cur && list.indexOf(cur) < 0) list.unshift(cur);
+        $('mrDLichDK').innerHTML = 'Lịch đăng ký: <select class="input" id="mrDLich" aria-label="Lịch đăng ký" title="Đổi sang ngày đang mở, web tự gợi ý ca"><option value="">Theo form: ' + esc(EDIT.s.lichDK || '(trống)') + '</option>' +
+          list.map(function (t) { return '<option value="' + esc(t) + '"' + (t === cur ? ' selected' : '') + '>Đổi sang: ' + esc(t) + '</option>'; }).join('') + '</select>' + (EDIT.rec.movedFrom ? ' · Đã dời từ: ' + esc(EDIT.rec.movedFrom) : '');
       }
-      function fillDetail() {
+      function fillDetail(keepBill) {
         const s = EDIT.s, rec = EDIT.rec, base = baseRec(s);
         $('mrDTitle').textContent = '👤 ' + (rec.name || '(chưa có tên)') + ' · ' + SIDES[rec.side];
         refreshFlags();
@@ -3044,8 +3196,9 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
             : '<input class="input' + (k === 'zalo' && rec.zaloOk ? ' zl-on' : '') + '" data-f="' + k + '" value="' + esc(rec[k]) + '"' + (k === 'dob' ? ' placeholder="dd/mm/yyyy"' : '') + '>';
           const diff = String(rec[k] || '') !== String(base[k] || '');
           const extra = k === 'zalo' ? '<label class="mr-zchk"><input type="checkbox" id="mrDZalo"' + (rec.zaloOk ? ' checked' : '') + '> đánh dấu</label>' : '';
-          return '<div class="field"><label>' + f[1] + extra + '</label>' + input + (diff ? '<div class="mr-orig">Gốc trên form: ' + esc(base[k] || '(trống)') + '</div>' : '') + '</div>';
-        }).join('');
+          return '<div class="field">' + (k === 'work' ? '<div class="tr-lb"><label>' + f[1] + '</label><button type="button" data-trauto title="Tự sửa ô này theo danh sách tên trường">🏫 Sửa tên trường</button></div>' : '<label>' + f[1] + extra + '</label>') + input + (diff ? '<div class="mr-orig">Gốc trên form: ' + esc(base[k] || '(trống)') + '</div>' : '') + '</div>';
+        }).join('') + '<div class="tr-hint" id="mrDTr"></div>';
+        trHint();
         $('mrDRetake').checked = !!rec.retake;
         $('mrDHidden').checked = !!rec.hidden;
         syncCode(); renderNoBill();
@@ -3055,7 +3208,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         $('mrDAmt').value = rec.bill === '' || rec.bill == null ? '' : rec.bill;
         $('mrDNote').value = rec.note || '';
         renderDFee();
-        renderBill();
+        if (!keepBill) renderBill();
       }
       function dateOpts(sel) {
         const list = lichOf(EDIT.rec.side);
@@ -3122,6 +3275,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         const olds = EDIT.rec.subs.filter(function (x) { return SUBJ[x.mon]; }).map(function (x) { return releaseSub(x, status); }).filter(Boolean);
         addNote(status + (olds.length ? ' (bỏ ca: ' + olds.join(', ') + ')' : ''));
         renderDSubs(); renderDFee(); refreshFlags(); lichDKLine();
+        histNote('');
         toast(status === CANCEL ? 'Đã đặt Hủy thi và bỏ hết ca. Bấm Lưu để ghi lại.' : 'Đã đặt Dời lịch và bỏ hết ca. Chọn ngày mới hoặc bấm 🪄 Gợi ý ca, rồi Lưu.', 'info');
       }
       $('mrDCancel').addEventListener('click', async function () { if (await HOI.hoi('Hủy thi TẤT CẢ môn và bỏ hết ca đã xếp của học viên này?')) setAll(CANCEL); });
@@ -3133,6 +3287,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         const k = e.target.dataset.f; if (!k) return;
         EDIT.rec[k] = e.target.value.trim();
         refreshFlags();
+        if (k === 'work') trHint();
       });
       $('mrDRetake').addEventListener('change', function () { EDIT.rec.retake = this.checked; refreshFlags(); });
       $('mrDHidden').addEventListener('change', function () { EDIT.rec.hidden = this.checked; refreshFlags(); });
@@ -3160,8 +3315,20 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         if (EDIT.rec.subs.length >= 3) return;
         EDIT.rec.subs.push({ mon: SUBJ.W19 ? 'W19' : Object.keys(SUBJ)[0], tt: 'L1', date: '', ca: '', ttThi: 'Thi lần đầu' }); renderDSubs(); renderDFee(); refreshFlags();
       });
+      // Đổi lịch đăng ký của bạn này: xếp lại ca theo lịch mới luôn (chưa lưu, bấm ↶ Hoàn tác được)
+      $('mrDLichDK').addEventListener('change', function (e) {
+        if (e.target.id !== 'mrDLich') return;
+        const nr = clone(EDIT.rec); nr.lich = e.target.value;
+        const ds = parseLichDK(dkOf(EDIT.s, nr)).map(function (c) { return findDate(nr.side, c); });
+        nr.subs.forEach(function (x) { if (x.ttThi !== CANCEL && x.date && ds.indexOf(x.date) < 0) { x.date = ''; x.ca = ''; } });
+        const p = planFor(EDIT.s, nr, nr.side, usedCount(nr.side, EDIT.s.key), { form: true, days: [], tt: true });
+        if (p && p.ok) EDIT.rec = p.rec; else EDIT.rec.lich = nr.lich;
+        renderDSubs(); renderDFee(); refreshFlags(); lichDKLine();
+        $('mrDSugMsg').innerHTML = !p ? 'Đã đổi lịch đăng ký, ca đang xếp vẫn đúng lịch. Bấm Lưu để ghi lại.'
+          : p.ok ? '🪄 Đã đổi lịch và xếp: <b>' + esc(p.text) + '</b>. Bấm Lưu để ghi lại.' : '⚠️ Đã đổi lịch đăng ký nhưng ' + esc(p.text.charAt(0).toLowerCase() + p.text.slice(1)) + '. Ca cũ giữ nguyên, bạn chọn tay ngày và ca nhé.';
+      });
       $('mrDSuggest').addEventListener('click', function () {
-        const p = planFor(EDIT.s, EDIT.rec, EDIT.rec.side, usedCount(EDIT.rec.side, EDIT.s.key));
+        const p = planFor(EDIT.s, EDIT.rec, EDIT.rec.side, usedCount(EDIT.rec.side, EDIT.s.key), { form: true, days: [], tt: true });
         if (!p) { $('mrDSugMsg').textContent = 'Các môn đã có ngày và ca (hoặc đã hủy). Muốn xếp lại: chọn "—" ở ngày rồi bấm Gợi ý.'; return; }
         if (!p.ok) { $('mrDSugMsg').innerHTML = '⚠️ ' + esc(p.text) + '. Bạn chọn tay ngày và ca nhé.'; return; }
         EDIT.rec = p.rec; renderDSubs(); renderDFee();
@@ -3176,7 +3343,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       });
       $('mrDReset').addEventListener('click', async function () {
         if (!await HOI.hoi('Lấy lại toàn bộ thông tin đúng như học viên điền trên form? (Ngày, ca, tiền bill, ghi chú, ẩn, thi lại cũng bị xóa)')) return;
-        EDIT.rec = baseRec(EDIT.s); fillDetail();
+        EDIT.rec = baseRec(EDIT.s); fillDetail(); histNote('');
       });
       $('mrFormDetail').addEventListener('submit', function (e) { e.preventDefault(); saveDetail($('mrDSave')); });
       async function saveDetail(btn) {
@@ -3213,7 +3380,8 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         });
       }
       // Sửa hồ sơ thì dòng tương ứng trong danh sách chính thức sửa theo (chỉ những ô vừa đổi). offMore: sửa thêm { mã dòng: { cột: giá trị } }
-      async function saveRecs(recs, offMore) {
+      // quiet: không đánh dấu đã đọc (dùng khi sửa tên trường hàng loạt)
+      async function saveRecs(recs, offMore, quiet) {
         const by = Object.assign({}, offMore || {});
         recs.forEach(function (n) {
           const r = BYKEY[n.key]; if (!r) return;
@@ -3230,11 +3398,11 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           D.saved = res.saved;
           if (res.official) D.official = res.official;
           else if (offSync.length) toast('Danh sách chính thức chưa đổi theo. Hãy dán MosReg.gs bản 3.1 và Triển khai → Phiên bản mới.', 'error');
-          markRead(recs.map(function (r) { return r.key; }));   // xếp ca, tích Zalo, ẩn... = đã đọc
+          if (!quiet) markRead(recs.map(function (r) { return r.key; }));   // xếp ca, tích Zalo, ẩn... = đã đọc
           renderAll();
           // Khung chi tiết đang mở đúng học viên vừa lưu (và chưa có sửa dở) -> hiện dữ liệu mới
           if (EDIT && !isDirty() && BYKEY[EDIT.s.key] && recs.some(function (r) { return r.key === EDIT.s.key; })) {
-            EDIT.rec = clone(BYKEY[EDIT.s.key].rec); EDIT.orig = JSON.stringify(EDIT.rec); fillDetail();
+            EDIT.rec = clone(BYKEY[EDIT.s.key].rec); EDIT.orig = JSON.stringify(EDIT.rec); histReset(); fillDetail();
           }
           return res;
         } catch (err) {
@@ -3244,32 +3412,365 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         }
       }
 
+      /* ================= 🏫 TÊN TRƯỜNG THEO DANH SÁCH CHUẨN (bản 5.0) =================
+       * Danh sách (tên đầy đủ + viết tắt) lưu ở thẻ "Hạng Mục" của wcb_data, cột S-T. Sửa ở ⚙️ Cài đặt chung → Tên trường, hoặc sửa thẳng trong Sheet.
+       * Chắc chắn = trùng tên (không kể hoa thường, dấu, "ĐH / Đại học", "TP.HCM / Thành phố Hồ Chí Minh") hoặc trùng viết tắt.
+       * Gần giống (thiếu chữ, 2 trường cùng khớp...) thì chỉ gợi ý, KHÔNG tự tích. */
+      let TR = null;            // [{ n: tên, v: viết tắt, k, ty, ab }], null = chưa tải được
+      // ✏️ Chữ học viên hay viết khác nhau: [cách viết không dấu, đổi thành]
+      const TR_WORDS = [['tp ho chi minh|tp hcmc?|tphcmc?|hcmc?', 'ho chi minh'], ['tp ha noi|hn', 'ha noi'], ['dhqg', 'dai hoc quoc gia'], ['dh', 'dai hoc'], ['hv', 'hoc vien'], ['cd', 'cao dang'], ['csii|cs ?2|co so ii', 'co so 2'], ['csi|cs ?1|co so i', 'co so 1']];
+      // ✏️ Chữ thừa, bỏ qua khi so tên
+      const TR_SKIP = 'sinh vien|thi sinh|dang hoc tai|dang hoc|thanh pho|truong|sv|ts|em|la|cua|va|tp|nam \\d';
+      function trFlat(t) { return TIM.gon(t).replace(/[^a-z0-9]+/g, ' ').trim(); }
+      function trKey(t) {
+        let x = ' ' + trFlat(t) + ' ';
+        const sub = function (re, to) { const g = new RegExp(' (?:' + re + ')(?= )', 'g'); x = x.replace(g, to ? ' ' + to : '').replace(/\s+/g, ' '); };
+        TR_WORDS.forEach(function (w) { sub(w[0], w[1]); });
+        sub(TR_SKIP, '');
+        const ty = (x.match(/ (dai hoc|hoc vien|cao dang)(?= )/) || [])[1] || '';
+        sub('dai hoc|hoc vien|cao dang', '');
+        return { ty: ty, w: x.trim() ? x.trim().split(' ') : [] };
+      }
+      function trPrep(list) {
+        return list.map(function (x) {
+          const k = trKey(x.n);
+          return { n: x.n, v: x.v, ty: k.ty, w: k.w, f: trFlat(x.n), ab: String(x.v || '').split(/[,;\/]/).map(function (a) { return trFlat(a).replace(/ /g, ''); }).filter(function (a) { return a.length > 1; }) };
+        });
+      }
+      // 2 chữ giống nhau, cho phép gõ sai 1 ký tự ở chữ dài (từ 5 ký tự)
+      function near1(a, b) {
+        if (a === b) return true;
+        if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
+        let i = 0; while (i < a.length && a[i] === b[i]) i++;
+        return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1);
+      }
+      function trHit(A, B) { const b = B.slice(); let n = 0; A.forEach(function (w) { const i = b.findIndex(function (y) { return near1(w, y); }); if (i >= 0) { b.splice(i, 1); n++; } }); return n; }
+      // Điểm giống nhau 0..1 (từ 0,98 = chắc chắn)
+      function trScore(q, x) {
+        if (q.f === x.f) return 1;
+        let s = 0;
+        if (q.w.length && x.w.length) {
+          const hit = trHit(q.w, x.w);
+          s = 2 * hit / (q.w.length + x.w.length);
+          if (s === 1) s = 0.99;
+          else if (hit === q.w.length) s = Math.max(s, 0.6);
+          if (q.ty && x.ty && q.ty !== x.ty) s -= 0.45;
+        }
+        if (x.ab.length) {
+          if (x.ab.indexOf(q.c) >= 0) return 0.99;
+          const ws = q.f.split(' '), i = ws.findIndex(function (w) { return x.ab.indexOf(w) >= 0; });
+          if (i >= 0) {
+            ws.splice(i, 1); const rest = trKey(ws.join(' '));
+            s = Math.max(s, trHit(rest.w, x.w) === rest.w.length && !(rest.ty && x.ty && rest.ty !== x.ty) ? 0.98 : 0.7);
+          }
+        }
+        return s;
+      }
+      function trQ(t) { const f = trFlat(t), k = trKey(t); return { f: f, c: f.replace(/ /g, ''), ty: k.ty, w: k.w }; }
+      function trRank(t) {
+        const q = trQ(t); if (!q.f || !TR) return [];
+        return TR.map(function (x) { return { x: x, s: trScore(q, x) }; }).filter(function (o) { return o.s >= 0.45; }).sort(function (a, b) { return b.s - a.s; });
+      }
+      // { state: 'ok' đã đúng | 'sure' chắc chắn | 'maybe' gần giống | 'none', n: tên chuẩn }
+      function trBest(t) {
+        t = String(t || '').trim();
+        if (TR && TR.some(function (x) { return x.n === t; })) return { state: 'ok', n: t };
+        const L = trRank(t);
+        if (!L.length) return { state: 'none', n: '' };
+        const top = L[0].s, dup = L.length > 1 && L[1].s >= 0.98 && top < 1;
+        return { state: top >= 0.98 && !dup ? 'sure' : 'maybe', n: L[0].x.n };
+      }
+      function trSet(list) { CACHE.truong = list || []; TR = trPrep(CACHE.truong); if (EDIT) trHint(); }
+      async function loadTruong(force) {
+        if (CACHE.truong && !force) { TR = trPrep(CACHE.truong); return; }
+        try { trSet((await WCB.call('mregTruongGet')).truong); }
+        catch (e) { if (!CACHE.truong) TR = null; }      // MosReg.gs cũ hơn 3.4
+      }
+      function trIn(n) { return !!TR && TR.some(function (x) { return x.n === n; }); }
+      // Chữ học viên điền là 1 từ viết tắt (UFM, Hutech...) thì lưu luôn làm viết tắt của tên mới
+      function trAbbr(t, n) { t = String(t || '').trim(); return /^[A-Za-zĐđ][A-Za-zĐđ0-9.\-]{1,11}$/.test(t) && t !== n && !trBest(t).n ? t : ''; }
+      async function trAdd(items) { const r = await WCB.call('mregTruongSave', { add: items }); trSet(r.truong); return r; }
+      // Bảng tên trường ngay dưới ô Nơi công tác trong hồ sơ
+      let TRX = null;           // { key, q } = đang mở cả danh sách, null = chỉ hiện vài tên gần giống
+      function trRows() {
+        const w = String(EDIT.rec.work || '').trim(), rk = trRank(w).map(function (o) { return o.x; }), near = rk.slice(0, 4);   // ✏️ 4 = số tên gần giống hiện sẵn
+        let L = near;
+        if (TRX) L = rk.concat(TR.filter(function (x) { return rk.indexOf(x) < 0; }).sort(function (a, b) { return a.n.localeCompare(b.n, 'vi'); }))
+          .filter(function (x) { return !TRX.q || TIM.khop(x.n + ' ' + (x.v || ''), TRX.q); });
+        return L.map(function (x) {
+          const now = x.n === w;
+          return '<button type="button" data-truse="' + esc(x.n) + '"' + (x === rk[0] ? ' class="top"' : '') + '><b>' + esc(x.n) + '</b>' + (x.v ? '<small>' + esc(x.v) + '</small>' : '') + '<i>' + (now ? '✓ Đang dùng' : 'Điền') + '</i></button>';
+        }).join('') || (TRX ? '<div class="bar">Không có tên nào khớp.</div>' : '');
+      }
+      function trHint() {
+        const el = $('mrDTr'); if (!el || !EDIT) return;
+        if (TRX && TRX.key !== EDIT.s.key) TRX = null;
+        const w = String(EDIT.rec.work || '').trim(), st = w && TR ? trBest(w).state : '', n = TR ? TR.length : 0;
+        el.classList.toggle('hidden', !TR);
+        if (!TR) return;
+        el.innerHTML = '<div class="bar">' +
+          (!n ? '<span>Danh sách trường đang trống.</span>' : st === 'ok' ? '<span style="color:#1f6b3d;font-weight:700">✓ Đúng tên trong danh sách</span>' : st === 'sure' || st === 'maybe' ? '<span>Tên gần giống, bấm để điền:</span>' : w ? '<span>Chưa thấy tên gần giống.</span>' : '<span>Chưa ghi trường.</span>') +
+          (n ? '<button type="button" data-trall>' + (TRX ? '▴ Thu gọn' : '▾ Xem cả danh sách (' + n + ')') + '</button>' : '') +
+          (w && st !== 'ok' ? '<button type="button" data-tradd title="Lưu vào Hạng Mục (cột S-T) để lần sau có gợi ý">➕ Lưu tên đang ghi vào danh sách</button>' : '') + '</div>' +
+          (TRX ? '<input class="input" id="mrDTrQ" placeholder="🔍 Tìm tên hoặc viết tắt, không cần dấu" value="' + esc(TRX.q) + '">' : '') +
+          '<div class="ds">' + (st === 'ok' && !TRX ? '' : trRows()) + '</div>';
+      }
+      function trFill(n) {
+        const i = ROOT.querySelector('#mrDInfo [data-f="work"]'); i.value = n; TRX = null;
+        i.dispatchEvent(new Event('input', { bubbles: true })); popOff();
+      }
+      $('mrDInfo').addEventListener('input', function (e) {
+        if (e.target.id !== 'mrDTrQ') return;
+        TRX.q = e.target.value.trim(); $('mrDTr').querySelector('.ds').innerHTML = trRows();
+      });
+      $('mrDInfo').addEventListener('keydown', function (e) {        // Enter trong ô tìm: điền tên đầu bảng, không lưu hồ sơ
+        if (e.target.id !== 'mrDTrQ' || e.key !== 'Enter') return;
+        e.preventDefault(); const b = $('mrDTr').querySelector('[data-truse]'); if (b && TRX.q) trFill(b.dataset.truse);
+      });
+      $('mrDInfo').addEventListener('click', async function (e) {
+        const use = e.target.closest('[data-truse]'), all = e.target.closest('[data-trall]'), auto = e.target.closest('[data-trauto]'), add = e.target.closest('[data-tradd]');
+        const n = String(EDIT.rec.work || '').trim();
+        if (use) trFill(use.dataset.truse);
+        else if (all) { TRX = TRX ? null : { key: EDIT.s.key, q: '' }; trHint(); }
+        else if (auto) {
+          if (!TR) { toast('Chưa đọc được danh sách trường. Hãy dán MosReg.gs bản 3.4 và Triển khai → Phiên bản mới.', 'error'); return; }
+          if (!TR.length) { toast('Danh sách trường đang trống. Hãy dán vào thẻ Hạng Mục cột S-T, hoặc Cài đặt chung → Tên trường.', 'error'); return; }
+          const b = trBest(n);
+          if (b.state === 'ok') toast('Tên trường đã đúng theo danh sách.', 'success');
+          else if (b.state === 'sure') { trFill(b.n); toast('Đã sửa thành: ' + b.n + '. Bấm Lưu để ghi lại.', 'success'); }
+          else {                 // chưa chắc chắn thì không tự điền, mở bảng cho chọn
+            if (b.state === 'none') { TRX = { key: EDIT.s.key, q: '' }; trHint(); }
+            $('mrDTr').scrollIntoView({ block: 'nearest' });
+            toast(b.state === 'maybe' ? 'Có tên gần giống nhưng chưa chắc chắn. Hãy bấm chọn trong bảng.' : 'Không nhận ra trường này. Hãy chọn trong danh sách.', 'info');
+          }
+        } else if (add) {
+          busy(add, true);
+          try { toast((await trAdd([{ n: n, v: trAbbr(EDIT.s.work, n) }])).message, 'success'); } catch (er) { toast(er.message, 'error'); busy(add, false); }
+        }
+      });
+
+      /* ----- Gợi ý khi gõ: dùng chung cho hồ sơ, danh sách chính thức, cửa sổ Tên trường ----- */
+      const TR_IN = '#mrDInfo [data-f="work"], #mrOffBody [data-work], #mrTrBody [data-trn]';
+      let POP = null;           // { el, input, i }
+      function popOff() { if (POP) { POP.el.remove(); POP = null; } }
+      function popList(t) {
+        const f = trFlat(t), c = f.replace(/ /g, '');
+        if (TR && TR.length) {
+          if (!f) return [];
+          const got = {}; trRank(t).forEach(function (o) { got[o.x.n] = o.s; });
+          return TR.map(function (x) {
+            const s = Math.max(got[x.n] || 0, x.ab.some(function (a) { return a.indexOf(c) === 0; }) ? 0.9 : 0, TIM.khop(x.f, f) ? 0.85 : 0);
+            return { n: x.n, v: x.v, s: s };
+          }).filter(function (o) { return o.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 8);
+        }
+        const n = {};             // chưa có danh sách: lấy các tên đang có trong file, tên nhiều bạn ghi lên trước
+        Object.keys(BYKEY || {}).forEach(function (k) { const w = String(BYKEY[k].rec.work || '').trim(); if (w && w !== t && f && TIM.khop(w, t)) n[w] = (n[w] || 0) + 1; });
+        return Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }).slice(0, 8).map(function (w) { return { n: w, v: '' }; });
+      }
+      function popOn(input) {
+        popOff();
+        const L = popList(input.value.trim()).filter(function (o) { return o.n !== input.value.trim(); });
+        if (!L.length) return;
+        const el = document.createElement('div'), b = input.getBoundingClientRect();
+        el.className = 'tr-pop';
+        el.innerHTML = L.map(function (o) { return '<div data-n="' + esc(o.n) + '">' + esc(o.n) + (o.v ? '<small>' + esc(o.v) + '</small>' : '') + '</div>'; }).join('');
+        document.body.appendChild(el);
+        const w = Math.min(Math.max(b.width, 300), window.innerWidth - 16), h = el.offsetHeight;
+        el.style.width = w + 'px'; el.style.left = Math.max(8, Math.min(b.left, window.innerWidth - w - 8)) + 'px';
+        el.style.top = (b.bottom + h + 8 > window.innerHeight && b.top > h ? b.top - h - 4 : b.bottom + 4) + 'px';
+        POP = { el: el, input: input, i: -1 };
+        el.addEventListener('mousedown', function (e) { const d = e.target.closest('[data-n]'); e.preventDefault(); if (d) popUse(d.dataset.n); });
+      }
+      function popUse(n) { const i = POP.input; popOff(); i.value = n; i.dispatchEvent(new Event('input', { bubbles: true })); popOff(); }
+      ctx.on(document, 'input', function (e) { if (e.target.matches && e.target.matches(TR_IN)) popOn(e.target); });
+      ctx.on(document, 'focusin', function (e) { if (e.target.matches && e.target.matches(TR_IN)) popOn(e.target); });
+      ctx.on(document, 'focusout', function (e) { if (POP && e.target === POP.input) popOff(); });
+      ctx.on(document, 'scroll', function (e) { if (POP && !POP.el.contains(e.target)) popOff(); }, true);
+      ctx.on(document, 'keydown', function (e) {
+        if (!POP || e.target !== POP.input) return;
+        const d = POP.el.children;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault(); POP.i = (POP.i + (e.key === 'ArrowDown' ? 1 : -1) + d.length) % d.length;
+          for (let i = 0; i < d.length; i++) d[i].classList.toggle('on', i === POP.i);
+          d[POP.i].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'Enter' && POP.i >= 0) { e.preventDefault(); popUse(d[POP.i].dataset.n); }
+        else if (e.key === 'Escape') { e.stopPropagation(); popOff(); }
+      }, true);
+
+      /* ----- Cửa sổ 🏫 Tên trường: sửa hàng loạt ----- */
+      let TF = null;            // { scope, list: [{ old, rows, state, n, on }] }
+      function trScopes() {
+        const live = function (r) { return !r.rec.hidden; };
+        const all = [].concat.apply([], sideIds().map(function (x) { return ROWS[x]; }));
+        const fd = $('mrFD').value, loc = $('mrF').value || $('mrQ').value.trim() || fd || GROUP;
+        const out = [];
+        if (Object.keys(SEL).length) out.push(['sel', 'Đang chọn', all.filter(function (r) { return SEL[r.s.key]; })]);
+        if (loc) out.push(['loc', 'Đang lọc' + (fd ? ' · ngày ' + fd.slice(0, 5) : ''), filtered()]);
+        out.push(['side', 'Cả ' + SIDES[S.side], ROWS[S.side].filter(live)]);
+        if (sideIds().length > 1) out.push(['all', 'Cả file', all.filter(live)]);
+        return out;
+      }
+      $('mrTruong').addEventListener('click', async function () {
+        if (EDIT && isDirty()) { toast('Hồ sơ ' + (EDIT.rec.name || 'đang mở') + ' có thay đổi chưa lưu. Bấm Lưu hoặc đóng hồ sơ trước.', 'error'); return; }
+        busy(this, true); await loadTruong(true); busy(this, false);      // đọc lại, phòng khi vừa sửa thẳng trong Google Sheet
+        if (!TR) { toast('Chưa đọc được danh sách trường. Hãy dán MosReg.gs bản 3.4 và Triển khai → Phiên bản mới.', 'error'); return; }
+        TF = { scope: trScopes()[0][0], view: lsGet('thk_mr_trv') === 'name' ? 'name' : 'each', list: [] };
+        trBuild();
+        openModal('mrMTr');
+      });
+      function trBuild() {
+        const by = {}, best = {}, sc = trScopes().find(function (x) { return x[0] === TF.scope; }) || trScopes()[0];
+        let ok = 0; TF.scope = sc[0];
+        sc[2].forEach(function (r) {
+          const o = String(r.rec.work || '').trim(), k = TF.view === 'each' ? r.s.key : '=' + o;
+          if (by[k]) { by[k].rows.push(r); return; }
+          const b = best['=' + o] || (best['=' + o] = trBest(o));
+          if (b.state === 'ok') { ok++; return; }
+          by[k] = { old: o, rows: [r], state: b.state, n: b.n, on: b.state === 'sure' };
+        });
+        const rank = { sure: 0, maybe: 1, none: 2 };
+        TF.ok = ok; TF.list = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return rank[a.state] - rank[b.state] || b.rows.length - a.rows.length || a.old.localeCompare(b.old, 'vi'); });
+        drawTr();
+      }
+      function drawTr() {
+        $('mrTrScope').innerHTML = '<b>Sửa cho:</b>' + trScopes().map(function (x) { return '<button type="button" data-trs="' + x[0] + '" class="' + (x[0] === TF.scope ? 'on' : '') + '">' + esc(x[1]) + ' (' + x[2].length + ')</button>'; }).join('');
+        const n = function (s) { return TF.list.filter(function (x) { return x.state === s; }).reduce(function (a, x) { return a + x.rows.length; }, 0); };
+        ROOT.querySelectorAll('#mrTrView [data-trv]').forEach(function (b) { b.classList.toggle('on', b.dataset.trv === TF.view); });
+        $('mrTrInfo').innerHTML = (TR.length ? '' : 'Danh sách trường đang trống. Gõ tên đúng vào ô Sửa thành rồi bấm ✔ Sửa, hoặc bấm <b>⚙️ Danh sách trường</b> để dán cả danh sách.<br>') + '✅ ' + TF.ok + ' bạn đã đúng · 🟢 ' + n('sure') + ' bạn nhận ra chắc chắn (tích sẵn) · 🟡 ' + n('maybe') + ' bạn gần giống, hãy xem rồi tích · ⚪ ' + n('none') + ' bạn không có trong danh sách';
+        $('mrTrBody').innerHTML = TF.list.map(function (x, i) {
+          const who = x.rows.slice(0, 3).map(function (r) { return r.rec.name; }).join(', ') + (x.rows.length > 3 ? '...' : '');
+          return '<tr class="' + x.state + '"><td><input type="checkbox" data-trc="' + i + '"' + (x.on ? ' checked' : '') + (x.n ? '' : ' disabled') + '></td>' +
+            '<td>' + (TF.view === 'each' ? '<b>' + esc(who) + '</b><div>' + (x.old ? esc(x.old) : '<i>(để trống)</i>') + '</div>' : (x.old ? esc(x.old) : '<i>(để trống)</i>') + '<div class="mr-note">' + x.rows.length + ' bạn: ' + esc(who) + '</div>') + '</td>' +
+            '<td><input class="input" autocomplete="off" data-trn="' + i + '" value="' + esc(x.n) + '" placeholder="Gõ tên hoặc viết tắt để tìm"></td>' +
+            '<td><button class="btn btn-ghost btn-sm" type="button" data-tr1="' + i + '"' + (x.n && x.n !== x.old ? '' : ' disabled') + ' title="Lưu ngay riêng dòng này">✔ Sửa</button></td></tr>';
+        }).join('') || '<tr><td colspan="4" class="mr-note">🎉 Mọi tên trường đã đúng danh sách.</td></tr>';
+        trBtn();
+      }
+      function trPick() { return TF.list.filter(function (x) { return x.on && x.n && x.n !== x.old; }); }
+      function trBtn() {
+        const p = trPick(), n = p.reduce(function (a, x) { return a + x.rows.length; }, 0), can = TF.list.filter(function (x) { return x.n; });
+        $('mrTrApply').textContent = '✔ Sửa tất cả (' + n + ' bạn đang tích)'; $('mrTrApply').disabled = !n;
+        $('mrTrAll').checked = can.length > 0 && can.every(function (x) { return x.on; });
+      }
+      $('mrTrScope').addEventListener('click', function (e) { const b = e.target.closest('[data-trs]'); if (b) { TF.scope = b.dataset.trs; trBuild(); } });
+      $('mrTrBody').addEventListener('change', function (e) { const i = e.target.dataset.trc; if (i != null) { TF.list[i].on = e.target.checked; trBtn(); } });
+      $('mrTrBody').addEventListener('input', function (e) {
+        const i = e.target.dataset.trn; if (i == null) return;
+        const x = TF.list[i], c = ROOT.querySelector('#mrTrBody [data-trc="' + i + '"]');
+        x.n = e.target.value.trim();
+        x.on = trIn(x.n);      // chọn đúng 1 tên trong danh sách thì tự tích
+        c.checked = x.on; c.disabled = !x.n; ROOT.querySelector('#mrTrBody [data-tr1="' + i + '"]').disabled = !x.n || x.n === x.old; trBtn();
+      });
+      $('mrTrAll').addEventListener('change', function () { const on = this.checked; TF.list.forEach(function (x) { x.on = on && !!x.n; }); drawTr(); });
+      $('mrTrView').addEventListener('click', function (e) { const b = e.target.closest('[data-trv]'); if (b) { TF.view = b.dataset.trv; lsSet('thk_mr_trv', TF.view); trBuild(); } });
+      async function trSave(pick, btn) {
+        const recs = [], add = [];
+        pick.forEach(function (x) {
+          x.rows.forEach(function (r) { const c = clone((BYKEY[r.s.key] || r).rec); c.work = x.n; recs.push(c); });
+          if ($('mrTrNew').checked && !trIn(x.n)) add.push({ n: x.n, v: trAbbr(x.old, x.n) });
+        });
+        if (!recs.length) return;
+        busy(btn, true, 'Đang lưu...');
+        let step = '';
+        try {
+          await saveRecs(recs, null, true);
+          pick.forEach(function (x) { x.old = x.n; });
+          if (add.length) { step = 'Đã sửa hồ sơ, nhưng chưa lưu được tên mới vào danh sách: '; await trAdd(add); }
+          toast('Đã sửa tên trường cho ' + recs.length + ' bạn.' + (add.length ? ' Đã thêm ' + add.length + ' tên vào danh sách.' : ''), 'success');
+        } catch (err) { toast(step + err.message, 'error'); if (!step) { busy(btn, false); trBtn(); return; } }
+        busy(btn, false);
+        // Giữ lại chữ đang gõ ở các dòng chưa lưu
+        const keep = {}; TF.list.forEach(function (x) { if (pick.indexOf(x) < 0) keep[x.rows[0].s.key] = x; });
+        trBuild();
+        TF.list.forEach(function (x) { const o = keep[x.rows[0].s.key]; if (o && o.old === x.old && o.n) { x.n = o.n; x.on = o.on; } });
+        drawTr();
+      }
+      $('mrTrApply').addEventListener('click', function () { trSave(trPick(), this); });
+      $('mrTrBody').addEventListener('click', function (e) { const b = e.target.closest('[data-tr1]'); if (b) trSave([TF.list[+b.dataset.tr1]], b); });
+      // Đọc danh sách dán vào: "Tên | Viết tắt", 2 cột từ Excel, "Tên (VT)" hoặc "Tên - VT"
+      function trParse(t) {
+        const seen = {}, out = [];
+        String(t).split(/\r?\n/).forEach(function (l) {
+          let c = l.split(/[\t|;]/).map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^\d+[.)]?$/.test(x); });
+          if (!c.length) return;
+          if (c.length === 1) {
+            c[0] = c[0].replace(/^\d+[.)]\s+/, '');
+            const m = c[0].match(/^(.*\S)\s*\(([^()]{2,20})\)$/) || c[0].match(/^(.*\S)\s+[-–:]\s+([A-ZĐ][A-ZĐ0-9.&]{1,7})$/);
+            if (m) c = [m[1], m[2]];
+          }
+          const n = c.slice().sort(function (a, b) { return b.length - a.length; })[0];      // cột dài nhất là tên đầy đủ
+          const v = c.filter(function (x) { return x !== n; }).join(', ');
+          if (/^(ten truong|ten day du|truong dai hoc|ten)( |$)/.test(trFlat(n)) && /viet tat|ky hieu|^ma/.test(trFlat(v))) return;   // hàng tiêu đề
+          if (!seen[n]) { seen[n] = 1; out.push({ n: n, v: v }); }
+        });
+        return out;
+      }
+      $('mrTrOpen').addEventListener('click', function () { closeModals(); openSet('truong'); });
+
       /* ================= GỢI Ý XẾP CA (nhiều học viên) ================= */
+      let SG = null;   // { side, pool, nSel, form, days: { ngày: 1 }, row: { khóa: ngày riêng }, un: { khóa: 1 = bỏ tích } }
       $('mrSuggest').addEventListener('click', function () {
         const rows = ROWS[S.side].filter(function (r) { return !r.rec.hidden; });
-        const keys = Object.keys(SEL);
-        const pool = keys.length ? rows.filter(function (r) { return SEL[r.s.key]; }) : rows.filter(function (r) { return !isSched(r); });
-        SUG = suggestMany(pool, S.side);
-        $('mrSugInfo').innerHTML = (keys.length ? 'Gợi ý cho <b>' + keys.length + '</b> học viên đang chọn.' : 'Gợi ý cho tất cả học viên <b>chưa xếp đủ</b> ở ' + SIDES[S.side] + ' (không gồm hàng đã ẩn).') +
-          ' Đúng buổi đã đăng ký, không vượt sức chứa. ' + (grouped(S.side) ? '<b>Dồn vào buổi / ngày đã có người</b> để đỡ thừa slot.'
-            : 'Ca <b>' + HARD_TIMES.join(', ') + '</b> dành cho bạn thi 2-3 môn (các ca sát nhau), bạn thi 1 môn vào ca khác trước. Dồn vào buổi đã có người để <b>đỡ thừa slot</b>.') +
-          '<br>✅ ' + SUG.filter(function (x) { return x.ok; }).length + ' xếp được · ⚠️ ' + SUG.filter(function (x) { return !x.ok; }).length + ' cần bạn tự xếp' +
-          (SUG.some(function (x) { return x.lone; }) ? ' · 🕐 ' + SUG.filter(function (x) { return x.lone; }).length + ' bạn 1 môn phải vào ca khó vì hết ca khác' : '') +
-          (SUG.placed ? '<div style="margin-top:6px"><b>Nếu áp dụng hết:</b>' + sugFill(SUG, S.side) + '</div>' : '');
-        $('mrSugBody').innerHTML = SUG.map(function (x, i) {
-          const r = BYKEY[x.s.key];
-          return '<tr><td>' + (x.ok ? '<input type="checkbox" data-sug="' + i + '" checked>' : '') + '</td>' +
-            '<td><b>' + esc(x.rec.name) + '</b> ' + (r && r.f.some(function (f) { return f.lv === 'p'; }) ? '<span title="Đang bị đánh dấu trùng">🟣</span>' : '') +
-              '<div style="font-size:11.5px">' + subChips(x.rec) + '</div></td>' +
-            '<td style="white-space:normal;max-width:260px;font-size:12px">' + esc(x.s.lichDK || '—') + '</td>' +
-            '<td style="font-size:12.5px">' + (x.ok ? '✅ ' + esc(x.text) + (x.lone ? ' <span class="mr-chip y">🕐 ca khó</span>' : '') : '<span style="color:#b45309">⚠️ ' + esc(x.text) + '</span>') + '</td></tr>';
-        }).join('') || '<tr><td colspan="4" class="mr-note">Không có học viên nào cần xếp.</td></tr>';
-        $('mrSugAll').checked = true;
+        const n = Object.keys(SEL).length;
+        SG = { side: S.side, nSel: n, form: true, days: {}, row: {}, un: {}, pool: n ? rows.filter(function (r) { return SEL[r.s.key]; }) : rows.filter(function (r) { return !isSched(r); }) };
+        drawSug();
         openModal('mrMSug');
+      });
+      function drawSug() {
+        const side = SG.side, used = usedCount(side);
+        // Ngày chọn thêm: ngày đang mở, còn hạn, còn slot (giống phần Dời ngày). Ngày không đạt vẫn hiện nhưng khóa
+        const days = lichOf(side).map(function (e) { return { date: e.date, st: doiState(side, e.date, used) }; }).filter(function (x) { return x.st.why !== 'đã thi'; });
+        const open = days.filter(function (x) { return x.st.ok; });
+        const all = open.map(function (x) { return x.date; }).filter(function (d) { return SG.days[d]; });
+        const tt = true;      // trạng thái luôn theo form đăng ký
+        SUG = suggestMany(SG.pool, side, function (key) {
+          const o = SG.row[key];
+          return o === 'form' ? { form: true, days: [], tt: tt } : o ? { form: false, days: [o], tt: tt } : { form: SG.form, days: all, tt: tt };
+        });
+        $('mrSugDays').innerHTML = '<b>Lịch đăng ký:</b><button type="button" data-sgf="1" class="' + (SG.form ? 'on' : '') + '">📝 Giữ như form</button><span class="mr-note">hoặc đổi tất cả sang:</span>' + days.map(function (x) {
+          return '<button type="button" data-sgd="' + esc(x.date) + '" class="' + (x.st.ok && SG.days[x.date] ? 'on' : '') + '"' + (x.st.ok ? '' : ' disabled') + ' title="' + esc(x.st.ok ? weekday(x.date) + ', ' + x.date : x.st.why) + '">' +
+            esc(shortDate(x.date)) + ' · ' + esc(x.st.ok ? (x.st.left === Infinity ? 'không giới hạn' : 'còn ' + x.st.left) : x.st.why) + '</button>';
+        }).join('');
+        const nOk = SUG.filter(function (x) { return x.ok; }).length, lone = SUG.filter(function (x) { return x.lone; }).length, nCx = SG.nSel ? SG.pool.filter(function (r) { return allCancel(r.rec); }).length : 0;
+        $('mrSugInfo').innerHTML = (SG.nSel ? '<b>' + SG.nSel + '</b> học viên đang chọn' : 'Học viên <b>chưa xếp đủ</b> ở ' + SIDES[side]) +
+          ' · ✅ ' + nOk + ' xếp được · ⚠️ ' + (SUG.length - nOk) + ' chưa xếp được' + (lone ? ' · 🕐 ' + lone + ' bạn 1 môn phải vào ca khó' : '') +
+          (SG.nSel && !SUG.length ? '<br>Các bạn này đã có đủ ngày và ca. Muốn đổi ngày thì lọc ngày đang thi rồi bấm <b>↪ Dời</b>.' : '') +
+          (nCx ? ' · ❌ ' + nCx + ' bạn đã hủy thi, không xếp' : '') +
+          (!SG.form ? '<br>Lịch đăng ký của bạn được tích sẽ đổi sang ngày mới. Lịch gốc trên form vẫn giữ để xem lại.' : '') +
+          (SUG.placed ? '<div style="margin-top:6px"><b>Nếu áp dụng hết:</b>' + sugFill(SUG, side) + '</div>' : '');
+        $('mrSugBody').innerHTML = SUG.map(function (x, i) {
+          const r = BYKEY[x.s.key], k = x.s.key, own = SG.row[k] || '';
+          const st = x.rec.subs.filter(function (y) { return SUBJ[y.mon]; }).map(function (y) { return esc(y.mon) + ': ' + esc(y.ttThi || TT[y.tt] || 'chưa rõ'); }).join(' · ');
+          return '<tr><td>' + (x.ok ? '<input type="checkbox" data-sug="' + i + '"' + (SG.un[k] ? '' : ' checked') + '>' : '') + '</td>' +
+            '<td><b>' + esc(x.rec.name) + '</b> ' + (r && has(r, 'p') ? '<span title="Đang bị đánh dấu trùng">🟣</span>' : '') +
+              '<div style="font-size:11.5px">' + subChips(x.rec) + '</div></td>' +
+            '<td style="max-width:230px;font-size:12px">' + (r && x.rec.lich !== r.rec.lich ? '<s style="opacity:.6">' + esc(dkOf(x.s, r.rec) || '—') + '</s><br>→ <b>' + esc(x.rec.lich) + '</b>' : esc(dkOf(x.s, x.rec) || '—')) + '</td>' +
+            '<td><select class="input" data-sgr="' + esc(k) + '" aria-label="Đổi lịch đăng ký của ' + esc(x.rec.name) + '"><option value="">Theo dòng trên</option><option value="form"' + (own === 'form' ? ' selected' : '') + '>Giữ như form</option>' +
+              open.map(function (d) { return '<option value="' + esc(d.date) + '"' + (own === d.date ? ' selected' : '') + '>' + esc(d.date) + '</option>'; }).join('') + '</select></td>' +
+            '<td style="font-size:12.5px">' + (x.ok ? '✅ ' + esc(x.text) + (x.lone ? ' <span class="mr-chip y">🕐 ca khó</span>' : '') : '<span style="color:#b45309">⚠️ ' + esc(x.text) + '</span>') + '<div class="mr-note">' + st + '</div></td></tr>';
+        }).join('') || '<tr><td colspan="5" class="mr-note">Không có học viên nào cần xếp.</td></tr>';
+        sugCount();
+      }
+      function sugCount() {
+        const c = Array.prototype.slice.call(ROOT.querySelectorAll('#mrSugBody [data-sug]')), n = c.filter(function (x) { return x.checked; }).length;
+        $('mrSugAll').checked = n > 0 && n === c.length;
+        $('mrSugApply').textContent = '✔ Áp dụng (' + n + ')';
+      }
+      $('mrSugDays').addEventListener('click', function (e) {
+        const b = e.target.closest('button'); if (!b || b.disabled) return;
+        if (b.dataset.sgf) { SG.form = true; SG.days = {}; }
+        else { if (SG.days[b.dataset.sgd]) delete SG.days[b.dataset.sgd]; else SG.days[b.dataset.sgd] = 1; SG.form = !Object.keys(SG.days).length; }
+        drawSug();
+      });
+      $('mrSugBody').addEventListener('change', function (e) {
+        const d = e.target.dataset;
+        if (d.sgr) { if (e.target.value) SG.row[d.sgr] = e.target.value; else delete SG.row[d.sgr]; drawSug(); return; }
+        if (d.sug) { const k = SUG[+d.sug].s.key; if (e.target.checked) delete SG.un[k]; else SG.un[k] = 1; sugCount(); }
       });
       $('mrSugAll').addEventListener('change', function () {
         const on = this.checked;
-        ROOT.querySelectorAll('#mrSugBody [data-sug]').forEach(function (c) { c.checked = on; });
+        ROOT.querySelectorAll('#mrSugBody [data-sug]').forEach(function (c) { c.checked = on; const k = SUG[+c.dataset.sug].s.key; if (on) delete SG.un[k]; else SG.un[k] = 1; });
+        sugCount();
       });
       $('mrSugApply').addEventListener('click', async function () {
         const recs = Array.prototype.filter.call(ROOT.querySelectorAll('#mrSugBody [data-sug]'), function (c) { return c.checked; })
@@ -3749,18 +4250,20 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       });
 
       /* ================= ⚙️ CÀI ĐẶT CHUNG (môn thi, lệ phí từng bên, hạn chốt, mẫu tin nhắn, trang tra cứu) ================= */
-      // 4 bước, làm lần lượt từ trên xuống. Chữ nhỏ dưới tên bước do setSum tự ghi
+      // 5 bước, làm lần lượt từ trên xuống. Chữ nhỏ dưới tên bước do setSum tự ghi
       const SET_TABS = [
         ['noi', 'Nơi thi & ca thi'],
         ['mon', 'Môn thi & lệ phí'],
         ['tin', 'Hạn chốt & tin nhắn'],
-        ['tc', 'Trang tra cứu']
+        ['tc', 'Trang tra cứu'],
+        ['truong', 'Tên trường']
       ];
       const SET_STEP = { ca: 'noi', phi: 'mon', goi: 'mon' };      // mục con nằm trong bước nào
       function setSum(k) {
         const d = SET.d, n = function (f) { return SET.ids.reduce(function (t, id) { return t + f(d.side[id]); }, 0); };
         const each = function (f) { return SET.ids.map(function (id) { return profTag(id).replace(/^Trường /, '') + ' ' + f(d.side[id]); }).join(' · '); };
         if (k === 'noi') return !d.hm ? 'Cần cập nhật Apps Script' : n(function (x) { return x.places.filter(function (p) { return p.name.trim(); }).length; }) + ' nơi thi · ' + d.ca.filter(function (t) { return t.trim(); }).length + ' ca';
+        if (k === 'truong') return d.truong == null ? 'Cần cập nhật Apps Script' : trParse(d.truong).length + ' trường';
         if (k === 'mon') return d.subs.filter(function (o) { return o.code.trim(); }).length + ' môn · lệ phí từng bên';
         if (k === 'tin') return 'Chốt trước: ' + each(function (x) { return (parseInt(x.days, 10) || 12) + ' ngày'; });
         return 'Phiếu chính thức: ' + each(function (x) { const v = parseInt(x.offDays, 10) || 0; return v ? v + ' ngày' : 'tắt'; });
@@ -3804,6 +4307,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         d.ttFee = (fee.length ? fee : ['Đủ lệ phí', 'Đã cọc', 'Chưa có', 'Đủ 1 môn', 'Đủ 2 môn', 'Chưa đủ cọc']).join('\n');
         d.ttThi = (thi.length ? thi : ['Thi lần đầu', 'Thi lại', MOVE, CANCEL]).join('\n');
         d.hm = !!res.hm;
+        d.truong = res.truong ? res.truong.map(function (x) { return x.n + (x.v ? ' | ' + x.v : ''); }).join('\n') : null;
         d.ca = ['', '', '', '', '', ''];
         ((res.hm && res.hm.cas) || []).forEach(function (t) { const m = String(t).match(/Ca\s*([1-6])\s*:?\s*(.*)/i); if (m) d.ca[m[1] - 1] = m[2].trim(); });
         d.langs = ((res.hm && res.hm.langs) || []).map(langSplit).filter(Boolean).map(function (x) { return { k: x[0], n: x[1] || LANG0[x[0]] || '' }; });
@@ -3852,6 +4356,13 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
             (X.web ? '<button class="btn btn-ghost btn-sm" type="button" data-sreset title="Bỏ môn và lệ phí đã cài trên web của bên này, đọc lại thẻ Hạng Mục">↺ Bên này dùng lại thẻ "Hạng Mục"</button>' : '') + '</div>';
       }
       const SET_VIEW = {
+        truong: function () {
+          if (SET.d.truong == null) return '<div class="alert alert-error" style="margin:0">Cần dán MosReg.gs bản 3.4 rồi Triển khai → Phiên bản mới thì mục này mới dùng được.</div>';
+          return head('Dùng để gợi ý và sửa Nơi công tác của học viên. Lưu ở Google Sheet wcb_data, thẻ <b>Hạng Mục</b>, cột <b>S-T</b>. Sửa thẳng trong Sheet cũng được.') +
+            '<div class="mr-set-g" style="grid-template-columns:1fr;margin-top:12px"><div><label>Mỗi dòng 1 trường: Tên đầy đủ | Viết tắt</label>' +
+            area('truong', 100000, 'style="min-height:300px;line-height:1.6" spellcheck="false" placeholder="Trường Đại học A | DHA&#10;Trường Đại học B | DHB, ĐH B&#10;Thí sinh tự do | tự do"') +
+            '<div class="mr-note">Có thể sao chép 2 cột từ Excel, Google Sheet rồi dán vào đây. Nhiều cách viết tắt thì ngăn bằng dấu phẩy. Không có viết tắt cũng được.</div></div></div>';
+        },
         noi: function () {
           if (!SET.d.hm) return HM_OLD;
           const id = SET.prof, b = 'side.' + id + '.places.';
@@ -4059,7 +4570,16 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       }
       $('mrSetSave').addEventListener('click', async function () {
         if (!SET) return;
-        const d = SET.d, subs = setSubs();
+        const d = SET.d, subs = setSubs(), d0 = JSON.parse(SET.orig);
+        // Chỉ sửa tên trường thì chỉ lưu tên trường, không đụng tới môn, lệ phí, hạn chốt
+        if (d.truong !== d0.truong && JSON.stringify(Object.assign({}, d, { truong: d0.truong })) === SET.orig) {
+          const L = trParse(d.truong), b1 = this;
+          if (!L.length && !await HOI.hoi('Xóa hết danh sách tên trường đang lưu?')) return;
+          busy(b1, true, 'Đang lưu...');
+          try { const r = await WCB.call('mregTruongSave', { all: L }); trSet(r.truong); SET.orig = JSON.stringify(SET.d); toast(r.message, 'success'); closeModals(); }
+          catch (er) { toast(er.message, 'error'); }
+          busy(b1, false); return;
+        }
         const bad = setCheck(subs);
         if (bad) { goSet(bad[1], bad[2]); toast(bad[0], 'error'); return; }
         const lines = function (t) { return t.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); };
@@ -4070,11 +4590,14 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           subs.forEach(function (o) { const f = o.fee[id], own = f.kind === 'rieng'; if (o.on[id]) open[o.code.trim().toUpperCase()] = { kind: f.kind, l1: own ? n1000(f.l1) : 0, tl: own ? n1000(f.tl) : 0 }; });
           sides[id] = Object.assign(tplData(id), { subs: open, pack: { l1: money3(x.pack.l1), tl: money3(x.pack.tl), dep: money3(x.pack.dep) }, off: { days: parseInt(x.offDays, 10) || 0, tips: tips === OFF_TIPS ? '' : tips } });
         });
+        const tOld = d0.truong, tNew = d.truong != null && d.truong !== tOld ? trParse(d.truong) : null;      // chỉ gửi danh sách trường khi có sửa
+        if (tNew && !tNew.length && !await HOI.hoi('Xóa hết danh sách tên trường đang lưu?')) return;
         const btn = this; busy(btn, true, 'Đang lưu...');
         try {
-          const r = await WCB.call('mregSetSave', { subjects: subs.map(function (o) { return { code: o.code.trim().toUpperCase(), name: o.name.trim(), kw: o.kw.trim() }; }),
+          const r = await WCB.call('mregSetSave', { truong: tNew, subjects: subs.map(function (o) { return { code: o.code.trim().toUpperCase(), name: o.name.trim(), kw: o.kw.trim() }; }),
             ttFee: lines(d.ttFee), ttThi: lines(d.ttThi), sides: sides, hm: d.hm ? hmData() : null, pub: { title: d.title, desc: d.desc } });
           SET.orig = JSON.stringify(SET.d);
+          if (tNew) trSet(tNew);
           toast(r.message + (D && S.fileId ? ' Đang tải lại file…' : ''), 'success'); closeModals();
           if (D && S.fileId) await reload(); else loadPub();
         } catch (er) { toast(setOld(er), 'error'); }
@@ -4397,13 +4920,6 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         $('mrOffSave').textContent = '💾 Lưu' + (n ? ' (' + n + ' thay đổi)' : '');
         $('mrOffSave').className = 'btn ' + (n ? 'btn-primary' : 'btn-ghost');      // có thay đổi thì nút sáng lên
       }
-      // Gợi ý khi gõ nơi công tác: các tên đang có trong file
-      function renderWorkList() {
-        const seen = {};
-        (D.official || []).forEach(function (o) { const t = String(o.cells[10] || '').trim(); if (t) seen[t] = 1; });
-        Object.keys(BYKEY).forEach(function (k) { const t = String(BYKEY[k].rec.work || '').trim(); if (t) seen[t] = 1; });
-        $('mrWorks').innerHTML = Object.keys(seen).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (t) { return '<option value="' + esc(t) + '"></option>'; }).join('');
-      }
       function renderOfficial() {
         renderYearBar();
         renderOffTodo();
@@ -4422,7 +4938,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         sel.value = dates.indexOf(keep) >= 0 ? keep : '';
         if (xu) { renderXuat(); return; }
         const nSel = Object.keys(OFFSEL).length;
-        offSaveBtn(); renderWorkList();
+        offSaveBtn();
         $('mrOffOut').classList.toggle('hidden', !nSel);
         $('mrOffOut').textContent = '⛔ Đẩy ' + nSel + ' học viên ra khỏi DS';
         if (!all.length) { $('mrOffBody').innerHTML = '<div class="mr-note">Chưa có ngày nào của ' + SIDES[S.side] + ' trong danh sách chính thức.' + ($('mrOffTodo').innerHTML ? ' Bấm <b>📋 Đưa … vào DS</b> ở trên để bắt đầu.' : ' Hãy xếp ca cho học viên ở tab <b>Học viên</b> trước.') + '</div>'; return; }
@@ -4456,7 +4972,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
                 '<td class="nm">' + m('name', esc(c[3])) + (r ? '' : ' <span class="mr-chip" title="Dòng nhập tay, không khớp học viên nào trong web">tay</span>') + '</td>' +
                 '<td>' + m('gender', esc(c[2])) + '</td><td>' + m('dob', esc([c[4], c[5], c[6]].filter(Boolean).join('/'))) + '</td>' +
                 '<td class="mono">' + m('cccd', esc(c[7])) + '</td><td class="sm">' + m('email', esc(c[8])) + '</td><td class="mono">' + m('phone', esc(c[9])) + '</td>' +
-                '<td><input class="input" list="mrWorks" data-work="' + esc(o.id) + '" value="' + esc(work) + '" title="' + esc(work) + '" style="padding:5px 8px;font-size:13px' + (wEd ? ';border-color:#f59e0b' : '') + '"></td>' +
+                '<td><input class="input" autocomplete="off" data-work="' + esc(o.id) + '" value="' + esc(work) + '" title="' + esc(work) + '" style="padding:5px 8px;font-size:13px' + (wEd ? ';border-color:#f59e0b' : '') + '"></td>' +
                 (apd ? X.mon.map(tag).join('') + '<td style="text-align:center">' + esc(X.ver) + '</td><td>' + m('lang', esc(c[11])) + '</td><td class="wrap sm" style="min-width:150px">' + esc(c[18]) + '</td>' :
                   '<td>' + m('lang', esc(c[11])) + '</td>' + c.slice(12, 18).map(tag).join('') + '<td>' + esc(c[18]) + '</td>') + '<td><input class="input" data-room="' + esc(o.id) + '" value="' + esc(room) + '" style="padding:5px 8px;font-size:13px' + (edited ? ';border-color:#f59e0b' : '') + '"></td>' +
                 '<td class="wrap sm" style="max-width:240px">' + esc(c[24]) + '</td>' +
