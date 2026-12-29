@@ -66,6 +66,9 @@
     .tk-subs li { display: grid; grid-template-columns: 132px 1fr; gap: 4px 14px; align-items: center; padding: 11px 14px; border-radius: 14px; background: #fff; border: 1px solid #dbe7f0; }
     .tk-subs .w { font-weight: 800; font-size: 16px; color: var(--tk); }
     .tk-subs .n { font-weight: 700; font-size: 16px; }
+    .tk-tag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #e0f2fe; color: #075985; }   /* ✏️ màu nhãn "Thi lần đầu" */
+    .tk-tag.tl { background: #ffedd5; color: #9a3412; }   /* ✏️ màu nhãn "Thi lại" */
+    .tk-sum { font-size: 17px; margin: 4px 4px 12px; } .tc-days small .tk-tag { font-size: 11.5px; } .tc-st.old { background: #e2e8f0; color: #475569; }
     .tk-place { font-size: 15px; line-height: 1.55; } .tk-place a { font-weight: 700; white-space: nowrap; }
     .tk-info { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 22px; font-size: 14.5px; }
     .tk-info b { overflow-wrap: anywhere; }
@@ -151,13 +154,26 @@
       /* ----- 🎫 Phiếu dự thi chính thức: hiện khi sắp tới ngày thi, thông tin lấy từ "Danh sách chính thức" -----
          ✏️ Có thể sửa các chữ hiện trên phiếu ngay trong đoạn này. */
       function leftText(n) { return n > 1 ? 'Còn ' + n + ' ngày' : n === 1 ? 'Ngày mai thi' : n === 0 ? 'Hôm nay thi' : 'Đã qua ngày thi'; }
+      // Nhãn Thi lần đầu / Thi lại cạnh từng môn
+      function kindTag(m) { return m.label ? ' <span class="tk-tag' + (m.tt === 'TL' ? ' tl' : '') + '">' + esc(m.label) + '</span>' : ''; }
+      // Bạn nào có từ 2 phiếu trở lên (thi 2 ngày, thi lại): hiện bảng tóm tắt lên đầu để không bỏ sót
+      function sumHtml(items) {
+        const by = {};
+        items.forEach(function (c) { if (c.off) { const k = c.off.name + '|' + c.off.cccd; (by[k] = by[k] || []).push(c.off); } });
+        return Object.keys(by).filter(function (k) { return by[k].length > 1; }).map(function (k) {
+          const L = by[k];
+          return '<div class="tc-item glass"><h2 class="tk-sum">📋 ' + esc(L[0].name) + ' có ' + L.length + ' phiếu dự thi</h2><ul class="tc-days" style="margin:0">' + L.map(function (x) {
+            return '<li><div><b>' + esc(x.weekday) + ', ' + esc(x.date) + (x.room ? ' · ' + esc(x.room) : '') + '</b>' + x.items.map(function (m) { return '<small>' + esc(m.when) + ' · ' + esc(m.name) + kindTag(m) + '</small>'; }).join('') + '</div><span class="tc-st' + (x.left < 0 ? ' old' : '') + '">' + leftText(x.left) + '</span></li>';
+          }).join('') + '</ul></div>';
+        }).join('');
+      }
       function ticketHtml(x, i) {
         const row = function (k, v) { return v ? '<div><small>' + k + '</small><b>' + esc(v) + '</b></div>' : ''; };
         const past = x.left < 0, map = /^https?:\/\//.test(x.map) ? x.map : '';
         return '<article class="tk glass' + (past ? ' past' : '') + '"><header class="tk-h"><div class="r"><span>✅ Thí sinh chính thức · ' + esc(x.area) + '</span><span class="tk-left">' + leftText(x.left) + '</span></div><h2>' + esc(x.name) + '</h2></header>' +
           '<div class="tk-b"><div class="tk-two"><div class="tk-box"><small>Ngày thi</small><b>' + esc(x.date) + '</b><small>' + esc(x.weekday) + '</small></div>' +
             (x.room ? '<div class="tk-box room"><small>Phòng thi</small><b>' + esc(x.room) + '</b></div>' : '<div class="tk-box wait"><small>Phòng thi</small><b>Sẽ cập nhật</b><small>Bạn xem lại trang này trước ngày thi</small></div>') + '</div>' +
-          '<section><h3>Môn thi</h3><ul class="tk-subs">' + x.items.map(function (m) { return '<li><div class="w">' + esc(m.when) + (m.time ? '<small>' + esc(m.time) + '</small>' : '') + '</div><div class="n">' + esc(m.name) + '</div></li>'; }).join('') + '</ul></section>' +
+          '<section><h3>Môn thi</h3><ul class="tk-subs">' + x.items.map(function (m) { return '<li><div class="w">' + esc(m.when) + (m.time ? '<small>' + esc(m.time) + '</small>' : '') + '</div><div class="n">' + esc(m.name) + kindTag(m) + '</div></li>'; }).join('') + '</ul></section>' +
           '<section class="tk-place"><h3>Địa điểm thi</h3><b>' + esc(x.area) + '</b><br>' + esc(x.address || 'Sẽ thông báo sau') + (map ? ' <a href="' + esc(map) + '" target="_blank" rel="noopener">📍 Mở bản đồ</a>' : '') + '</section>' +
           (past ? '' : '<section class="tk-tips"><h3>📌 Dặn dò trước khi thi</h3><ol>' + x.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></section>') +
           '<section><h3>Thông tin thí sinh</h3><div class="tk-info">' + row('Ngày sinh', x.dob) + row('Giới tính', x.gender) + row('Số CCCD', x.cccd) + row('Số điện thoại', x.phone) + row('Gmail', x.email) + row('Ngôn ngữ thi', x.lang) + row('Phân loại', x.kind) + '</div>' +
@@ -208,17 +224,18 @@
           if (!list.length) { $('tcRes').innerHTML = ''; msg(NOT_FOUND, 'info'); return; }
           if (!API) throw new Error('Trang chưa tải xong, vui lòng tải lại trang.');
           const items = [], news = [];
+          if (API.all) API.all(list).forEach(function (c) { items.push(c); });      // gom, bỏ trùng, xếp theo ngày
           list.forEach(function (d) {
             const cs = API.cards(d);
-            cs.forEach(function (c) { items.push(c); });
+            if (!API.all) cs.forEach(function (c) { items.push(c); });
             const h = API.news && cs.some(function (c) { return !c.off; }) ? newsHtml(API.news(d)) : '';   // chỉ có phiếu chính thức thì không nhắc hạn chốt nữa
             if (h && news.indexOf(h) < 0) news.push(h);
           });
           if (!items.length) { $('tcRes').innerHTML = ''; msg(NOT_FOUND, 'info'); return; }
           items.sort(function (a, b) { return !a.off - !b.off; });     // phiếu chính thức lên đầu
-          $('tcRes').innerHTML = items.map(function (c, i) {
+          $('tcRes').innerHTML = sumHtml(items) + items.map(function (c, i) {
             if (c.off) return ticketHtml(c.off, i);
-            return (c.rest ? '<h2 class="tk-rest">Các môn còn lại</h2>' : '') + '<div class="tc-item glass"><div class="tc-bar"><b>📄 ' + esc(c.rec.name || '') + '</b>' +
+            return (c.rest && !items.slice(0, i).some(function (y) { return y.rest; }) ? '<h2 class="tk-rest">Các môn còn lại</h2>' : '') + '<div class="tc-item glass"><div class="tc-bar"><b>📄 ' + esc(c.rec.name || '') + '</b>' +
               '<a class="btn btn-ghost btn-sm hidden" data-dl="' + i + '" download="thong-tin-thi-' + i + '.png">⬇ Tải ảnh</a></div>' +
               (c.warn || []).map(function (w) { return '<div class="tc-warn' + (w.miss ? ' x' : '') + '">' + (w.miss ? '⚠️ ' : '⏳ ') + esc(w.text) + '</div>'; }).join('') +
               '<ul class="tc-subs">' + (c.subs || []).map(function (x) { return '<li><div><b>' + esc(x.name) + '</b><small>' + esc(x.when) + '</small></div>' + (x.st ? badge(x.st.closed, x.st.text) : '') + '</li>'; }).join('') + '</ul>' +
