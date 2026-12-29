@@ -1,5 +1,5 @@
 /*********************************************************
- *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 5.2 — nút tự sửa tên trường và bảng danh sách trường ngay trong hồ sơ, Hoàn tác và Làm lại nằm cạnh tên học viên; tên trường lưu ở Hạng Mục cột S-T, sửa ở Cài đặt chung; đổi lịch đăng ký sang ngày đang mở rồi gợi ý ca; nút Hoàn tác, Làm lại trong hồ sơ; 🏫 sửa tên trường theo danh sách chuẩn (từng bạn, đang lọc, cả khu vực); nút Bỏ hết lọc; gợi ý xếp ca chọn được ngày khác, trạng thái theo form; tô nền ô học viên đã tích Zalo và ô bị trùng; ↪ tích chọn học viên hoặc cả ngày để dời sang ngày thi đang mở, còn hạn; Cài đặt chung xếp thành 5 bước; Cài đặt chung có thêm địa điểm thi, ca thi, ngôn ngữ; nút Sao chép ở Xuất danh sách; sửa Nơi công tác ngay trong danh sách chính thức, đồng bộ với hồ sơ học viên; 📤 Xuất danh sách kiểu New / Cũ ở tab DS chính thức; danh sách chính thức của APD theo mẫu cột riêng; thẻ file ở trang chủ gọn lại; ⚙️ Cài đặt chung cho Toàn quốc và APD, danh sách file chia theo bên, phiếu dự thi chính thức ở trang tra cứu; 📢 Tin lịch thi gửi nhóm Zalo, ngày đã chốt, quy tắc; tô màu đánh dấu học viên, báo học viên mới chưa đọc; Việc cần xử lý chỉ hiện việc còn thiếu; hồ sơ: đầu và cuối khung luôn hiện, chỉ phần giữa cuộn; khung Việc cần xử lý 6 bước ở cột phải, thu gọn được thành biểu tượng; gộp Lịch & ca với Ngày thi)
+ *  thk | MỤC: 📝 ĐĂNG KÝ THI MOS  (bản 5.3 — trang tra cứu ghi rõ Thi lần đầu / Thi lại từng môn, thí sinh thi 2 lần cùng môn hoặc 2 ngày đều hiện đủ; nút tự sửa tên trường và bảng danh sách trường ngay trong hồ sơ, Hoàn tác và Làm lại nằm cạnh tên học viên; tên trường lưu ở Hạng Mục cột S-T, sửa ở Cài đặt chung; đổi lịch đăng ký sang ngày đang mở rồi gợi ý ca; nút Hoàn tác, Làm lại trong hồ sơ; 🏫 sửa tên trường theo danh sách chuẩn (từng bạn, đang lọc, cả khu vực); nút Bỏ hết lọc; gợi ý xếp ca chọn được ngày khác, trạng thái theo form; tô nền ô học viên đã tích Zalo và ô bị trùng; ↪ tích chọn học viên hoặc cả ngày để dời sang ngày thi đang mở, còn hạn; Cài đặt chung xếp thành 5 bước; Cài đặt chung có thêm địa điểm thi, ca thi, ngôn ngữ; nút Sao chép ở Xuất danh sách; sửa Nơi công tác ngay trong danh sách chính thức, đồng bộ với hồ sơ học viên; 📤 Xuất danh sách kiểu New / Cũ ở tab DS chính thức; danh sách chính thức của APD theo mẫu cột riêng; thẻ file ở trang chủ gọn lại; ⚙️ Cài đặt chung cho Toàn quốc và APD, danh sách file chia theo bên, phiếu dự thi chính thức ở trang tra cứu; 📢 Tin lịch thi gửi nhóm Zalo, ngày đã chốt, quy tắc; tô màu đánh dấu học viên, báo học viên mới chưa đọc; Việc cần xử lý chỉ hiện việc còn thiếu; hồ sơ: đầu và cuối khung luôn hiện, chỉ phần giữa cuộn; khung Việc cần xử lý 6 bước ở cột phải, thu gọn được thành biểu tượng; gộp Lịch & ca với Ngày thi)
  *  - Danh sách file Google Sheet đăng ký (dán link → Duyệt → lưu lại)
  *  - Mở file: chia Hà Nội / TP.HCM; xem, đánh dấu lỗi, lọc trùng, sửa học viên;
  *    ẩn hàng; đánh dấu đăng ký thi lại; xem bill ngay trong web;
@@ -4009,16 +4009,43 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         for (let k = 0; k < 6; k++) {
           c[12 + k].split(',').map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (t) {
             const code = Object.keys(SUBJ).find(function (y) { return y.toUpperCase() === t.toUpperCase(); }) || '';
-            items.push({ code: code, name: code ? SUBJ[code] : t,
+            items.push({ code: code, k: k, name: code ? SUBJ[code] : t,
               when: mode === 'ca' ? 'Ca ' + (k + 1) : mode === 'buoi' ? UNIT_NAME[k < 3 ? 'SA' : 'CH'] : 'Trong ngày',
               time: mode === 'ca' ? (T['C' + (k + 1)] || '') : 'Giờ thi báo trên nhóm Zalo' });
           });
         }
         const day = dmy(toDate(c[1]));   // dòng nhập tay có thể ghi 3/1/2027
-        return { date: day, weekday: weekday(day), left: daysTo(day), name: c[3], gender: GENDER[c[2]] || c[2], dob: [c[4], c[5], c[6]].filter(Boolean).map(pad2).join('/'),
+        return { row: o.z || c.join('|'), date: day, weekday: weekday(day), left: daysTo(day), name: c[3], gender: GENDER[c[2]] || c[2], dob: [c[4], c[5], c[6]].filter(Boolean).map(pad2).join('/'),
           cccd: c[7], email: c[8], phone: /^\d{9}$/.test(c[9]) ? '0' + c[9] : c[9], work: c[10], lang: LANG[c[11]] || c[11], kind: c[18], room: c[19], items: items,
           area: place.name || SIDES[side] || c[0], address: place.address || '', map: place.map || '', tips: offTips(), side: side };
       }
+      /* Nối từng môn trong phiếu chính thức với đúng môn trong hồ sơ, để biết môn nào thi lần đầu, môn nào thi lại.
+       * 1 dòng danh sách chỉ nhận 1 môn: có 2 lần cùng môn mà danh sách mới có 1 thì lần còn lại vẫn hiện ở phiếu đăng ký.
+       * Trả về các môn đã có trong danh sách chính thức. */
+      function offMatch(offs, subs) {
+        const done = [];
+        const pass = function (ok) {
+          subs.forEach(function (x) {
+            if (done.indexOf(x) >= 0 || x.ttThi === CANCEL || !x.date) return;
+            offs.some(function (o) { return o.date === x.date && o.items.some(function (i) { if (i.sub || i.code !== x.mon || !ok(i, x)) return false; i.sub = x; done.push(x); return true; }); });
+          });
+        };
+        pass(function (i, x) { return i.k === Math.max(0, unitOrd(x.ca)); });     // đúng cả ca
+        pass(function () { return true; });                                        // cùng ngày, cùng môn, khác ca
+        // Dòng nhập tay ghi tên môn web không nhận ra: coi như đã có, không báo thiếu
+        subs.forEach(function (x) { if (done.indexOf(x) < 0 && offs.some(function (o) { return o.date === x.date && o.items.some(function (i) { return !i.code; }); })) done.push(x); });
+        offs.forEach(function (o) {
+          const l1 = /lần đầu/i.test(o.kind), tl = /thi lại/i.test(o.kind), seen = {};
+          o.items.forEach(function (i) {
+            const s = i.sub, p = i.code ? parseSubs(i.code, o.kind)[0] : null;
+            const n = o.items.filter(function (y) { return y.code === i.code; }).length, k = seen[i.code] = (seen[i.code] || 0) + 1;
+            i.tt = l1 !== tl ? (tl ? 'TL' : 'L1') : s && TT[s.tt] ? s.tt : (l1 && n > 1) ? (k === 1 ? 'L1' : 'TL') : (p && p.tt) || '';
+            i.label = TT[i.tt] || '';
+          });
+        });
+        return done;
+      }
+      function offRender(x) { return { off: x, rec: { name: x.name, cccd: x.cccd }, html: offCardHtml(x), text: offText(x) }; }
       function offCardHtml(x) {
         const kv = function (k, v) { return v ? '<span>' + k + '</span><b>' + esc(v) + '</b>' : ''; };
         const APP = { W: 'W', E: 'X', PP: 'P' };
@@ -4030,7 +4057,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
               '<div class="ic-box ic-place"><div class="ic-lab">Địa điểm thi · ' + esc(x.area) + '</div><b>' + esc(x.address || 'Sẽ thông báo sau') + '</b>' + (x.map ? '<div class="mp">📍 Bản đồ: ' + esc(x.map.replace(/^https?:\/\//, '')) + '</div>' : '') + '</div></div></div>' +
           '<div class="ic-sec">MÔN THI</div><div class="ic-subs">' + x.items.map(function (i) {
             const app = i.code ? appOf(i.code) : '', mos = !!MOS6[i.code];
-            return '<div class="ic-sub"><div class="hd"><div class="ic-ico ' + (mos ? app : 'AI') + '">' + (mos ? APP[app] : esc(String(i.code || i.name).slice(0, 2))) + '</div><div class="nm">' + esc(i.name) + '</div></div>' +
+            return '<div class="ic-sub"><div class="hd"><div class="ic-ico ' + (mos ? app : 'AI') + '">' + (mos ? APP[app] : esc(String(i.code || i.name).slice(0, 2))) + '</div><div class="nm">' + esc(i.name) + (i.label ? ' · ' + esc(i.label) : '') + '</div></div>' +
               '<div class="ic-ca"><div class="v">' + esc(i.when) + (i.time && modeOf(x.side) === 'ca' ? ' · ' + esc(i.time) : '') + '</div><div class="ic-small">' + (modeOf(x.side) === 'ca' ? esc(x.weekday) + ', ' + esc(x.date) : esc(i.time)) + '</div></div></div>';
           }).join('') + '</div>' +
           '<div class="ic-bot"><div class="ic-tip"><div class="tt">📌 DẶN DÒ TRƯỚC KHI THI</div>' + x.tips.map(function (t, k) { return '<p>' + (k + 1) + '. ' + esc(t) + '</p>'; }).join('') + '</div>' +
@@ -4038,7 +4065,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       }
       function offText(x) {
         return [OFF_TITLE, '', 'Họ và tên: ' + x.name, 'Ngày thi: ' + x.weekday + ', ' + x.date, 'Phòng thi: ' + (x.room || OFF_NOROOM), 'Nơi thi: ' + x.area + (x.address ? ' – ' + x.address : '')]
-          .concat(x.items.map(function (i) { return '- ' + i.name + ': ' + i.when + (i.time ? ' (' + i.time + ')' : ''); }), ['', 'Dặn dò:'], x.tips.map(function (t, k) { return (k + 1) + '. ' + t; })).join('\n');
+          .concat(x.items.map(function (i) { return '- ' + i.name + (i.label ? ' (' + i.label + ')' : '') + ': ' + i.when + (i.time ? ' (' + i.time + ')' : ''); }), ['', 'Dặn dò:'], x.tips.map(function (t, k) { return (k + 1) + '. ' + t; })).join('\n');
       }
       function copyCardImage(s, rec, btn) {
         return copyImage(cardHtml(s, rec), btn, 'Đã sao chép ảnh thông tin ' + (rec.name || 'học viên') + '. Dán (Ctrl + V) vào Zalo.');
@@ -5550,10 +5577,11 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
             const out = [], sd0 = d.side || sideIds()[0];
             const offs = (d.official || []).filter(function (o) { return offLive(o.cells[1]); }).map(function (o) { return offInfo(o, sd0); })
               .sort(function (a, b) { return (a.left < 0) - (b.left < 0) || (dkey(a.date) < dkey(b.date) ? -1 : 1); });   // ngày sắp thi trước, ngày đã thi xong sau
-            offs.forEach(function (x) { out.push({ off: x, rec: { name: x.name, cccd: x.cccd }, html: offCardHtml(x), text: offText(x) }); });
             // Môn đã nằm trong phiếu chính thức của đúng ngày đó thì không hiện lại ở phiếu đăng ký
             const listed = (d.offDates || []).map(function (t) { const n = toDate(t); return n ? dmy(n) : t; });   // ngày đã có danh sách chính thức
-            const done = function (x) { return offs.some(function (o) { return o.date === x.date && o.items.some(function (i) { return !i.code || i.code === x.mon; }); }); };
+            const all = []; sideIds().forEach(function (sd) { (ROWS[sd] || []).forEach(function (r) { r.rec.subs.forEach(function (x) { all.push(x); }); }); });
+            const had = offMatch(offs, all), done = function (x) { return had.indexOf(x) >= 0; };
+            offs.forEach(function (x) { out.push(offRender(x)); });
             sideIds().forEach(function (sd) { (ROWS[sd] || []).forEach(function (r) {
               const left = r.rec.subs.filter(function (x) { return !done(x); });
               if (offs.length && !left.some(function (x) { return SUBJ[x.mon] && x.ttThi !== CANCEL; })) return;
@@ -5568,6 +5596,33 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
                 }) });
             }); });
             return out;
+          },
+          /* Gom phiếu của MỌI kết quả (1 bạn có thể điền form 2 lần, vd đăng ký thi lại):
+             - Dòng danh sách trùng nhau chỉ hiện 1 lần; cùng người, cùng ngày, cùng phòng thì gộp chung 1 phiếu.
+             - Ngày sắp thi lên trước, ngày đã thi xuống sau, cuối cùng là phiếu đăng ký của các môn còn lại. */
+          all: function (list) {
+            const off = [], rest = [];
+            list.forEach(function (d) {
+              this.cards(d).forEach(function (c) {
+                if (!c.off) { rest.push(c); return; }
+                const x = c.off, id = function (y) { return [y.name.normalize('NFC').toLowerCase().replace(/\s+/g, ' '), y.cccd, y.date, y.area].join('|'); };
+                const same = off.filter(function (o) { return id(o.off) === id(x); });
+                const twin = same.find(function (o) { return o.off.rows.indexOf(x.row) >= 0; });
+                if (twin) {                     // đúng dòng này đã hiện: chỉ bổ sung nhãn còn thiếu
+                  x.items.forEach(function (i, n) { const t = twin.off.items.find(function (y) { return y.row === x.row && y.n === n; }); if (t && !t.label && i.label) { t.tt = i.tt; t.label = i.label; Object.assign(twin, offRender(twin.off)); } });
+                  return;
+                }
+                x.rows = [x.row]; x.items.forEach(function (i, n) { i.row = x.row; i.n = n; });
+                const to = same.find(function (o) { return o.off.room === x.room; });
+                if (!to) { off.push(c); return; }
+                const y = to.off;
+                y.rows.push(x.row); y.items = y.items.concat(x.items).sort(function (a, b) { return a.k - b.k; });
+                y.kind = y.kind === x.kind ? y.kind : [y.kind, x.kind].filter(Boolean).join(', ');
+                Object.assign(to, offRender(y));
+              });
+            }, this);
+            off.sort(function (a, b) { const p = a.off, q = b.off; return (p.left < 0) - (q.left < 0) || (dkey(p.date) < dkey(q.date) ? -1 : dkey(p.date) > dkey(q.date) ? 1 : Math.min.apply(null, p.items.map(function (i) { return i.k; })) - Math.min.apply(null, q.items.map(function (i) { return i.k; }))); });
+            return off.concat(rest);
           },
           // Ngày thi sắp tới (đã chốt / chưa) + quy tắc của khu vực trong kết quả tra cứu
           news: function (d) {
