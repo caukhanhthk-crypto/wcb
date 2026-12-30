@@ -1,5 +1,6 @@
 /*********************************************************
- *  thk | MỤC: 🔑 MÃ KÍCH HOẠT  (bản 2.0 — "Quầy cấp mã")
+ *  thk | MỤC: 🔑 MÃ KÍCH HOẠT  bản 3.0: tab Mã đã dùng, xem riêng 🔑 MOS và 📚 Ôn thi (cần MaMos.gs 2.0)
+ *    (bản 2.0 — "Quầy cấp mã")
  *  - 1 tab Cấp mã gộp Mã MOS + Nhóm khác (lọc bằng nút), mỗi môn hiện số mã còn lại
  *  - Phiếu cấp mã đứng cố định bên phải: môn đã chọn, Cấp cho, Cấp mã, tin nhắn gửi học viên
  *  - Cấp gần đây (thu hồi nhanh), Tồn kho dạng bảng, Lịch sử cấp
@@ -106,6 +107,9 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
 @media (max-width: 1000px) { .mk-grid { grid-template-columns: 1fr; } .ticket { position: static; max-height: none; } }
 @media (max-width: 600px) { .set-row { grid-template-columns: 1fr; gap: 4px; } .mk-tabs { gap: 14px; overflow-x: auto; } }
 
+.mk-cat { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; background: #fff8e1; border: 1px solid #f0dca6; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
+.mk-cat.hidden { display: none; }
+
 /* ----- Khung dựng ảnh tin nhắn mẫu (ẩn ngoài màn hình) ----- */
 #shareCard {
   position: fixed; left: -10000px; top: 0; width: 620px; padding: 22px;
@@ -121,7 +125,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
 <div class="mk-tabs" role="tablist">
   <button class="mk-tab active" type="button" data-view="issue">🔑 Cấp mã</button>
   <button class="mk-tab" type="button" data-view="stock">📦 Tồn kho <span class="mk-pill r hidden" id="lowDot"></span></button>
-  <button class="mk-tab" type="button" data-view="history">🕘 Lịch sử cấp</button>
+  <button class="mk-tab" type="button" data-view="history">🗄 Mã đã dùng</button>
 </div>
 
 <!-- Báo khi Apps Script chưa cập nhật bản mới -->
@@ -144,7 +148,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
     </div>
     <div id="pickArea"></div>
     <div class="card glass mk-recent">
-      <div class="hd"><b>Cấp gần đây</b><span style="flex:1"></span><button class="mk-link" type="button" data-view-go="history">Xem tất cả lịch sử →</button></div>
+      <div class="hd"><b>Cấp gần đây</b><span style="flex:1"></span><button class="mk-link" type="button" data-view-go="history">Xem tất cả mã đã dùng →</button></div>
       <div class="table-wrap"><table>
         <thead><tr><th>Mã</th><th>Môn</th><th>Cấp cho</th><th>Thời gian</th><th>Người cấp</th><th>Thao tác</th></tr></thead>
         <tbody id="recentBody"><tr><td colspan="6" style="text-align:center;padding:16px;color:var(--text-soft)">Đang tải...</td></tr></tbody>
@@ -184,8 +188,13 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
 
 <!-- ===== LỊCH SỬ CẤP ===== -->
 <div class="card glass hidden" id="vHistory">
-  <div class="card-title">Lịch sử cấp</div>
-  <div class="card-sub">Mã đã cấp là ô tô vàng nghệ trong thẻ "mã mos". Mới nhất ở trên.</div>
+  <div class="card-title">Mã đã dùng</div>
+  <div class="card-sub">Cất ở thẻ "mã đã dùng" trong wcb_data, rê chuột vào từng ô để xem ghi chú. Mới nhất ở trên.</div>
+  <div class="mk-cat hidden" id="catBox"><span id="catTxt"></span><button class="btn btn-primary btn-sm" id="catBtn" type="button">🗄 Cất gọn</button></div>
+  <div class="mk-tools" id="benBox">
+    <button class="mk-chip on" type="button" data-ben="mos">🔑 MOS <span id="nMos"></span></button>
+    <button class="mk-chip" type="button" data-ben="onthi">📚 Ôn thi <span id="nOnThi"></span></button>
+  </div>
   <div class="toolbar">
     <input class="input" id="hSearch" placeholder="🔍 Tìm theo mã, người nhận, người cấp...">
     <select class="input" id="hSubject" aria-label="Lọc môn"></select>
@@ -194,7 +203,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>Mã</th><th>Môn</th><th>Cấp cho</th><th>Thời gian</th><th>Người cấp</th><th>Thao tác</th></tr>
+        <tr><th>Mã</th><th>Môn</th><th>Cấp cho</th><th>Thời gian</th><th>Người cấp</th><th id="hCot6">Thao tác</th></tr>
       </thead>
       <tbody id="hBody">
         <tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-soft)">Đang tải...</td></tr>
@@ -373,7 +382,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
         // Tương thích khi Apps Script còn bản cũ (chưa có nhóm, chỉ có 1 tin nhắn mẫu)
         if (!mos.guides) mos.guides = { 'MOS': mos.guide || '', 'Khác': '' };
         (mos.subjects || []).forEach(function (s) { if (!s.group) s.group = /\bMOS\b/i.test(s.name) ? G_MOS : G_OTHER; });
-        document.getElementById('verAlert').classList.toggle('hidden', !!mos.version);
+        document.getElementById('verAlert').classList.toggle('hidden', parseFloat(mos.version) >= 2);
         MOS = mos;
         CACHE.mos = mos;
         renderLow();
@@ -499,7 +508,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
         };
         const hs = document.getElementById('hSubject');
         const keep = hs.value;
-        hs.innerHTML = '<option value="">Tất cả môn</option>' +
+        if (BEN !== 'onthi') hs.innerHTML = '<option value="">Tất cả môn</option>' +
           '<optgroup label="Mã MOS">' + optsOf(G_MOS) + '</optgroup>' +
           '<optgroup label="Nhóm khác">' + optsOf(G_OTHER) + '</optgroup>';
         hs.value = keep;
@@ -636,20 +645,59 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
       });
 
       /* ---------- Lịch sử ---------- */
+      let BEN = CACHE.ben || 'mos';            // đang xem kho: 'mos' hoặc 'onthi'
+      function khoRows() { return BEN === 'onthi' ? CACHE.onthi || [] : MOS.history; }
+      // Mã Ôn thi chỉ tải khi bấm xem, để mục này mở nhanh
+      async function loadOnThi() {
+        try { CACHE.onthi = (await WCB.call('khoOnThi')).rows; }
+        catch (err) { CACHE.onthi = CACHE.onthi || []; toast(/không hợp lệ/i.test(err.message) ? 'Hãy cập nhật MaMos.gs bản 2.0 trong Apps Script.' : err.message, 'error'); }
+        renderHSubject(); renderHistory();
+      }
+      function renderHSubject() {
+        if (BEN !== 'onthi') { renderSubjectSelects(); return; }
+        const hs = document.getElementById('hSubject'), keep = hs.value, co = {};
+        khoRows().forEach(function (h) { co[h.subject] = 1; });
+        hs.innerHTML = '<option value="">Tất cả môn</option>' + Object.keys(co).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+        hs.value = co[keep] ? keep : '';
+      }
+      document.getElementById('benBox').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-ben]'); if (!b || b.dataset.ben === BEN) return;
+        BEN = CACHE.ben = b.dataset.ben; SHOWN = PAGE;
+        document.getElementById('hSubject').value = '';
+        renderHSubject(); renderHistory();
+        if (BEN === 'onthi') loadOnThi();
+      });
+      document.getElementById('catBtn').addEventListener('click', async function () {
+        const btn = this;
+        busy(btn, true, 'Đang cất...');
+        try { const res = await WCB.call('mosCatGon'); busy(btn, false); apply(res.mos); toast(res.message, 'success'); }
+        catch (err) { busy(btn, false); toast(err.message, 'error'); }
+      });
       function filteredHistory() {
         const q = document.getElementById('hSearch').value.trim();
         const sub = document.getElementById('hSubject').value;
-        return MOS.history.filter(function (h) {
+        return khoRows().filter(function (h) {
           if (sub && h.subject !== sub) return false;
-          return TIM.khop(h.code + ' ' + h.to + ' ' + h.by + ' ' + h.subject + ' ' + h.time, q);
+          return TIM.khop(h.code + ' ' + h.to + ' ' + h.by + ' ' + h.subject + ' ' + h.time + ' ' + (h.dot || ''), q);
         });
       }
       function renderHistory() {
         const list = filteredHistory();
-        const body = document.getElementById('hBody');
+        const body = document.getElementById('hBody'), n = MOS.chuaCat || 0;
+        document.querySelectorAll('[data-ben]').forEach(function (b) { b.classList.toggle('on', b.dataset.ben === BEN); });
+        document.getElementById('nMos').textContent = MOS.history.length || '';
+        document.getElementById('nOnThi').textContent = CACHE.onthi ? CACHE.onthi.length : '';
+        document.getElementById('hCot6').textContent = BEN === 'onthi' ? 'Đợt' : 'Thao tác';
+        document.getElementById('catBox').classList.toggle('hidden', !n || BEN === 'onthi');
+        document.getElementById('catTxt').innerHTML = 'Còn <b>' + n + '</b> mã đã cấp nằm lẫn trong thẻ "mã mos".';
+        if (BEN === 'onthi' && !CACHE.onthi) {
+          body.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-soft)">Đang tải...</td></tr>';
+          document.getElementById('moreRow').classList.add('hidden');
+          return;
+        }
         if (!list.length) {
           body.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-soft)">' +
-            (MOS.history.length ? 'Không có mã nào khớp với tìm kiếm.' : 'Chưa cấp mã nào.') + '</td></tr>';
+            (khoRows().length ? 'Không có mã nào khớp với tìm kiếm.' : 'Chưa cấp mã nào.') + '</td></tr>';
           document.getElementById('moreRow').classList.add('hidden');
           return;
         }
@@ -668,12 +716,12 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
           '<td class="wrap">' + (h.to ? esc(h.to) : faint) + '</td>' +
           '<td>' + (h.time ? esc(h.time) : faint) + '</td>' +
           '<td>' + (h.by ? esc(h.by) : faint) + '</td>' +
-          '<td><div class="actions">' +
+          (h.dot !== undefined ? '<td class="wrap">' + esc(h.dot) + '</td></tr>' : '<td><div class="actions">' +
             '<button class="btn btn-ghost btn-sm" type="button" data-act="copy"' + key + ' title="Sao chép mã + tin nhắn mẫu">📋</button>' +
             '<button class="btn btn-warn btn-sm" type="button" data-act="revoke"' + key + '>↩ Thu hồi</button>' +
             (withDelete ? '<button class="btn btn-danger btn-sm" type="button" data-act="delete"' + key + '>🗑 Xóa</button>' : '') +
           '</div></td>' +
-        '</tr>';
+        '</tr>');
       }
       /* ✏️ Có thể sửa: số lần cấp gần đây hiện dưới danh sách môn */
       const RECENT_N = 5;
@@ -718,6 +766,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
         const btn = this;
         busy(btn, true);
         await load();
+        if (BEN === 'onthi') await loadOnThi();
         busy(btn, false);
         toast('Đã tải lại dữ liệu.', 'info');
       });
@@ -822,6 +871,7 @@ textarea.input { resize: vertical; min-height: 120px; line-height: 1.55; font-si
       /* ---------- Khởi động ---------- */
       if (CACHE.mos) apply(CACHE.mos);   // hiện ngay dữ liệu lần trước
       load();                            // rồi cập nhật mới nhất
+      if (BEN === 'onthi') { renderHSubject(); loadOnThi(); }
     }
   });
 })();
