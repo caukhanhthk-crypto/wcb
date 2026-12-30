@@ -2,6 +2,7 @@
  *  thk | CÔNG VIỆC: 📚 ÔN THI SINH VIÊN  – bản 4.1
  *  Màn đầu : các đợt (thẻ) + 3 nút dùng chung 📚 Môn học & mã · 📖 Hướng dẫn & mẫu mail · ✋ Cấp tay
  *  Mở 1 đợt: 🧾 Chờ duyệt (1 nút = cấp mã + quyền tài liệu + gửi mail) · 👥 Học viên (chưa gửi nằm trên cùng) · 🚫 Đã loại
+ *  (4.2) Nút 🔌 Kết nối script trên thanh tiêu đề, dùng chung cho mọi đợt, báo đợt nào xóa được, cần OnThi.gs 2.3
  *  (4.1) Tách script khỏi file đợt để xóa được đợt cũ (hướng dẫn mục 13), cần OnThi.gs 2.2
  *  (4.0) KHO CHUNG: môn học + mã kích hoạt nằm ở wcb_data, dùng cho mọi đợt. Thêm đợt mới chỉ cần dán link Form / Sheet câu trả lời
  *        (cần OnThi.gs 2.0, MaMos.gs 2.0, CapQuyenTaiLieu.gs 4.0)
@@ -29,7 +30,7 @@
  *********************************************************/
 (function () {
   const NEED = '4.0';   // phiên bản CapQuyenTaiLieu.gs cần có
-  const WEB_VER = '4.1';
+  const WEB_VER = '4.2';
   const STORE_DOT = 'thk_ot_dot';   // đợt dùng gần nhất cho Cấp tay / Môn học
   const STORE_ARC = 'thk_ot_arc';
   const STORE_MAIL = 'thk_ot_mail'; // có gửi mail ngay sau khi cấp không ('0' = không)
@@ -62,7 +63,7 @@
         <li>Trên web: <b>＋ Thêm đợt</b> → dán link Sheet (hoặc link sửa Form) → <b>🔍 Đọc Form</b>.</li>
         <li>Kiểm tra các cột web tự nhận, xem môn nào trên Form chưa có trong kho → <b>✔ Tạo đợt</b>.</li></ol>
       <p>Web tự tạo sheet Duyệt, Cấp phát. Mục nào Form không hỏi thì web thêm cột ở cuối sheet câu trả lời, có chữ <b>(thk)</b>.</p>
-      <div class="note">Mục 3 đến 6 bên dưới chỉ dùng khi kết nối script lần đầu, hoặc đợt kiểu cũ có script riêng.</div>`],
+      <div class="note">Mục 3 đến 6 bên dưới chỉ dùng khi kết nối script lần đầu, hoặc khi đổi sang script khác.</div>`],
     ['script', '3. Dán script vào file Sheet', `
       <ol><li>Mở file Sheet (bằng gmail chủ tài liệu) → <b>Tiện ích mở rộng → Apps Script</b>.</li>
         <li>Xóa hết code cũ trong file <code>Mã.gs</code> → dán code <b>CapQuyenTaiLieu.gs bản ${NEED}</b> → bấm 💾 <b>Lưu</b>.</li>
@@ -74,7 +75,7 @@
       <ol><li>Trong file Sheet: menu <b>Anh The Time → 6. Kết nối web thk</b>.</li>
         <li>Nếu đã có mã: bấm <b>YES</b> để xem lại mã cũ (bấm <b>NO</b> chỉ khi muốn tạo mã mới vì lộ mã).</li>
         <li>Bôi đen dãy ký tự sau chữ <b>MÃ KẾT NỐI</b> → <b>Ctrl + C</b>.</li></ol>
-      <div class="warn">⚠️ Không gửi mã kết nối cho người khác. Tạo mã mới thì phải vào web <b>⚙️ Kết nối</b> dán mã mới.</div>`],
+      <div class="warn">⚠️ Không gửi mã kết nối cho người khác. Tạo mã mới thì phải vào web <b>🔌 Kết nối script</b> dán mã mới.</div>`],
     ['trien-khai', '5. Lấy link Ứng dụng web (/exec)', `
       <ol><li>Trong Apps Script: <b>Triển khai → Tác vụ triển khai mới</b>.</li>
         <li>Bấm ⚙️ cạnh "Chọn loại" → <b>Ứng dụng web</b>.</li>
@@ -82,13 +83,11 @@
         <li>Bấm <b>Triển khai</b> → nếu hỏi quyền thì <b>Cho phép</b>.</li>
         <li>Chép <b>URL ứng dụng web</b> (dạng <code>https://script.google.com/macros/s/…/exec</code>).</li></ol>
       <div class="warn">⚠️ Không dùng link kết thúc bằng <code>/dev</code>. Chỉ làm "Tác vụ triển khai mới" <b>1 lần</b> cho mỗi file; lần sau cập nhật thì xem mục 7.</div>`],
-    ['them-dot', '6. Kết nối đợt kiểu cũ', `
-      <ol><li>Vào <b>📚 Ôn thi sinh viên</b> → <b>＋ Thêm đợt</b> → <b>Kết nối kiểu cũ</b>.</li>
-        <li><b>Tên đợt</b>: tên dễ nhận ra, vd "Ôn thi SV APD Đợt 4 HK1 2026-2027".</li>
-        <li><b>Link file Google Sheet</b>: chép thanh địa chỉ khi mở file Sheet.</li>
+    ['them-dot', '6. Kết nối script với web', `
+      <ol><li>Vào <b>📚 Ôn thi sinh viên</b> → bấm <b>🔌 Kết nối script</b> trên thanh tiêu đề.</li>
         <li><b>Link Ứng dụng web</b>: link <code>/exec</code> ở mục 5. <b>Mã kết nối</b>: mã ở mục 4.</li>
-        <li>Bấm <b>✔ Lưu &amp; kiểm tra</b>. Đúng thì đợt hiện thành 1 thẻ, bấm <b>Mở</b> để làm việc.</li></ol>
-      <p>Sửa lại sau: bấm ⚙️ trên thẻ đợt (để trống ô mã = giữ mã cũ). Đợt đã xong: bấm 🗄 <b>Cất gọn</b>.</p>`],
+        <li>Bấm <b>✔ Lưu &amp; kiểm tra</b>. Mọi đợt dùng chung kết nối này, chỉ làm 1 lần.</li></ol>
+      <p>Trong cửa sổ đó, web ghi rõ <b>gmail đang gửi mail</b> và <b>script nằm ở file nào</b>, để biết file đợt nào xóa được. Nút ⚙️ trên thẻ đợt chỉ để sửa tên và link Sheet của đợt.</p>`],
     ['cap-nhat', '7. Khi web báo cần cập nhật script', `
       <p>Khi web hiện dòng đỏ "Script trong file Sheet đang là bản …":</p>
       <ol><li>Mở Apps Script của file Sheet → dán code mới → 💾 Lưu.</li>
@@ -121,7 +120,7 @@
         <li><b>✏️ Sửa thông tin</b>: ở mục Chờ duyệt (nút ✏️ Sửa) hoặc trong cửa sổ học viên. Sửa cùng lúc sheet Data, Duyệt, Cấp phát. <b>Đổi gmail</b> thì web gỡ quyền tài liệu của gmail cũ và chia sẻ cho gmail mới.</li></ul>`],
     ['loi', '12. Lỗi thường gặp', `
       <table><tr><th>Web báo</th><th>Cách sửa</th></tr>
-        <tr><td>Sai mã kết nối</td><td>Xem lại mã (mục 4) → ⚙️ Kết nối dán lại.</td></tr>
+        <tr><td>Sai mã kết nối</td><td>Xem lại mã (mục 4) → 🔌 Kết nối script, dán lại.</td></tr>
         <tr><td>Lệnh không hợp lệ: …</td><td>Script trong file Sheet là bản cũ → mục 7.</td></tr>
         <tr><td>Không kết nối được / trả về trang HTML</td><td>Link phải là <code>/exec</code>; quyền truy cập phải là <b>Bất kỳ ai</b> (mục 5).</td></tr>
         <tr><td>Không có quyền UrlFetchApp…</td><td>Trong Apps Script <b>wcb-api</b> chạy hàm <code>ontCapQuyen</code> một lần, rồi triển khai Phiên bản mới.</td></tr>
@@ -137,7 +136,7 @@
       <p><b>A. Tách script ra file riêng (làm 1 lần)</b></p>
       <ol><li>Đăng nhập <b>gmail chủ tài liệu</b> → tạo 1 Google Sheet trống, đặt tên <b>thk script</b>.</li>
         <li>Làm mục <b>3</b> (dán script), mục <b>4</b> (lấy mã kết nối), mục <b>5</b> (lấy link /exec) ở file này.</li>
-        <li>Trên web: bấm ⚙️ ở thẻ <b>1 đợt bất kỳ</b> → thay <b>Link Ứng dụng web</b> và <b>Mã kết nối</b> bằng link, mã của file <b>thk script</b> → <b>✔ Lưu &amp; kiểm tra</b>. Các đợt dùng chung script tự đổi theo, mẫu mail tự chép sang. Ô link Google Sheet giữ nguyên.</li>
+        <li>Trên web: bấm <b>🔌 Kết nối script</b> trên thanh tiêu đề → thay <b>Link Ứng dụng web</b> và <b>Mã kết nối</b> bằng link, mã của file <b>thk script</b> → <b>✔ Lưu &amp; kiểm tra</b>. Mọi đợt tự đổi theo, mẫu mail tự chép sang. Phải thấy dòng <b>✅ Script nằm ở file riêng</b>.</li>
         <li>Mở đợt → <b>🧪 Thử gửi mail</b> để chắc script mới chạy được.</li></ol>
       <p><b>B. Xóa đợt đã xong</b></p>
       <ol><li>Đóng Google Form của đợt đó. Muốn giữ danh sách học viên thì tải về trước: <b>Tệp → Tải xuống → Microsoft Excel</b>.</li>
@@ -151,11 +150,11 @@
     title: 'Ôn thi sinh viên',
     sub: 'Đợt ôn thi đã kết nối',
     actions:
-      '<span class="ot-actg" id="otActList"><button class="btn btn-ghost btn-sm" type="button" data-ot-guide>📖 Hướng dẫn</button><button class="btn btn-primary btn-sm" id="otAddBtn" type="button">＋ Thêm đợt</button></span>' +
+      '<span class="ot-actg" id="otActList"><button class="btn btn-ghost btn-sm" type="button" data-ot-guide>📖 Hướng dẫn</button><button class="btn btn-ghost btn-sm" type="button" data-ot-script title="Link /exec và mã kết nối, dùng chung cho mọi đợt">🔌 Kết nối script</button><button class="btn btn-primary btn-sm" id="otAddBtn" type="button">＋ Thêm đợt</button></span>' +
       '<span class="ot-actg hidden" id="otActWork">' +
         '<button class="btn btn-ghost btn-sm" type="button" data-ot-guide>📖 Hướng dẫn</button>' +
         '<a class="btn btn-ghost btn-sm" id="otSheet" target="_blank" rel="noopener" title="Mở file Google Sheet của đợt">🔗 Google Sheet</a>' +
-        '<button class="btn btn-ghost btn-sm" id="otConnBtn" type="button">⚙️ Kết nối</button>' +
+        '<button class="btn btn-ghost btn-sm" id="otConnBtn" type="button" title="Sửa tên, link Sheet của đợt">⚙️ Sửa đợt</button>' +
         '<button class="btn btn-ghost btn-sm" id="otReload" type="button" title="Lấy đăng ký mới và tải lại">↻ Tải lại</button>' +
       '</span>' +
       '<button class="btn back-btn hidden" id="otBack" type="button" title="Về màn trước">← Quay lại</button>',
@@ -163,6 +162,7 @@
     css: `
 .ot-actg { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ot-actg.hidden { display: none; }
+#otMGuide { z-index: 55; }   /* hướng dẫn luôn nằm trên cửa sổ đang mở */
 .ot-tabs .sp { flex: 1; }
 .ot-tabs button.act { align-self: center; border: 1px solid #e8cf8e; background: #fff; color: var(--text); border-radius: 999px; font-size: 14px; padding: 6px 14px; margin-bottom: 6px; }
 .ot-tabs button.act em { font-style: normal; color: #b4232f; }
@@ -666,7 +666,6 @@
       <div class="ot-bar" style="margin:0"><input class="input" id="otNUrl" placeholder="https://docs.google.com/…" style="flex:1;min-width:220px" autocomplete="off">
         <button class="btn btn-primary" type="button" id="otNScan">🔍 Đọc Form</button></div>
       <div class="hint">File Sheet phải chia sẻ quyền <b>Người chỉnh sửa</b> cho gmail chủ tài liệu. Môn và mã lấy từ kho chung, không phải dán script.</div>
-      <div id="otNViaW" class="hidden"><label>Cấp quyền và gửi mail bằng script của</label><select class="input" id="otNVia"></select></div>
       <div id="otNBody" class="hidden">
         <label>Tên đợt</label><input class="input" id="otNName" maxlength="80">
         <div id="otNTabW"><label>Sheet chứa câu trả lời</label><select class="input" id="otNTab"></select></div>
@@ -675,10 +674,27 @@
         <div id="otNKhop"></div>
       </div>
     </div>
-    <div class="modal-actions" style="flex-wrap:wrap">
-      <button class="btn btn-ghost" type="button" id="otNOld" style="margin-right:auto" title="Đợt có script và sheet Dữ liệu riêng">Kết nối kiểu cũ</button>
+    <div class="modal-actions">
       <button class="btn btn-ghost" type="button" data-ot-close>Đóng</button>
       <button class="btn btn-primary" type="button" id="otNSave" disabled>✔ Tạo đợt</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cửa sổ: 🔌 kết nối script dùng chung -->
+<div class="modal-backdrop hidden" id="otMScr">
+  <div class="modal glass" style="max-width:720px">
+    <h3>🔌 Kết nối script (dùng chung cho mọi đợt)</h3>
+    <div id="otScrTt"></div>
+    <div class="ot-form">
+      <label>Link Ứng dụng web (kết thúc bằng /exec)</label><input class="input" id="otScrApi" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+      <label>Mã kết nối</label><input class="input" id="otScrKey" type="password" autocomplete="off">
+    </div>
+    <div class="ot-guide">📖 Chưa biết lấy link và mã kết nối ở đâu? <a href="#" data-ot-guide="xoa-dot" style="color:#a86b00;font-weight:700">Xem hướng dẫn từng bước</a></div>
+    <div class="modal-actions" style="flex-wrap:wrap">
+      <button class="btn btn-ghost" type="button" id="otScrThu" style="margin-right:auto">↻ Kiểm tra lại</button>
+      <button class="btn btn-ghost" type="button" data-ot-close>Đóng</button>
+      <button class="btn btn-primary" type="button" id="otScrSave">✔ Lưu &amp; kiểm tra</button>
     </div>
   </div>
 </div>
@@ -690,10 +706,10 @@
     <div class="ot-form">
       <label>Tên đợt</label><input class="input" id="otFName" maxlength="80" placeholder="vd: Ôn thi SV APD Đợt 4 HK1 2026-2027">
       <label>Link file Google Sheet (để mở nhanh)</label><input class="input" id="otFSheet" placeholder="https://docs.google.com/spreadsheets/d/…">
-      <label>Link Ứng dụng web của script trong file (kết thúc bằng /exec)</label><input class="input" id="otFApi" placeholder="https://script.google.com/macros/s/…/exec">
-      <label>Mã kết nối</label><input class="input" id="otFKey" type="password" autocomplete="off" placeholder="dán mã từ menu Anh The Time > 6. Kết nối web thk">
+      <div id="otFScr"><label>Link Ứng dụng web của script trong file (kết thúc bằng /exec)</label><input class="input" id="otFApi" placeholder="https://script.google.com/macros/s/…/exec">
+      <label>Mã kết nối</label><input class="input" id="otFKey" type="password" autocomplete="off" placeholder="dán mã từ menu Anh The Time > 6. Kết nối web thk"></div>
     </div>
-    <div class="ot-guide">📖 Chưa biết lấy link và mã kết nối ở đâu? <a href="#" data-ot-guide="ket-noi" style="color:#a86b00;font-weight:700">Xem hướng dẫn từng bước</a></div>
+    <div class="ot-guide" id="otFHd">📖 Chưa biết lấy link và mã kết nối ở đâu? <a href="#" data-ot-guide="ket-noi" style="color:#a86b00;font-weight:700">Xem hướng dẫn từng bước</a></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" type="button" id="otFDel" style="margin-right:auto;color:#b4232f">🗑 Bỏ đợt khỏi thk</button>
       <button class="btn btn-ghost" type="button" data-ot-close>Đóng</button>
@@ -707,7 +723,7 @@
       const esc = ctx.esc || WCB_LAYOUT.esc, toast = ctx.toast;
       const $ = function (id) { return document.getElementById(id); };
       let FILES = [], CUR = '', INFO = null, DUYET = [], CP = [], TPL = null, TAB = 'duyet', SEL = {}, STU = '', EDIT_ID = '';
-      let CO_SCRIPT = false; // đã nhớ script cấp quyền (bỏ hết đợt cũ vẫn thêm được đợt mới)
+      let SCR = null;    // script dùng chung: { apiUrl, tt: { gmail, o: 'dot' | 'rieng' | 'chuaRo', tenFile, fileId, luc } }
       let KHO = false;   // wcb_data đã có kho môn chung chưa
       let SRV = '';   // phiên bản OnThi.gs trên máy chủ
       let MID = '';   // đợt đang dùng cho 📚 Môn học + ✋ Cấp tay (không nhất thiết là đợt đang mở CUR)
@@ -718,7 +734,7 @@
       function err(msg) { $('otErr').textContent = msg || ''; $('otErr').classList.toggle('hidden', !msg); }
       async function api(op, args) { return WCB.call('ontCall', Object.assign({ id: CUR, op: op }, args || {})); }
       async function apiM(op, args) { return WCB.call('ontCall', Object.assign({ id: MID, op: op }, args || {})); }
-      const MODALS = ['otMStu', 'otMConn', 'otMMon', 'otMMan', 'otMEdit', 'otMBill', 'otMGuide', 'otMTest', 'otMForm'];
+      const MODALS = ['otMStu', 'otMConn', 'otMScr', 'otMMon', 'otMMan', 'otMEdit', 'otMBill', 'otMGuide', 'otMTest', 'otMForm'];
       // Đóng cửa sổ trên cùng (cửa sổ Sửa / Hướng dẫn có thể mở chồng lên cửa sổ học viên)
       function closeM(all) {
         const top = ['otMGuide', 'otMBill', 'otMEdit'].filter(function (id) { return !$(id).classList.contains('hidden'); });
@@ -750,12 +766,15 @@
         ctx.setSub && ctx.setSub('Đợt ôn thi đã kết nối');
         drawFiles();
       }
+      function sheetId(u) { const m = String(u || '').match(/spreadsheets\/d\/([-\w]{20,})/); return m ? m[1] : ''; }
+      function giuScr(f) { return !!(SCR && SCR.tt && SCR.tt.o === 'dot' && SCR.tt.fileId && sheetId(f.sheetUrl) === SCR.tt.fileId); }   // file đợt này đang chứa script
       function drawFiles() {
         const act = FILES.filter(function (f) { return !f.archived; }), arc = FILES.filter(function (f) { return f.archived; });
         $('otFiles').innerHTML = act.map(function (f) {
           return '<div class="ot-fc"><div class="hd"><div class="ic">📚</div><div style="min-width:0"><div class="nm">' + esc(f.name) + '</div>' +
             '<div class="meta">Thêm ' + esc(f.added || '') + (f.by ? ' · @' + esc(f.by) : '') + '</div>' +
-            (parseFloat(SRV) >= 2 && KHO ? '<div class="meta">' + (f.chung ? '✅ Đã kích hoạt' : '⏸ Chưa kích hoạt') + '</div>' : '') + '</div></div>' +
+            (parseFloat(SRV) >= 2 && KHO ? '<div class="meta">' + (f.chung ? '✅ Đã kích hoạt' : '⏸ Chưa kích hoạt') + '</div>' : '') +
+            (giuScr(f) ? '<div class="meta" style="color:#b4232f">📌 Đang chứa script, chưa xóa file này</div>' : '') + '</div></div>' +
             '<div class="ft"><button class="btn btn-primary btn-sm open" type="button" data-open="' + esc(f.id) + '">Mở</button>' +
             '<a class="btn btn-ghost btn-sm" href="' + esc(f.sheetUrl) + '" target="_blank" rel="noopener" title="Mở Google Sheet">🔗</a>' +
             (f.formUrl ? '<a class="btn btn-ghost btn-sm" href="' + esc(f.formUrl) + '" target="_blank" rel="noopener" title="Mở Google Form">📝</a>' : '') +
@@ -766,7 +785,7 @@
         $('otArc').classList.toggle('hidden', !arc.length);
         $('otArcN').textContent = arc.length;
         $('otArcB').innerHTML = arc.map(function (f) {
-          return '<div class="ot-arc-i"><div class="t"><b>' + esc(f.name) + '</b> <small>· cất ngày ' + esc(f.archived) + '</small></div>' +
+          return '<div class="ot-arc-i"><div class="t"><b>' + esc(f.name) + '</b> <small>· cất ngày ' + esc(f.archived) + '</small>' + (giuScr(f) ? ' <small style="color:#b4232f">· 📌 đang chứa script, chưa xóa file này</small>' : '') + '</div>' +
             '<button class="btn btn-ghost btn-sm" type="button" data-open="' + esc(f.id) + '">Mở xem</button>' +
             '<button class="btn btn-ghost btn-sm" type="button" data-unarc="' + esc(f.id) + '">↩ Lấy ra</button>' +
             '<button class="btn btn-ghost btn-sm" type="button" data-del="' + esc(f.id) + '" title="Bỏ khỏi thk">🗑</button></div>';
@@ -809,7 +828,7 @@
       $('otAddBtn').addEventListener('click', addDot);
 
       async function loadFiles() {
-        try { const r = await WCB.call('ontFiles'); FILES = r.files || []; SRV = r.version || ''; KHO = !!r.kho; CO_SCRIPT = !!r.coScript; err(parseFloat(SRV) >= 2.2 ? '' : 'Apps Script wcb-api đang là bản cũ. Hãy dán OnThi.gs 2.2 và MaMos.gs 2.0 rồi triển khai Phiên bản mới.'); }
+        try { const r = await WCB.call('ontFiles'); FILES = r.files || []; SRV = r.version || ''; KHO = !!r.kho; SCR = r.script || null; err(parseFloat(SRV) >= 2.3 ? '' : 'Apps Script wcb-api đang là bản cũ. Hãy dán OnThi.gs 2.3 rồi triển khai Phiên bản mới.'); }
         catch (e) { err(/không hợp lệ/i.test(e.message) ? 'Apps Script wcb-api chưa có OnThi.gs mới (hoặc chưa triển khai phiên bản mới).' : e.message); }
         drawFiles();
         tuKichHoat();
@@ -866,7 +885,7 @@
           loadMon();                                       // số mã còn lại và cảnh báo thiếu mã
         } catch (e) {
           if (CUR !== dot) return;
-          $('otStrip').innerHTML = '⚠️ Không kết nối được. Bấm <b>⚙️ Kết nối</b> để kiểm tra link Ứng dụng web và mã kết nối.';
+          $('otStrip').innerHTML = '⚠️ Không kết nối được. Bấm <button class="btn btn-ghost btn-sm" type="button" data-ot-script>🔌 Kết nối script</button> để kiểm tra link và mã kết nối.';
           err(e.message);
         }
       }
@@ -1972,27 +1991,20 @@
       const COT = [['time', 'Dấu thời gian', 1], ['mon', 'Môn đăng ký', 1], ['zalo', 'Tên học viên', 1], ['gmail', 'Gmail nhận tài liệu', 1], ['sdt', 'SĐT Zalo'], ['bill', 'Bill chuyển khoản'], ['khoa', 'Khóa / lớp'], ['note', 'Ghi chú'], ['mailDk', 'Mail đăng nhập Form']];
       function addDot() {
         if (!KHO) { openConn(null); return; }
-        // Mỗi script (gmail gửi) chỉ hiện 1 lần
-        const co = {}, L = FILES.filter(function (f) { if (!f.hasKey || co[f.apiUrl]) return false; co[f.apiUrl] = 1; return true; });
-        if (!L.length && !CO_SCRIPT) { openConn(null); return; }
+        if (!SCR && !FILES.length) { openScr(); toast('Kết nối script trước rồi mới thêm đợt.', 'info'); return; }
         SCAN = null; $('otNUrl').value = $('otNName').value = '';
-        $('otNVia').innerHTML = L.map(function (f) { return '<option value="' + esc(f.id) + '">' + esc(f.name) + '</option>'; }).join('');
-        const g = L.find(function (f) { return f.chung; }); if (g) $('otNVia').value = g.id;
-        $('otNViaW').classList.toggle('hidden', L.length < 2);
         $('otNBody').classList.add('hidden'); $('otNSave').disabled = true;
         $('otMForm').classList.remove('hidden'); setTimeout(function () { $('otNUrl').focus(); }, 30);
       }
-      $('otNOld').addEventListener('click', function () { $('otMForm').classList.add('hidden'); openConn(null); });
       $('otNUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('otNScan').click(); } });
       // Đổi link sau khi đã đọc thì phải đọc lại, tránh tạo nhầm file
       $('otNUrl').addEventListener('input', function () { SCAN = null; $('otNBody').classList.add('hidden'); $('otNSave').disabled = true; });
-      $('otNVia').addEventListener('change', function () { SCAN = null; $('otNBody').classList.add('hidden'); $('otNSave').disabled = true; });
       $('otNScan').addEventListener('click', async function () {
         const url = $('otNUrl').value.trim(), b = this;
         if (!url) { toast('Chưa dán link.', 'error'); return; }
         busy(b, true, 'Đang đọc…');
         try {
-          const r = await WCB.call('ontScan', { url: url, via: $('otNVia').value });
+          const r = await WCB.call('ontScan', { url: url });
           if ($('otNUrl').value.trim() !== url) { busy(b, false); return; }
           SCAN = r;
           $('otNName').value = r.ssName.slice(0, 80);
@@ -2030,19 +2042,61 @@
         if (!$('otNName').value.trim()) { toast('Chưa đặt tên đợt.', 'error'); return; }
         busy(b, true, 'Đang tạo…');
         try {
-          const r = await WCB.call('ontAddForm', { name: $('otNName').value.trim(), sheetUrl: SCAN.ssUrl, via: $('otNVia').value, cot: cot });
+          const r = await WCB.call('ontAddForm', { name: $('otNName').value.trim(), sheetUrl: SCAN.ssUrl, cot: cot });
           FILES = r.files; toast(r.message, 'success'); closeM(true); busy(b, false); openFile(r.id); return;
         } catch (er) { toast(er.message, 'error'); }
         busy(b, false);
       });
 
-      /* ---------- ⚙️ Kết nối ---------- */
+      /* ---------- 🔌 KẾT NỐI SCRIPT (1 link + 1 mã cho mọi đợt) ---------- */
+      function drawScr(dang) {
+        const t = SCR && SCR.tt, h = [];
+        if (dang) h.push('<div class="ot-kq w">⏳ Đang kiểm tra script…</div>');
+        else if (!SCR) h.push('<div class="ot-kq w">Chưa kết nối script nào. Dán link và mã kết nối bên dưới.</div>');
+        else if (!t) h.push('<div class="ot-kq w">Chưa kiểm tra. Bấm <b>↻ Kiểm tra lại</b>.</div>');
+        else {
+          h.push('<div class="ot-kq">📧 Gmail gửi mail, cấp tài liệu: <b>' + esc(t.gmail) + '</b><br><span class="ot-small">Kiểm tra lúc ' + esc(t.luc) + '</span></div>');
+          const ten = (FILES.find(giuScr) || {}).name || t.tenFile;
+          h.push(t.o === 'dot' ? '<div class="ot-kq w">⚠️ Script đang nằm trong file <b>' + esc(ten) + '</b>. <b>Chưa xóa được file này.</b> Tách sang file thk script trước.</div>'
+            : t.o === 'rieng' ? '<div class="ot-kq">✅ Script nằm ở file riêng' + (t.tenFile ? ' (<b>' + esc(t.tenFile) + '</b>)' : '') + '. Xóa file đợt cũ không ảnh hưởng đợt khác.</div>'
+              : '<div class="ot-kq w">⚠️ Chưa xác định được script nằm ở file nào. Đừng xóa file đợt, bấm ↻ Kiểm tra lại.</div>');
+        }
+        $('otScrTt').innerHTML = h.join('');
+      }
+      function openScr() {
+        $('otScrApi').value = SCR ? SCR.apiUrl : ''; $('otScrKey').value = '';
+        $('otScrKey').placeholder = SCR ? 'để trống = giữ mã cũ (đổi link thì phải dán mã mới)' : 'dán mã từ menu Anh The Time > 6. Kết nối web thk';
+        $('otMScr').classList.remove('hidden'); thuScr();
+      }
+      async function thuScr() {
+        const b = $('otScrThu'); busy(b, true, 'Đang kiểm tra…'); drawScr(true);
+        try { const r = await WCB.call('ontScriptXem'); SCR = r.script; if (SCR && !$('otScrApi').value) { $('otScrApi').value = SCR.apiUrl; $('otScrKey').placeholder = 'để trống = giữ mã cũ (đổi link thì phải dán mã mới)'; } drawScr(); if (!CUR) drawFiles(); }
+        catch (er) { $('otScrTt').innerHTML = '<div class="ot-kq w">❌ ' + esc(er.message) + '</div>'; }
+        busy(b, false);
+      }
+      document.querySelectorAll('#otActList [data-ot-script]').forEach(function (b) { b.addEventListener('click', openScr); });
+      $('otStrip').addEventListener('click', function (e) { if (e.target.closest('[data-ot-script]')) openScr(); });
+      $('otScrThu').addEventListener('click', thuScr);
+      $('otScrSave').addEventListener('click', async function () {
+        const b = this; busy(b, true, 'Đang kiểm tra kết nối…');
+        try {
+          const r = await WCB.call('ontScriptLuu', { apiUrl: $('otScrApi').value.trim(), key: $('otScrKey').value.trim() });
+          FILES = r.files; SCR = r.script; $('otScrKey').value = ''; drawFiles(); drawScr(); toast(r.message, 'success');
+          if (r.khongMo.length) $('otScrTt').insertAdjacentHTML('beforeend', '<div class="ot-kq w">⚠️ Gmail này chưa mở được file: <b>' + r.khongMo.map(esc).join(', ') + '</b>. Hãy chia sẻ file cho <b>' + esc(SCR.tt.gmail) + '</b>, quyền Người chỉnh sửa. File đã xóa thì bỏ qua.</div>');
+          if (CUR) openFile(CUR);
+        } catch (er) { toast(er.message, 'error'); }
+        busy(b, false);
+      });
+
+      /* ---------- ⚙️ Sửa đợt ---------- */
       function openConn(f) {
         EDIT_ID = f ? f.id : '';
-        $('otFTitle').textContent = f ? '⚙️ Kết nối: ' + f.name : '➕ Kết nối đợt ôn thi';
+        $('otFTitle').textContent = f ? '⚙️ Sửa đợt: ' + f.name : '➕ Kết nối đợt ôn thi';
         $('otFName').value = f ? f.name : ''; $('otFSheet').value = f ? f.sheetUrl : ''; $('otFApi').value = f ? f.apiUrl : ''; $('otFKey').value = '';
         $('otFKey').placeholder = f ? 'để trống = giữ mã kết nối cũ' : 'dán mã từ menu Anh The Time > 6. Kết nối web thk';
         $('otFDel').classList.toggle('hidden', !f);
+        // Đợt dùng kho chung: link script nằm ở 🔌 Kết nối script, không sửa ở đây
+        $('otFScr').classList.toggle('hidden', !!(f && f.chung)); $('otFHd').classList.toggle('hidden', !!(f && f.chung));
         $('otMConn').classList.remove('hidden');
       }
       $('otConnBtn').addEventListener('click', function () { openConn(FILES.find(function (f) { return f.id === CUR; })); });
@@ -2054,7 +2108,7 @@
       $('otFSave').addEventListener('click', async function () {
         const b = this; busy(b, true, 'Đang kiểm tra kết nối…');
         try {
-          const r = await WCB.call('ontSaveFile', { id: EDIT_ID, name: $('otFName').value, sheetUrl: $('otFSheet').value, apiUrl: $('otFApi').value, key: $('otFKey').value });
+          const r = await WCB.call('ontSaveFile', { id: EDIT_ID, name: $('otFName').value, sheetUrl: $('otFSheet').value, apiUrl: $('otFScr').classList.contains('hidden') ? '' : $('otFApi').value, key: $('otFKey').value });
           FILES = r.files; toast(r.message, 'success'); closeM();
           if (CUR) openFile(CUR); else drawFiles();
         } catch (er) { toast(er.message, 'error'); }
