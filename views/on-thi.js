@@ -1,7 +1,8 @@
 /*********************************************************
- *  thk | CÔNG VIỆC: 📚 ÔN THI SINH VIÊN  – bản 4.0
+ *  thk | CÔNG VIỆC: 📚 ÔN THI SINH VIÊN  – bản 4.1
  *  Màn đầu : các đợt (thẻ) + 3 nút dùng chung 📚 Môn học & mã · 📖 Hướng dẫn & mẫu mail · ✋ Cấp tay
  *  Mở 1 đợt: 🧾 Chờ duyệt (1 nút = cấp mã + quyền tài liệu + gửi mail) · 👥 Học viên (chưa gửi nằm trên cùng) · 🚫 Đã loại
+ *  (4.1) Tách script khỏi file đợt để xóa được đợt cũ (hướng dẫn mục 13), cần OnThi.gs 2.2
  *  (4.0) KHO CHUNG: môn học + mã kích hoạt nằm ở wcb_data, dùng cho mọi đợt. Thêm đợt mới chỉ cần dán link Form / Sheet câu trả lời
  *        (cần OnThi.gs 2.0, MaMos.gs 2.0, CapQuyenTaiLieu.gs 4.0)
  *  (3.4) Tích chọn cả danh sách, ✉️ Gửi lại mail đã tích (mail tự có dòng báo gửi lại)
@@ -28,7 +29,7 @@
  *********************************************************/
 (function () {
   const NEED = '4.0';   // phiên bản CapQuyenTaiLieu.gs cần có
-  const WEB_VER = '4.0';
+  const WEB_VER = '4.1';
   const STORE_DOT = 'thk_ot_dot';   // đợt dùng gần nhất cho Cấp tay / Môn học
   const STORE_ARC = 'thk_ot_arc';
   const STORE_MAIL = 'thk_ot_mail'; // có gửi mail ngay sau khi cấp không ('0' = không)
@@ -53,8 +54,8 @@
       <ul><li><b>Kho chung</b> trong file <b>wcb_data</b>: thẻ <b>ôn thi môn</b> (tên môn, nhóm Zalo, tài liệu, ID cấp quyền, hướng dẫn, mã chưa dùng) và thẻ <b>mã đã dùng</b> (cột MOS, cột Ôn thi). Mã chưa dùng ở đợt này dùng tiếp cho đợt khác.</li>
         <li><b>File từng đợt</b>: câu trả lời của Google Form, cùng sheet <b>Duyệt</b> và <b>Cấp phát</b> (danh sách học viên).</li>
         <li><b>Mở 1 đợt</b>: 🧾 <b>Chờ duyệt</b> (bấm 1 nút là cấp mã, cấp quyền tài liệu, gửi mail) · 👥 <b>Học viên</b> (ai chưa gửi nằm trên cùng) · 🚫 <b>Đã loại</b>.</li></ul>
-      <div class="note">🔑 Cấp quyền Drive và gửi mail phải làm bằng <b>gmail chủ tài liệu</b>. Script chạy bằng gmail đó nằm trong 1 file Sheet (file đợt đã kết nối đầu tiên) và phục vụ mọi đợt.</div>
-      <div class="warn">⚠️ Không xóa file Sheet đang gắn script đó. Xóa là mọi đợt ngừng cấp quyền và gửi mail.</div>`],
+      <div class="note">🔑 Cấp quyền Drive và gửi mail phải làm bằng <b>gmail chủ tài liệu</b>. Script chạy bằng gmail đó chỉ dán ở <b>1 file Sheet</b> và phục vụ mọi đợt. Nên để ở 1 file riêng (mục 13), không để trong file đợt.</div>
+      <div class="warn">⚠️ Không xóa file Sheet đang gắn script đó. Xóa là mọi đợt ngừng cấp quyền và gửi mail. Muốn xóa file đợt cũ thì xem <b>mục 13</b> trước.</div>`],
     ['chuan-bi', '2. Thêm đợt mới từ Form bất kỳ', `
       <ol><li>Trong Google Form: thẻ <b>Câu trả lời → Liên kết với Trang tính</b> để có file Sheet câu trả lời.</li>
         <li>Mở file Sheet đó → <b>Chia sẻ</b> cho gmail chủ tài liệu, quyền <b>Người chỉnh sửa</b> (gmail đó tạo file thì bỏ qua).</li>
@@ -66,8 +67,7 @@
       <ol><li>Mở file Sheet (bằng gmail chủ tài liệu) → <b>Tiện ích mở rộng → Apps Script</b>.</li>
         <li>Xóa hết code cũ trong file <code>Mã.gs</code> → dán code <b>CapQuyenTaiLieu.gs bản ${NEED}</b> → bấm 💾 <b>Lưu</b>.</li>
         <li>Cột trái, cạnh chữ <b>Dịch vụ</b> bấm dấu <b>＋</b> → chọn <b>Drive API</b> → <b>Thêm</b> (để cấp quyền tài liệu <b>im lặng</b>, Google không gửi mail cho học viên).</li>
-        <li>Chọn hàm <code>onOpen</code> ở thanh trên → bấm <b>▶ Chạy</b> → <b>Xem lại quyền</b> → chọn gmail chủ tài liệu → <b>Nâng cao → Đi tới … (không an toàn)</b> → <b>Cho phép</b>.</li>
-        <li>Chọn tiếp hàm <code>choPhepGmail</code> → <b>▶ Chạy</b> → <b>Cho phép</b> (để script gửi mail bằng chính Gmail này).</li>
+        <li>Chọn hàm <code>choPhepGmail</code> ở thanh trên → bấm <b>▶ Chạy</b> → <b>Xem lại quyền</b> → chọn gmail chủ tài liệu → <b>Nâng cao → Đi tới … (không an toàn)</b> → <b>Cho phép</b> (để script gửi mail bằng chính Gmail này).</li>
         <li>Quay lại tab Sheet, tải lại trang (F5) → thấy menu <b>Anh The Time</b> là xong.</li></ol>
       <div class="note">Script cần quyền: Google Sheet, Drive (chia sẻ tài liệu), Gmail (gửi mail), Google Form (thêm môn vào Form), gọi web bên ngoài.</div>`],
     ['ket-noi', '4. Lấy mã kết nối', `
@@ -111,8 +111,7 @@
         <li>Sửa mẫu xong, các mail <b>đã soạn riêng</b> không tự đổi. Tích chọn các bạn đó → <b>✨ Soạn lại theo mẫu</b>.</li></ul>`],
     ['mon-hoc', '10. Môn học & mã (kho chung)', `
       <p>Bấm <b>📚 Môn học &amp; mã</b>. Web chia môn thành <b>💰 Có phí</b> và <b>🎁 Miễn phí</b>, xem số mã còn lại của từng môn.</p>
-      <ol><li>Lần đầu: bấm <b>📦 Đưa về wcb_data</b> để chép môn và mã từ đợt đang có. File cũ giữ nguyên.</li>
-        <li><b>➕ Thêm môn</b> / bấm vào 1 môn để sửa: tên đăng ký, tên hiển thị, học phí (0 = miễn phí), nhóm Zalo, link tài liệu, file Drive cấp quyền, hướng dẫn học, <b>thêm mã kích hoạt</b> (dán mỗi dòng 1 mã). Sửa 1 lần là mọi đợt dùng theo.</li>
+      <ol><li><b>➕ Thêm môn</b> / bấm vào 1 môn để sửa: tên đăng ký, tên hiển thị, học phí (0 = miễn phí), nhóm Zalo, link tài liệu, file Drive cấp quyền, hướng dẫn học, <b>thêm mã kích hoạt</b> (dán mỗi dòng 1 mã). Sửa 1 lần là mọi đợt dùng theo.</li>
         <li>Muốn đưa môn lên Google Form: chọn đợt ở ô <b>Google Form của đợt</b> trước khi lưu.</li>
         <li>Mã cấp xong tự chuyển sang thẻ <b>mã đã dùng</b>. Xem lại ở mục <b>🔑 Mã kích hoạt → Mã đã dùng → Ôn thi</b>.</li></ol>
       <div class="warn">⚠️ Trong thẻ <b>ôn thi môn</b>: không xóa / đổi thứ tự cột (STT môn = số cột, danh sách học viên dựa vào STT).</div>`],
@@ -133,7 +132,18 @@
         <tr><td>Script chưa được phép dùng Gmail</td><td>Trong Apps Script của file Sheet, chạy hàm <code>choPhepGmail</code> một lần → Cho phép.</td></tr>
         <tr><td>Hết mã</td><td>📚 Môn học &amp; mã → bấm môn → dán mã mới.</td></tr>
         <tr><td>Chưa sửa được Google Form</td><td>File chưa gắn Form, hoặc script chưa có quyền Form: chạy lại 1 hàm trong Apps Script để cho phép.</td></tr></table>
-      <div class="note">ℹ️ Google đôi khi đổi tên nút / vị trí menu. Nếu không thấy đúng chữ trong hướng dẫn, tìm nút có ý nghĩa tương tự.</div>`]
+      <div class="note">ℹ️ Google đôi khi đổi tên nút / vị trí menu. Nếu không thấy đúng chữ trong hướng dẫn, tìm nút có ý nghĩa tương tự.</div>`],
+    ['xoa-dot', '13. Tách script, xóa đợt cũ', `
+      <p><b>A. Tách script ra file riêng (làm 1 lần)</b></p>
+      <ol><li>Đăng nhập <b>gmail chủ tài liệu</b> → tạo 1 Google Sheet trống, đặt tên <b>thk script</b>.</li>
+        <li>Làm mục <b>3</b> (dán script), mục <b>4</b> (lấy mã kết nối), mục <b>5</b> (lấy link /exec) ở file này.</li>
+        <li>Trên web: bấm ⚙️ ở thẻ <b>1 đợt bất kỳ</b> → thay <b>Link Ứng dụng web</b> và <b>Mã kết nối</b> bằng link, mã của file <b>thk script</b> → <b>✔ Lưu &amp; kiểm tra</b>. Các đợt dùng chung script tự đổi theo, mẫu mail tự chép sang. Ô link Google Sheet giữ nguyên.</li>
+        <li>Mở đợt → <b>🧪 Thử gửi mail</b> để chắc script mới chạy được.</li></ol>
+      <p><b>B. Xóa đợt đã xong</b></p>
+      <ol><li>Đóng Google Form của đợt đó. Muốn giữ danh sách học viên thì tải về trước: <b>Tệp → Tải xuống → Microsoft Excel</b>.</li>
+        <li>Trên web: 🗄 <b>Cất gọn</b> → mở ngăn Đã cất gọn → 🗑 <b>Bỏ khỏi thk</b>.</li>
+        <li>Xóa file Sheet của đợt trong Google Drive.</li></ol>
+      <div class="warn">⚠️ Không xóa file <b>thk script</b>. Xóa đợt rồi thì web không còn danh sách để <b>thu hồi quyền tài liệu</b> của đợt đó, cần thu hồi ai thì làm trước khi xóa. Môn và mã trong wcb_data không bị ảnh hưởng.</div>`]
   ];
 
   WCB_VIEW({
@@ -697,6 +707,7 @@
       const esc = ctx.esc || WCB_LAYOUT.esc, toast = ctx.toast;
       const $ = function (id) { return document.getElementById(id); };
       let FILES = [], CUR = '', INFO = null, DUYET = [], CP = [], TPL = null, TAB = 'duyet', SEL = {}, STU = '', EDIT_ID = '';
+      let CO_SCRIPT = false; // đã nhớ script cấp quyền (bỏ hết đợt cũ vẫn thêm được đợt mới)
       let KHO = false;   // wcb_data đã có kho môn chung chưa
       let SRV = '';   // phiên bản OnThi.gs trên máy chủ
       let MID = '';   // đợt đang dùng cho 📚 Môn học + ✋ Cấp tay (không nhất thiết là đợt đang mở CUR)
@@ -798,7 +809,7 @@
       $('otAddBtn').addEventListener('click', addDot);
 
       async function loadFiles() {
-        try { const r = await WCB.call('ontFiles'); FILES = r.files || []; SRV = r.version || ''; KHO = !!r.kho; err(parseFloat(SRV) >= 2.1 ? '' : 'Apps Script wcb-api đang là bản cũ. Hãy dán OnThi.gs 2.1 và MaMos.gs 2.0 rồi triển khai Phiên bản mới.'); }
+        try { const r = await WCB.call('ontFiles'); FILES = r.files || []; SRV = r.version || ''; KHO = !!r.kho; CO_SCRIPT = !!r.coScript; err(parseFloat(SRV) >= 2.2 ? '' : 'Apps Script wcb-api đang là bản cũ. Hãy dán OnThi.gs 2.2 và MaMos.gs 2.0 rồi triển khai Phiên bản mới.'); }
         catch (e) { err(/không hợp lệ/i.test(e.message) ? 'Apps Script wcb-api chưa có OnThi.gs mới (hoặc chưa triển khai phiên bản mới).' : e.message); }
         drawFiles();
         tuKichHoat();
@@ -1963,7 +1974,7 @@
         if (!KHO) { openConn(null); return; }
         // Mỗi script (gmail gửi) chỉ hiện 1 lần
         const co = {}, L = FILES.filter(function (f) { if (!f.hasKey || co[f.apiUrl]) return false; co[f.apiUrl] = 1; return true; });
-        if (!L.length) { openConn(null); return; }
+        if (!L.length && !CO_SCRIPT) { openConn(null); return; }
         SCAN = null; $('otNUrl').value = $('otNName').value = '';
         $('otNVia').innerHTML = L.map(function (f) { return '<option value="' + esc(f.id) + '">' + esc(f.name) + '</option>'; }).join('');
         const g = L.find(function (f) { return f.chung; }); if (g) $('otNVia').value = g.id;
