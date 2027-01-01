@@ -1018,6 +1018,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         <button class="btn btn-ghost btn-sm" type="button" id="mrDCode">🔑 Cấp mã kích hoạt</button>
         <button class="btn btn-ghost btn-sm" type="button" id="mrDImg">🖼 Sao chép ảnh</button>
         <button class="btn btn-ghost btn-sm" type="button" id="mrDCopy">📋 Sao chép chữ</button>
+        <button class="btn btn-ghost btn-sm hidden" type="button" id="mrDHoan" title="Thêm bạn này vào Danh sách tiền hoàn. Không đổi hồ sơ, việc hủy môn vẫn bấm riêng">💸 Đưa vào danh sách hoàn</button>
       </div>
     </div>
     <div class="mr-dwrap" id="mrDBody">
@@ -3340,6 +3341,23 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       $('mrDCopy').addEventListener('click', async function () {
         await copyText(msgText(EDIT.s, EDIT.rec));
         toast('Đã sao chép thông tin (theo nội dung đang hiện trong cửa sổ).', 'success');
+      });
+      // 💸 Đưa vào danh sách tiền hoàn (views/hoan-tien.js). Trang tra cứu không có phần này nên nút luôn ẩn
+      if (!PUB && typeof WCB_HOAN !== 'undefined' && WCB_HOAN.coQuyen()) $('mrDHoan').classList.remove('hidden');
+      $('mrDHoan').addEventListener('click', function () {
+        const rec = clone(EDIT.rec), subs = rec.subs.filter(function (x) { return x.mon; }), paid = Number(rec.bill) || 0;
+        const huy = subs.some(function (x) { return x.ttThi === CANCEL; });        // đã hủy môn nào thì tích sẵn môn đó, chưa hủy thì tích hết
+        WCB_HOAN.mo({
+          ten: rec.name, sdt: rec.phone, tu: 'MOS · ' + SIDES[rec.side],
+          monDs: subs.map(function (x) { return { ten: x.mon, chon: !huy || x.ttThi === CANCEL }; }),
+          // Gợi ý = số đã đóng trừ lệ phí các môn còn thi
+          tinh: function (ds) {
+            const giu = subs.filter(function (x, i) { return ds.indexOf(i) < 0; }), con = feeNeed(giu).total;
+            const la = giu.filter(function (x) { return x.ttThi !== CANCEL && !SUBJ[x.mon]; }).map(function (x) { return x.mon; });
+            return { tien: ds.length ? Math.max(0, paid - con) : 0, goi: (paid ? 'đã đóng ' + money(paid) + (con ? ', các môn còn thi ' + money(con) : '') : 'hồ sơ chưa ghi số tiền đã đóng') +
+              (la.length ? ' · ⚠ chưa tính lệ phí môn ' + la.join(', ') : '') };
+          }
+        });
       });
       $('mrDReset').addEventListener('click', async function () {
         if (!await HOI.hoi('Lấy lại toàn bộ thông tin đúng như học viên điền trên form? (Ngày, ca, tiền bill, ghi chú, ẩn, thi lại cũng bị xóa)')) return;

@@ -24,7 +24,9 @@ const WCB_MENU = [
     desc: 'Xem, sửa, xếp ngày & ca thi, theo dõi lệ phí học viên' },
   { id: 'onthi',     label: 'Ôn thi sinh viên',  icon: '📚', perm: 'onthi', group: 'work',
     desc: 'Duyệt đăng ký, cấp mã + tài liệu, gửi mail cho học viên ôn thi' },
-  { id: 'codes',     label: 'Mã kích hoạt',      icon: '🔑', perm: 'codes', group: 'work',
+  { id: 'refund',    label: 'Danh sách tiền hoàn', icon: '💸', perm: 'refund', group: 'work',
+    desc: 'Lưu người cần hoàn tiền, mã hoàn theo nhóm, theo dõi đã hoàn hay chưa' },
+  { id: 'codes',     label: 'Mã kích hoạt',     icon: '🔑', perm: 'codes', group: 'work',
     desc: 'Cấp, thu hồi, nhập mã kích hoạt MOS và các nhóm khác' },
   { id: 'cert',      label: 'Phát chứng chỉ',    icon: '🎓', perm: 'cert', group: 'work',
     desc: 'Học viên điền thông tin nhận chứng chỉ, xem ai đã điền' },
@@ -306,6 +308,7 @@ body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index
   const FILTER_IDS = [
     'mrQ', 'mrF', 'mrFD', 'mrOffDate',                                   // Đăng ký thi MOS
     'otQ', 'otHow', 'otMQ', 'otMF', 'otMaQ',                             // Ôn thi
+    'hhQ', 'hhNhom',                                                     // Danh sách tiền hoàn
     'ccWhere', 'ccSearch', 'pkSearch', 'pkArea', 'pkColor', 'pkDoneOnly', // Phát chứng chỉ
     'pkQ', 'hSearch', 'hSubject',                                        // Mã kích hoạt
     'tbTQ',                                                              // Tạo thông báo

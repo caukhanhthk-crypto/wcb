@@ -518,6 +518,7 @@
     </div>
     <div class="modal-actions" style="flex-wrap:wrap">
       <button class="btn btn-ghost ot-kick" type="button" id="otSKick">🚫 Loại &amp; thu hồi quyền</button>
+      <button class="btn btn-ghost hidden" type="button" id="otSHoan" title="Thêm bạn này vào Danh sách tiền hoàn. Không thu hồi tài liệu">💸 Đưa vào danh sách hoàn</button>
       <button class="btn btn-ghost" type="button" id="otSUnmark">↩ Bỏ đánh dấu đã gửi</button>
       <span style="flex:1"></span>
       <button class="btn btn-ghost" type="button" data-ot-close>Đóng</button>
@@ -1523,6 +1524,20 @@
           const r = CP.find(function (x) { return x.row === Number(rv.dataset.revoke); }); if (!r) return;
           kick([r], rv, 'Thu hồi quyền tài liệu môn "' + r.mon + '" của ' + r.zalo + '?\nHọc viên sẽ không mở được tài liệu Drive của môn này nữa.');
         }
+      });
+      // 💸 Đưa vào danh sách tiền hoàn (views/hoan-tien.js): vd học viên báo điểm thi dưới 5
+      $('otSHoan').classList.toggle('hidden', typeof WCB_HOAN === 'undefined' || !WCB_HOAN.coQuyen());
+      $('otSHoan').addEventListener('click', function () {
+        const s = students().find(function (y) { return y.ma === STU; }), f = FILES.find(function (y) { return y.id === CUR; }); if (!s) return;
+        const L = s.rows.filter(function (r) { return r.fee !== 0; }), da = parseBill(s.x.bill).amt;       // môn miễn phí thì không có gì để hoàn
+        if (!L.length) { toast('Học viên này chỉ đăng ký môn miễn phí.', 'info'); return; }
+        WCB_HOAN.mo({
+          ten: s.x.zalo, sdt: s.x.sdt, tu: 'Ôn thi · ' + (f ? f.name : ''),
+          monDs: L.map(function (r) { return { ten: r.mon, chon: L.length === 1 }; }),
+          tinh: function (ds) {
+            return { tien: ds.reduce(function (a, i) { return a + (Number(L[i].fee) || 0) * 1000; }, 0), goi: da ? 'đã chuyển ' + vnd(da) : '' };
+          }
+        });
       });
       $('otSFill').addEventListener('click', function () {
         const m = buildMsg(STU, TPL || DEF_TPL); $('otSSubj').value = m.subj; $('otSText').value = m.text;
