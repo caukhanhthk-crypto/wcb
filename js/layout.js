@@ -32,9 +32,53 @@ const WCB_MENU = [
     desc: 'Học viên điền thông tin nhận chứng chỉ, xem ai đã điền' },
   { id: 'notice',    label: 'Tạo thông báo',     icon: '📣', perm: 'notice', group: 'work',
     desc: 'Ghép thông báo mở đăng ký thi MOS để gửi nhóm Zalo' },
-  { id: 'admin',     label: 'Quản lý tài khoản', icon: '👥', adminOnly: true }
+  { id: 'admin',     label: 'Quản lý tài khoản', icon: '👥', adminOnly: true },
+  { id: 'web',       label: 'Cài đặt web',       icon: '🎨', adminOnly: true }
 ];
-WCB_MENU.forEach(function (m) { m.href = 'app.html#' + m.id; });
+WCB_MENU.forEach(function (m, i) { m.href = 'app.html#' + m.id; m.goc = m.label; m.stt = i; });
+
+/* ================== 🎨 CÀI ĐẶT WEB (tên, màu, menu) ==================
+ * Sửa trên web: chế độ quản trị → 🎨 Cài đặt web. Chưa cài thì dùng tên trong js/config.js, thứ tự menu ở trên, màu vàng nắng.
+ * ✏️ Bảng màu: thêm 1 dòng là có thêm 1 lựa chọn. nen1, nen2: nền khung (trên, dưới) · chu, chu2: chữ trên nền khung ·
+ *    nhan: chữ nhấn, link · nhan2: viền nhấn · nhat: nền nhạt · nut1, nut2: nút chính · vien: viền bảng trắng */
+const WEB_MAU = {
+  vang:  { ten: 'Vàng nắng',     nen1: '#f9d55e', nen2: '#f1b72c', chu: '#3d2c04', chu2: '#6a4f0f', nhan: '#a86b00', nhan2: '#e0a21a', nhat: '#fff4d6', nut1: '#fbd157', nut2: '#f1b72c', vien: '#f3d27a' },
+  xanh:  { ten: 'Xanh trời',     nen1: '#a3d8f6', nen2: '#5fb2e6', chu: '#08304d', chu2: '#16415f', nhan: '#0b6aa3', nhan2: '#2b95d6', nhat: '#e3f2fc', nut1: '#a3d8f6', nut2: '#6bbcea', vien: '#a9d6f0' },
+  la:    { ten: 'Xanh lá',       nen1: '#b4e0b8', nen2: '#74c286', chu: '#0d3318', chu2: '#1b4525', nhan: '#22713a', nhan2: '#3f9d59', nhat: '#e5f5e8', nut1: '#b4e0b8', nut2: '#7fcb90', vien: '#bfe3c6' },
+  hong:  { ten: 'Hồng phấn',     nen1: '#f9c6d3', nen2: '#f09ab3', chu: '#4a1023', chu2: '#662038', nhan: '#ad2a55', nhan2: '#d95d85', nhat: '#fdeaf0', nut1: '#f9c6d3', nut2: '#f2a3b9', vien: '#f4c3d0' },
+  tim:   { ten: 'Tím oải hương', nen1: '#d5c9f4', nen2: '#b3a1e4', chu: '#2a1a57', chu2: '#3f2e70', nhan: '#6444b0', nhan2: '#8b6fd1', nhat: '#f0ebfc', nut1: '#d5c9f4', nut2: '#b9a8e8', vien: '#d3c8f0' },
+  xam:   { ten: 'Xám bạc',       nen1: '#dfe3e8', nen2: '#b6bfca', chu: '#1f2937', chu2: '#374151', nhan: '#475569', nhan2: '#64748b', nhat: '#eef1f5', nut1: '#dfe3e8', nut2: '#bcc5d0', vien: '#cfd6de' }
+};
+const WEB_GOC = { ten: WCB_CONFIG.APP_NAME, tenPhu: WCB_CONFIG.APP_FULLNAME };
+// Áp dụng cài đặt w (null = mặc định). Gọi được nhiều lần
+function apDungWeb(w) {
+  w = w || {};
+  WCB_CONFIG.APP_NAME = w.ten || WEB_GOC.ten;
+  WCB_CONFIG.APP_FULLNAME = w.ten ? (w.tenPhu || '') : WEB_GOC.tenPhu;
+  // Menu: chỉ các mục công việc đổi được. Mục mới thêm vào code sau này chưa có trong cài đặt thì nằm sau các mục đã xếp
+  const ds = Array.isArray(w.menu) ? w.menu : [], tt = {};
+  ds.forEach(function (x, i) { tt[x.id] = i; });
+  WCB_MENU.forEach(function (m) {
+    const x = m.perm ? ds.find(function (y) { return y.id === m.id; }) : null;
+    m.label = (x && x.ten) || m.goc; m.an = !!(x && x.an);
+    m.tu = m.home ? -1 : m.perm ? (tt[m.id] != null ? tt[m.id] : 100 + m.stt) : 1000 + m.stt;
+  });
+  WCB_MENU.sort(function (a, b) { return a.tu - b.tu; });
+  // Màu: vàng nắng là màu gốc trong css/theme.css nên không cần ghi thêm
+  const c = Object.prototype.hasOwnProperty.call(WEB_MAU, w.mau || '') && w.mau !== 'vang' ? WEB_MAU[w.mau] : null;
+  let st = document.getElementById('mau-web');        // không đặt "css-…" vì trùng mã kiểu của mục Cài đặt web
+  if (!st) { st = document.createElement('style'); st.id = 'mau-web'; document.head.appendChild(st); }
+  st.textContent = !c ? '' : ':root { --k-bg1: ' + c.nen1 + '; --k-bg2: ' + c.nen2 + '; --k-on-sun: ' + c.chu + '; --k-on-sun2: ' + c.chu2 + '; --k-gold: ' + c.nhan + '; --k-gold2: ' + c.nhan2 + '; --k-gold-soft: ' + c.nhat +
+    '; --k-gold-ink: ' + c.nhan + '; --link: ' + c.nhan + '; --primary: ' + c.nhan + '; --primary-strong: ' + c.nhan + '; --sunny: ' + c.nhan2 + '; }\n' +
+    'body:not(.cd-qt) { background: linear-gradient(165deg, ' + c.nen1 + ' 0%, ' + c.nen2 + ' 100%) fixed; }\n' +
+    'body .btn-primary { background: linear-gradient(135deg, ' + c.nut1 + ', ' + c.nut2 + '); color: ' + c.chu + '; border-color: ' + c.nhan2 + '; box-shadow: 0 4px 12px rgba(40, 50, 70, .2); }\n' +
+    'body .avatar { background: linear-gradient(135deg, ' + c.nhat + ', ' + c.nut2 + '); }\n' +
+    'body:not(.cd-qt) .main, body .auth-card { border-color: ' + c.vien + '; }\n' +
+    'body .hb-ico.hb-ico { background: ' + c.nhat + '; border-color: ' + c.vien + '; } body .hb-date.hb-date { background: ' + c.nhat + '; color: ' + c.nhan + '; } body .hb-row .ar { color: ' + c.nhan + '; }\n' +
+    'body .ws-top, body .wst-a .ws-t.on { border-color: ' + c.vien + '; } body .wst-a .ws-t.on:not(.tc)::after { background: ' + c.nhan2 + '; }';
+}
+function docWebNho() { try { return JSON.parse(localStorage.getItem('thk_web') || 'null'); } catch (e) { return null; } }
+apDungWeb(docWebNho());      // hiện đúng tên và màu ngay, không chờ máy chủ
 
 /* Tìm kiếm dùng chung cho mọi mục: gõ có dấu, không dấu, HOA hay thường đều ra.
    TIM.khop(chữ cần dò, chữ gõ vào) -> true / false. Chưa gõ gì -> true
@@ -56,6 +100,38 @@ const TIM = (function () {
   }
   return { gon: gon, khop: khop };
 })();
+
+/* ================== 🛠 NÚT CHỈ HIỆN Ở CHẾ ĐỘ QUẢN TRỊ ==================
+ * Chế độ thường ẩn mọi nút trong danh sách này (máy chủ cũng chặn nhân viên, xem CHI_QUAN_TRI trong Mã.gs).
+ * ✏️ Muốn cho 1 nút hiện ở chế độ thường: xóa nút đó khỏi danh sách. Nút cài đặt mới thì thêm vào đây, hoặc ghi class="qt-only". */
+const CHI_QUAN_TRI = [
+  '.qt-only',
+  // Đăng ký thi MOS: thêm / cài đặt / cất / bỏ file, cài đặt chung, trang tra cứu, danh sách trường
+  '#mrAddOpen', '#mrGear', '#mrPubEdit', '#mrTrOpen', '[data-fadd]', '[data-fcfg]', '[data-farch]', '[data-funarch]', '[data-fmenu]', '[data-fdel]',
+  // ... ngày thi, sức chứa, trả slot, hủy / dời cả ngày sang ngày mới
+  '#mrPLich', '[data-gotab="lich"]', '#mrCapHead th:last-child', '#mrCapBody td:last-child:not(:first-child)', '#mrDNCloseL', '[data-day="new"]', '[data-day="cancel"]',
+  // ... lưu mẫu tin, hạn chốt chung, quy tắc thi
+  '[data-due="days"]', '[data-due="save"]', '[data-nb="tpl"]', '[data-nw="look"]',
+  // Ôn thi: đợt, môn và mã, mẫu mail, script, thử gửi mail
+  '#otAddBtn', '#otAddCard', '#otConnBtn', '[data-ot-script]', '#otActList [data-ot-guide]', '#otActWork [data-ot-guide]', '[data-mtest]', '#otPrep [data-prep]', '#otWork [data-goto="mon"]', '#otWork [data-goto="tpl"]',
+  '#otFiles [data-kh]', '#otFiles [data-edit]', '#otFiles [data-arc]', '#otArcB [data-unarc]', '#otArcB [data-del]',
+  // Mã kích hoạt: nhập mã, cài đặt, xóa hẳn, cất gọn
+  '#importBtn', '#settingsBtn', '#catBox', '#hBody [data-act="delete"]',
+  // Phát chứng chỉ, Tạo thông báo, Tiền hoàn
+  '#pcSetup', '#tbTplBtn', '#tbAreasBtn', '#tbAreasBtn2', '#tbParts [data-edit]', '#tbParts [data-new]','#hhNhomBtn', '#hhXoa',
+  // Trang chủ
+  '#hbAdminBox'
+];
+
+/* ================== 💬 CHỮ GIẢI THÍCH ẨN Ở CHẾ ĐỘ THƯỜNG ==================
+ * Nội dung các dòng này đã có trong nút 📖 Hướng dẫn (js/huong-dan.js).
+ * ✏️ Chỉ ghi chữ giải thích cố định. KHÔNG ghi vào đây dòng có số liệu, cảnh báo, báo lỗi. Chữ mới thì có thể ghi class="giai-thich". */
+const AN_GIAI_THICH = [
+  '.giai-thich', '.ws-hint',
+  '.mr-help', '#mrCIssue + .mr-note', '#mrDueBox .mr-row > .mr-note', '#mrPOver .hm-leg + .hm-note', '#mrArchHead .mr-faint',   // Đăng ký thi MOS
+  '#otDList > .ot-small', '#otMEdit .hint:not(#otEdWarn)', '#otArcH small',                                                      // Ôn thi
+  '#vStock .card-sub', '#vHistory .card-sub', '#pcHint', '.tb-hd small'                                                          // Mã kích hoạt, Phát chứng chỉ, Tạo thông báo
+];
 
 /* Nơi các file views/*.js đăng ký nội dung của mình */
 const WCB_VIEWS = {};
@@ -93,12 +169,13 @@ const WCB_LAYOUT = (function () {
   /* ---------- Quyền ---------- */
   function featuresOf(user) {
     const perms = user.perms || [];
-    return WCB_MENU.filter(function (m) { return m.perm && (user.role === 'admin' || perms.indexOf(m.perm) >= 0); });
+    return WCB_MENU.filter(function (m) { return m.perm && (!m.an || QT) && (user.role === 'admin' || perms.indexOf(m.perm) >= 0); });
   }
   function canSee(user, m) {
     if (!m) return false;
+    if (m.adminOnly) return user.role === 'admin' && QT;   // mục quản trị: chỉ mở ở chế độ quản trị
+    if (m.an && !QT) return false;                          // mục đã ẩn ở 🎨 Cài đặt web: chỉ thấy ở chế độ quản trị
     if (user.role === 'admin') return true;
-    if (m.adminOnly) return false;
     if (m.home) return featuresOf(user).length === 0;   // tài khoản thường chỉ thấy Tổng quan khi chưa có quyền nào
     if (m.perm) return (user.perms || []).indexOf(m.perm) >= 0;
     return true;
@@ -111,6 +188,49 @@ const WCB_LAYOUT = (function () {
   // Chưa biết người dùng (vd mới mở web) -> app.html tự xác định mục cần vào
   function landingOf(user) { return user ? 'app.html#' + landingId(user) : 'app.html'; }
 
+  /* ---------- 2 CHẾ ĐỘ: 👤 Thường / 🛠 Quản trị ----------
+   * Chỉ tài khoản quản trị đổi được. Đăng nhập là vào chế độ thường; tải lại trang (F5) thì giữ chế độ đang dùng. */
+  let QT = false;
+  const QT_KEY = 'thk_chedo';
+  function dauPhien() { return String(WCB.getToken()).slice(-8); }   // đổi phiên đăng nhập thì tự về chế độ thường
+  function quanTri() { return QT; }
+  function veCheDo() {
+    document.body.classList.toggle('cd-qt', QT);
+    document.body.classList.toggle('cd-thuong', !QT);
+    document.querySelectorAll('#cdNut button').forEach(function (b) { const on = (b.dataset.cd === 'qt') === QT; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  }
+  function datCheDo(on) {
+    on = !!on && USER.role === 'admin';
+    if (on === QT) return;
+    QT = on;
+    try { if (QT) sessionStorage.setItem(QT_KEY, dauPhien()); else sessionStorage.removeItem(QT_KEY); } catch (e) { /* bỏ qua */ }
+    renderSidebar(); bindMiniToggle(); veCheDo();
+    if (!QT) OPEN.slice().forEach(function (t) { if (!okKey(t.k)) closeTab(t.k); });   // đóng các tab chỉ dành cho quản trị
+    if (!QT) Object.keys(PANES).forEach(function (k) { if (!okKey(k) && (!current || current.id !== k)) closePane(k); });
+    if (current) markActive(current.view);
+    document.dispatchEvent(new CustomEvent('thk-chedo', { detail: QT }));
+    window.dispatchEvent(new Event('resize'));
+    toast(QT ? 'Đã sang chế độ quản trị. Thay đổi ở đây ảnh hưởng tới mọi người dùng.' : 'Đã về chế độ thường.', 'info');
+  }
+  // Tạo nút đổi chế độ (cạnh chuông) và dải báo đang ở chế độ quản trị
+  function taoCheDo(user, top) {
+    const st = document.createElement('style'); st.id = 'css-chedo';
+    // Lặp tên class để mạnh hơn kiểu "luôn hiện" của từng mục (vd các nút nhỏ trên thẻ file MOS)
+    st.textContent = CHI_QUAN_TRI.concat(AN_GIAI_THICH).map(function (s) { return 'body.cd-thuong.cd-thuong.cd-thuong ' + s; }).join(',\n') + ', body.cd-qt .th-only { display: none !important; }';
+    document.head.appendChild(st);
+    if (USER.role === 'admin') {
+      const n = document.createElement('div'); n.className = 'cd-nut'; n.id = 'cdNut'; n.setAttribute('role', 'group'); n.setAttribute('aria-label', 'Chế độ làm việc');
+      n.innerHTML = '<button type="button" data-cd="th" title="Chế độ thường: làm việc hằng ngày">👤<span> Thường</span></button><button type="button" data-cd="qt" title="Chế độ quản trị: cài đặt, thêm dữ liệu">🛠<span> Quản trị</span></button>';
+      n.addEventListener('click', function (e) { const b = e.target.closest('[data-cd]'); if (b) datCheDo(b.dataset.cd === 'qt'); });
+      user.insertBefore(n, user.firstChild);
+      const d = document.createElement('div'); d.className = 'cd-dai qt-only';
+      d.innerHTML = '<b>🛠 Chế độ quản trị</b><span>Thay đổi ở đây ảnh hưởng tới mọi người dùng.</span><button type="button">← Về chế độ thường</button>';
+      d.querySelector('button').addEventListener('click', function () { datCheDo(false); });
+      top.parentNode.insertBefore(d, top.nextSibling);
+    }
+    veCheDo();
+  }
+
   /* ---------- Khung ứng dụng ---------- */
   let USER = null;
   let current = null;        // { id, def, cleanups[] }
@@ -118,7 +238,7 @@ const WCB_LAYOUT = (function () {
 
   function renderSidebar() {
     const items = WCB_MENU.filter(function (m) { return canSee(USER, m); }).map(function (m) {
-      return '<a href="#' + m.id + '" data-nav="' + m.id + '" title="' + esc(m.label) + '"><span class="ico">' + m.icon + '</span><span class="lbl">' + esc(m.label) + '</span></a>';
+      return '<a href="#' + m.id + '" data-nav="' + m.id + '"' + (m.an ? ' class="da-an"' : '') + ' title="' + esc(m.label) + (m.an ? ' (đang ẩn ở chế độ thường)' : '') + '"><span class="ico">' + m.icon + '</span><span class="lbl">' + esc(m.label) + '</span></a>';
     }).join('');
     document.getElementById('sidebar').innerHTML =
       '<div class="brand">' +
@@ -379,6 +499,7 @@ body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index
     const bell = document.querySelector('.bell-wrap'), out = document.getElementById('logoutBtn');
     if (bell) user.appendChild(bell);
     if (out) user.appendChild(out);
+    taoCheDo(user, top);
     loadTabs();
     nav.addEventListener('click', function (e) {
       if (e.target.closest('input.ren')) { e.preventDefault(); return; }
@@ -491,7 +612,7 @@ body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index
   }
   function rewarm(k) {
     if (!PRELOAD || k !== baseOf(k)) return;
-    setTimeout(function () { if (!PANES[k] && !tabOf(k)) { try { mountPane(k, false); } catch (e) { /* bỏ qua */ } } }, 1500);
+    setTimeout(function () { if (!PANES[k] && !tabOf(k) && okKey(k)) { try { mountPane(k, false); } catch (e) { /* bỏ qua */ } } }, 1500);
   }
   function tabItems() { return WCB_MENU.filter(function (m) { return canSee(USER, m) && WCB_VIEWS[m.id]; }); }
   function renderTabs() {
@@ -512,7 +633,19 @@ body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index
     if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* bỏ qua */ } }
   }
 
+  function tenMuc(def, m) { return m.label !== m.goc ? m.label : def.title || m.label; }      // đã đổi tên ở 🎨 Cài đặt web thì tiêu đề đổi theo
+  function veTenWeb() { document.querySelectorAll('[data-app-name]').forEach(function (el) { el.textContent = [WCB_CONFIG.APP_NAME, WCB_CONFIG.APP_FULLNAME].filter(Boolean).join(' · '); }); }
+  // Vẽ lại khung sau khi lưu 🎨 Cài đặt web, không tải lại trang để không mất việc đang làm ở tab khác
+  function doiWeb(w) {
+    try { localStorage.setItem('thk_web', JSON.stringify(w || null)); } catch (e) { /* bỏ qua */ }
+    apDungWeb(w);
+    Object.keys(PANES).forEach(function (k) { const P = PANES[k]; P.title = tenMuc(P.def, menuOf(P.view)); });
+    if (PANES.dashboard && (!current || current.id !== 'dashboard')) closePane('dashboard');      // Trang chủ vẽ lại theo menu mới
+    renderSidebar(); bindMiniToggle(); veTenWeb(); renderTabs();
+    if (current) { applyHead(current); markActive(current.view); }
+  }
   function applyHead(P) {
+    if (typeof WCB_HD !== 'undefined') WCB_HD.dat(P.view);               // nút 📖 Hướng dẫn của mục đang mở
     document.getElementById('viewTitle').textContent = P.title;
     document.getElementById('viewSub').textContent = P.sub || '';
     const badge = (document.title.match(/^\(\d+\+?\)\s*/) || [''])[0];   // giữ số đếm của chuông 🔔
@@ -546,7 +679,7 @@ body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index
     const acts = document.createElement('span');
     acts.className = 'vacts' + (visible ? '' : ' off'); acts.innerHTML = def.actions || '';
     document.getElementById('viewActions').appendChild(acts);
-    const P = { id: id, view: v, def: def, pane: pane, acts: acts, sub: def.sub || '', title: def.title || meta.label, cleanups: [], bodyCls: [], onShow: [], ready: false };
+    const P = { id: id, view: v, def: def, pane: pane, acts: acts, sub: def.sub || '', title: tenMuc(def, meta), cleanups: [], bodyCls: [], onShow: [], ready: false };
     PANES[id] = P;
     if (visible) { current = P; applyHead(P); markActive(v); }
     renderTabs();
@@ -613,6 +746,8 @@ body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index
   // Đổi sang mục id (không tải lại trang)
   async function show(id) {   // id = khóa tab
     if (!okKey(id)) {
+      const mu = menuOf(baseOf(id));
+      if (mu && mu.adminOnly && USER.role === 'admin') toast('"' + mu.label + '" chỉ mở ở chế độ quản trị. Bấm 🛠 Quản trị ở góc trên.', 'info');
       id = okKey(baseOf(id)) ? baseOf(id) : landingId(USER);
       history.replaceState(null, '', '#' + id);
     }
@@ -629,7 +764,7 @@ body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index
     // Mục mở lần đầu: khung chờ (skeleton) rồi nội dung hiện dần
     const def = WCB_VIEWS[baseOf(id)];
     markActive(baseOf(id));
-    document.getElementById('viewTitle').textContent = def.title || item.label;
+    document.getElementById('viewTitle').textContent = tenMuc(def, item);
     document.getElementById('viewSub').textContent = '';
     const sk = document.createElement('div'); sk.className = 'vpane'; sk.innerHTML = SKELETON;
     document.getElementById('view').appendChild(sk);
@@ -667,6 +802,8 @@ body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index
       return;
     }
     if (!USER) return;
+    apDungWeb(docWebNho());                 // máy chủ vừa gửi cài đặt mới nhất
+    try { QT = USER.role === 'admin' && sessionStorage.getItem(QT_KEY) === dauPhien(); } catch (e) { QT = false; }
 
     renderSidebar();
     bindMobileMenu();
@@ -675,7 +812,7 @@ body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index
       if (await HOI.hoi('Bạn muốn đăng xuất?')) WCB.logout();
     });
     document.querySelectorAll('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
-    document.querySelectorAll('[data-app-name]').forEach(function (el) { el.textContent = WCB_CONFIG.APP_NAME + ' · ' + WCB_CONFIG.APP_FULLNAME; });
+    veTenWeb();
 
     loading.remove();
     document.getElementById('app').classList.remove('hidden');
@@ -694,7 +831,7 @@ body:has(.vpane:not(.off) .modal-backdrop:not(.hidden)) .sidebar.glass { z-index
 
   return {
     start: start, toast: toast, esc: esc, roleText: roleText,
-    featuresOf: featuresOf, canSee: canSee, landingOf: landingOf,
+    featuresOf: featuresOf, canSee: canSee, landingOf: landingOf, quanTri: quanTri, doiWeb: doiWeb,
     user: function () { return USER; }
   };
 })();

@@ -150,9 +150,9 @@
     title: 'Ôn thi sinh viên',
     sub: 'Đợt ôn thi đã kết nối',
     actions:
-      '<span class="ot-actg" id="otActList"><button class="btn btn-ghost btn-sm" type="button" data-ot-guide>📖 Hướng dẫn</button><button class="btn btn-ghost btn-sm" type="button" data-ot-script title="Link /exec và mã kết nối, dùng chung cho mọi đợt">🔌 Kết nối script</button><button class="btn btn-primary btn-sm" id="otAddBtn" type="button">＋ Thêm đợt</button></span>' +
+      '<span class="ot-actg" id="otActList"><button class="btn btn-ghost btn-sm" type="button" data-ot-guide>🛠 Hướng dẫn cài đặt</button><button class="btn btn-ghost btn-sm" type="button" data-ot-script title="Link /exec và mã kết nối, dùng chung cho mọi đợt">🔌 Kết nối script</button><button class="btn btn-primary btn-sm" id="otAddBtn" type="button">＋ Thêm đợt</button></span>' +
       '<span class="ot-actg hidden" id="otActWork">' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-ot-guide>📖 Hướng dẫn</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-ot-guide>🛠 Hướng dẫn cài đặt</button>' +
         '<a class="btn btn-ghost btn-sm" id="otSheet" target="_blank" rel="noopener" title="Mở file Google Sheet của đợt">🔗 Google Sheet</a>' +
         '<button class="btn btn-ghost btn-sm" id="otConnBtn" type="button" title="Sửa tên, link Sheet của đợt">⚙️ Sửa đợt</button>' +
         '<button class="btn btn-ghost btn-sm" id="otReload" type="button" title="Lấy đăng ký mới và tải lại">↻ Tải lại</button>' +
@@ -458,6 +458,7 @@
     <button type="button" data-tab="hv">👥 Học viên <span id="otNHv">0</span></button>
     <button type="button" data-tab="other">🚫 Đã loại <span id="otNOther">0</span></button>
     <span class="sp"></span>
+    <span class="ot-chip wait th-only hidden" id="otLowT" style="align-self:center"></span>
     <button type="button" class="act" data-goto="mon">📚 Môn học &amp; mã <em id="otLowN" class="hidden"></em></button>
     <button type="button" class="act" data-goto="tpl">📖 Mẫu mail</button>
     <button type="button" class="act" id="otMan2" title="Cấp cho người không đăng ký qua Google Form">✋ Cấp tay</button>
@@ -838,7 +839,7 @@
       // Nhiều đợt thì bấm ✅ Kích hoạt ở từng đợt.
       async function tuKichHoat() {
         const mo = FILES.filter(function (f) { return !f.archived; });
-        if (!KHO || mo.length !== 1 || FILES.some(function (f) { return f.chung; })) return;
+        if (!WCB_LAYOUT.quanTri() || !KHO || mo.length !== 1 || FILES.some(function (f) { return f.chung; })) return;
         toast('Đang kích hoạt "' + mo[0].name + '" với wcb_data, chờ khoảng 1 phút…', 'info');
         try { const r = await WCB.call('ontChuyen', { id: mo[0].id }); FILES = r.files; MON = null; drawFiles(); toast(r.message, 'success'); if (prepOn()) { prepTab(PTAB); prepDot(MID); } }
         catch (er) { err('Chưa kích hoạt được "' + mo[0].name + '" (đợt vẫn chạy kiểu cũ): ' + er.message); }
@@ -886,7 +887,7 @@
           loadMon();                                       // số mã còn lại và cảnh báo thiếu mã
         } catch (e) {
           if (CUR !== dot) return;
-          $('otStrip').innerHTML = '⚠️ Không kết nối được. Bấm <button class="btn btn-ghost btn-sm" type="button" data-ot-script>🔌 Kết nối script</button> để kiểm tra link và mã kết nối.';
+          $('otStrip').innerHTML = '⚠️ Không kết nối được. <span class="qt-only">Bấm <button class="btn btn-ghost btn-sm" type="button" data-ot-script>🔌 Kết nối script</button> để kiểm tra link và mã kết nối.</span><span class="th-only">Bấm ↻ Tải lại. Vẫn lỗi thì báo quản trị viên.</span>';
           err(e.message);
         }
       }
@@ -983,7 +984,7 @@
         DUYET.forEach(function (x) { if (!x.loai) need[x.stt] = (need[x.stt] || 0) + 1; });
         if (MON && MID === CUR) MON.forEach(function (m) { const left = m.codes - m.used; if (m.codes && need[m.stt] > left) L.push('<b>' + esc(m.tenWeb || m.tenDK) + '</b> còn ' + left + ' mã, cần ' + need[m.stt]); });
         $('otLow').classList.toggle('hidden', !L.length);
-        $('otLow').innerHTML = L.length ? '🔑 Thiếu mã kích hoạt: ' + L.join(' · ') + '. <button type="button" data-goto="mon">Thêm mã</button>' : '';
+        $('otLow').innerHTML = L.length ? '🔑 Thiếu mã kích hoạt: ' + L.join(' · ') + '. <button type="button" data-goto="mon">Thêm mã</button><span class="th-only">Báo quản trị viên thêm mã trước khi duyệt.</span>' : '';
       }
       $('otDList').addEventListener('click', function (e) {
         const b = e.target.closest('[data-ed]'); if (b) { e.preventDefault(); openEdit(b.dataset.ed); }
@@ -1775,7 +1776,16 @@
       function drawStep1() {
         const low = MON.filter(function (m) { return m.codes && m.codes - m.used <= 10; }).length;
         $('otLowN').textContent = low ? '· ' + low + ' môn sắp hết mã' : ''; $('otLowN').classList.toggle('hidden', !low);
+        // Chế độ thường không có nút Môn học nên báo bằng nhãn riêng
+        $('otLowT').textContent = '🔑 ' + low + ' môn sắp hết mã'; $('otLowT').classList.toggle('hidden', !low);
+        $('otLowT').title = 'Quản trị viên cần thêm mã: ' + MON.filter(function (m) { return m.codes && m.codes - m.used <= 10; }).map(function (m) { return (m.tenWeb || m.tenDK) + ' (còn ' + (m.codes - m.used) + ')'; }).join(', ');
       }
+      // Về chế độ thường khi đang ở màn Môn học / Mẫu mail: quay ra màn trước. Đang sửa dở thì ở lại để không mất chữ
+      document.addEventListener('thk-chedo', function (e) {
+        if (e.detail || !$('otMonScr') || !prepOn() || tplDirty()) return;
+        closeM(true); $('otMonScr').classList.add('hidden'); $(CUR ? 'otWork' : 'otList').classList.remove('hidden');
+        showBack(); if (CUR) drawAll();
+      });
       // Dải báo ở đầu mục Môn học: đã dùng kho chung, hoặc mời chuyển dữ liệu cũ về wcb_data
       function drawKho() {
         const chung = isChung(MID), b = $('otKho'), moi = parseFloat(SRV) >= 2;

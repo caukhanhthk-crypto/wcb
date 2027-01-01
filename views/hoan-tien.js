@@ -122,6 +122,8 @@ const WCB_HOAN = (function () {
     const truoc = tu !== 'Tự thêm' && DATA.rows.find(function (r) { return r.tu === tu; });
     let gid = o.gid || (truoc ? truoc.gid : '');
     const nhom = DATA.groups.filter(function (g) { return !g.an || g.id === gid; });
+    const qt = WCB_LAYOUT.quanTri();        // tạo nhóm và mã hoàn: chỉ chế độ quản trị
+    if (!nhom.length && !qt) { HOI.bao('Chưa có nhóm hoàn nào.\nQuản trị viên cần tạo nhóm và mã hoàn trước: bấm 🛠 Quản trị ở góc trên, vào Danh sách tiền hoàn → 🏷 Nhóm & mã hoàn.'); return; }
     if (!nhom.length) gid = MOI;
     let dau = '', tuGo = sua;       // tuGo: số tiền do bạn tự gõ, không tự tính lại nữa
 
@@ -129,7 +131,7 @@ const WCB_HOAN = (function () {
       '<div class="hh-2"><div><label class="nh" for="hhTen">Họ tên <i>*</i></label><input class="input" id="hhTen" maxlength="100" value="' + esc(o.ten) + '"></div>' +
         '<div><label class="nh" for="hhSdt">Số điện thoại</label><input class="input" id="hhSdt" maxlength="20" inputmode="tel" value="' + esc(o.sdt) + '"></div></div>' +
       '<label class="nh" for="hhGid">Nhóm <i>*</i></label><select class="input" id="hhGid"><option value="">Chọn nhóm…</option>' +
-        nhom.map(function (g) { return '<option value="' + esc(g.id) + '">' + esc(g.ten + ' · ' + g.ma) + '</option>'; }).join('') + '<option value="' + MOI + '">＋ Tạo nhóm mới…</option></select>' +
+        nhom.map(function (g) { return '<option value="' + esc(g.id) + '">' + esc(g.ten + ' · ' + g.ma) + '</option>'; }).join('') + (qt ? '<option value="' + MOI + '">＋ Tạo nhóm mới…</option>' : '') + '</select>' +
       '<div class="hh-moi" id="hhMoi"><div class="hh-2"><div><label class="nh" for="hhMTen">Tên nhóm mới</label><input class="input" id="hhMTen" maxlength="80" placeholder="vd: MOS Hà Nội" value="' + esc(tu === 'Tự thêm' ? '' : tu.replace(' · ', ' ').slice(0, 80)) + '"></div>' +
         '<div><label class="nh" for="hhMMa">Mã hoàn (5 ký tự)</label><input class="input ma5" id="hhMMa" maxlength="5" placeholder="vd: MOSHN" autocomplete="off"></div></div></div>' +
       (ds.length ? '<label class="nh">Môn cần hoàn</label><div class="hh-mon" id="hhDs">' + ds.map(function (m, i) { return '<label><input type="checkbox" value="' + i + '"' + (m.chon ? ' checked' : '') + '> ' + esc(m.ten) + '</label>'; }).join('') + '</div>' : '') +

@@ -184,6 +184,31 @@ body .cc-tbl input[type=checkbox] { accent-color: var(--k-gold); }
 /* Quản lý tài khoản */
 body .perm-item { background: #fff; }
 
+/* ================== 8b. CHẾ ĐỘ THƯỜNG / QUẢN TRỊ ================== */
+/* Nút đổi chế độ cạnh chuông */
+.cd-nut { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--field-border); border-radius: 999px; background: #f7f4ee; }
+.cd-nut button { border: 0; background: none; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; color: var(--text-soft); cursor: pointer; white-space: nowrap; }
+.cd-nut button:hover { background: #fff; }
+.cd-nut button.on { background: #fff; color: var(--text); box-shadow: 0 1px 4px rgba(60, 48, 25, .2); }
+.cd-qt .cd-nut button.on { background: #33415c; color: #fff; }        /* ✏️ màu nút khi đang ở chế độ quản trị */
+/* Dải báo đang ở chế độ quản trị */
+.cd-dai { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; padding: 8px 14px; border-radius: 12px; background: #33415c; color: #fff; font-size: 14px; }
+.cd-dai span { flex: 1; min-width: 160px; color: #dbe3f0; }
+.cd-dai button { border: 1px solid rgba(255, 255, 255, .5); background: none; color: #fff; border-radius: 999px; padding: 4px 13px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.cd-dai button:hover { background: rgba(255, 255, 255, .15); }
+/* ✏️ Khung ngoài đổi từ vàng sang xanh đậm, cuộn trang vẫn nhận ra đang ở chế độ quản trị */
+body.cd-qt { --k-bg1: #4b5d7e; --k-bg2: #2d3a54; background: linear-gradient(165deg, var(--k-bg1) 0%, var(--k-bg2) 100%) fixed; }
+.cd-qt .main { border-color: #33415c; }
+@media (min-width: 901px) {
+  body.cd-qt .sidebar { --k-on-sun: #ffffff; --k-on-sun2: #d3dcec; }
+  body.cd-qt .nav a.active { color: var(--text); }
+  body.cd-qt .nav a:not(.active):hover { background: rgba(255, 255, 255, .15); }
+  body.cd-qt .sidebar-user { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .25); }
+  body.cd-qt .avatar, body.cd-qt .sb-toggle { --k-on-sun: #3d2c04; }
+}
+.nav a.da-an { opacity: .55; } .nav a.da-an .lbl::after { content: ' · ẩn'; font-size: 12px; }      /* mục đã ẩn ở Cài đặt web, chỉ quản trị thấy */
+@media (max-width: 900px) { .cd-nut button { padding: 5px 9px; } .cd-nut button span { display: none; } }
+
 /* ================== 9. ĐIỆN THOẠI ================== */
 @media (max-width: 900px) {
   .sidebar.glass { background: #fff; border: 1px solid var(--k-edge); box-shadow: 0 20px 50px rgba(40, 32, 20, 0.2); }

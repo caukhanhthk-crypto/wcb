@@ -85,6 +85,8 @@ const WCB = (function () {
     }
     const res = await call('me');
     saveSession(getToken(), res.user);
+    // 🎨 Cài đặt web (tên, màu, menu): nhớ lại để lần mở sau và trang đăng nhập hiện đúng ngay. Không có thông tin cá nhân
+    if (res.web !== undefined) { try { localStorage.setItem('thk_web', JSON.stringify(res.web)); } catch (e) { /* bỏ qua */ } }
     if (adminOnly && res.user.role !== 'admin') {
       location.href = 'dashboard.html';
       return null;

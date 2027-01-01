@@ -224,7 +224,7 @@
       function showRes() {
         const q = $('hbQ').value.trim();
         if (!q) { $('hbRes').classList.add('hidden'); return; }
-        RES = ITEMS.filter(function (it) { return TIM.khop(it.key, q); }).slice(0, 7);
+        RES = ITEMS.filter(function (it) { return TIM.khop(it.key, q) && (WCB_LAYOUT.quanTri() || !adminItems.some(function (m) { return m.href === it.href; })); }).slice(0, 7);
         CUR = 0;
         $('hbRes').innerHTML = RES.length ? RES.map(function (it, i) {
           return '<a href="' + it.href + '"' + (i === 0 ? ' class="on"' : '') + '>' + it.icon + ' ' + esc(it.text) + '<small>' + esc(it.sub) + '</small></a>';

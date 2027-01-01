@@ -1124,7 +1124,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
     <div class="mr-row hidden" id="mrOffYearBar" style="margin-top:10px">
       <button class="btn btn-primary btn-sm" id="mrOffYear" type="button" title="Chép danh sách chính thức của mọi khu vực trong file này sang file chốt, mỗi tháng thi 1 thẻ">📤 Đưa vào file chốt năm</button>
       <span id="mrOffYearLinks"></span>
-      <span class="mr-note" id="mrOffYearMsg">Chép cả 4 khu vực (HN, HCM, ĐN, HP) sang file chốt, mỗi tháng thi 1 thẻ. Bấm lại nhiều lần không bị trùng.</span>
+      <span class="mr-note" id="mrOffYearMsg"><span class="giai-thich">Chép cả 4 khu vực (HN, HCM, ĐN, HP) sang file chốt, mỗi tháng thi 1 thẻ. Bấm lại nhiều lần không bị trùng.</span></span>
     </div>
     <div id="mrOffTodo"></div>
     <div id="mrOffBody" style="margin-top:10px"></div>
@@ -2644,7 +2644,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
           db.innerHTML = '📅 Ngày <b>' + esc(weekday(fdv)) + ', ' + esc(fdv) + '</b>: ' + nst + ' học viên · ' + its.length + ' môn đã xếp.' +
             '<span style="flex:1"></span>' +
             (nst ? (nPick ? '<button class="btn btn-primary btn-sm" type="button" data-day="pick">↪ Dời ' + nPick + ' bạn đã chọn</button>'
-              : '<span class="mr-note">Tích ô đầu dòng để dời từng bạn</span>') +
+              : '<span class="mr-note giai-thich">Tích ô đầu dòng để dời từng bạn</span>') +
               '<button class="btn btn-ghost btn-sm" type="button" data-day="all">↪ Dời cả ngày</button>' : '') +
             '<button class="btn btn-ghost btn-sm" type="button" data-day="new">➕ Dời sang ngày thi mới</button>' +
             '<button class="btn btn-danger btn-sm" type="button" data-day="cancel">❌ Hủy toàn bộ ca đã xếp</button>' +
@@ -2841,10 +2841,10 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
               '<span class="ic-st' + (x.closed ? ' x' : '') + '">' + (x.closed ? '🔒 Đã chốt' : '🟢 Chưa chốt') + '</span>' +
               '<button class="btn btn-ghost btn-sm" type="button" data-nw="lock" data-date="' + esc(x.date) + '"' + (canNews() ? '' : ' disabled') + '>' + (x.closed ? 'Mở lại' : 'Chốt sớm') + '</button></div>';
           }).join('') || '<div class="mr-note">Chưa có ngày thi sắp tới. Thêm ở tab Lịch & ca thi.</div>') + '</div>' +
-          '<h4>📌 Quy tắc <span class="mr-note" style="font-weight:400">mỗi dòng 1 quy tắc</span></h4>' +
+          '<div class="qt-only"><h4>📌 Quy tắc <span class="mr-note" style="font-weight:400">mỗi dòng 1 quy tắc</span></h4>' +
           '<textarea class="mr-msg" rows="7" data-nw="rules" maxlength="2500">' + esc(NW.rules) + '</textarea>' +
           '<div class="mr-row"><button class="btn btn-primary btn-sm" type="button" data-nw="save"' + (canNews() ? '' : ' disabled') + '>✔ Lưu quy tắc</button>' +
-          '<span class="mr-note" id="mrNwSaved">' + newsSavedNote(saved) + '</span></div></div>' +
+          '<span class="mr-note" id="mrNwSaved">' + newsSavedNote(saved) + '</span></div></div></div>' +
           '<div><h4>Tin gửi nhóm Zalo</h4><textarea class="mr-msg" rows="21" data-nw="text">' + esc(newsText()) + '</textarea>' +
           '<div class="mr-row"><button class="btn btn-primary btn-sm" type="button" data-nw="copy">📋 Sao chép chữ</button>' +
           '<button class="btn btn-primary btn-sm" type="button" data-nw="img">🖼 Sao chép ảnh</button>' +
@@ -3830,7 +3830,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         const md = modeOf(S.side), US = unitsOf(S.side);
         const head = '<div class="hm-h"><b>Sức chứa ' + (md === 'ca' ? 'ca thi' : md === 'buoi' ? 'buổi thi' : 'ngày thi') + '</b><span class="mr-faint" style="font-size:12px">' + esc(SIDES[S.side]) + '</span>' +
           '<span style="flex:1"></span><button class="mr-free' + (slotFree ? ' on' : '') + '" type="button" data-free>Slot trống</button><span class="mr-link" style="font-size:12px" data-gotab="slots">Mở rộng ↗</span><span class="mr-link" style="font-size:12px" data-side-off title="Thu gọn khung này thành biểu tượng">✕</span></div>';
-        if (!list.length) { box.innerHTML = head + '<div class="hm-note" style="padding:14px">Chưa có ngày thi. Bấm <span class="mr-link" data-gotab="lich">✏️ Sửa ngày thi & sức chứa</span> để thêm.</div>'; return; }
+        if (!list.length) { box.innerHTML = head + '<div class="hm-note" style="padding:14px">Chưa có ngày thi. <span class="mr-link" data-gotab="lich">✏️ Thêm ngày thi & sức chứa</span><span class="th-only">Quản trị viên thêm ở chế độ quản trị.</span></div>'; return; }
         let th1 = '', th2 = '<th></th>';
         if (md === 'ca') th1 = '<tr><th></th><th colspan="3">Sáng</th><th colspan="3">Chiều</th></tr>';
         US.forEach(function (c) { th2 += '<th>' + (isHourCa(c) ? esc(c) + (T[c] ? '<br><span style="font-weight:500">' + esc(T[c]) + '</span>' : '') : esc(c === 'NG' ? 'Cả ngày' : UNIT_NAME[c].replace('Buổi ', ''))) + '</th>'; });
@@ -4682,7 +4682,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
         const US = unitsOf(S.side);
         $('mrCapHead').innerHTML = '<tr><th style="text-align:left">Ngày</th>' + US.map(function (c) { return '<th>' + unitHead(c) + '</th>'; }).join('') + '<th>' + (slotFree ? 'Còn trống' : 'Tổng') + '</th><th>Trả slot</th></tr>';
         const fb = ROOT.querySelector('#mrPSlots [data-free]'); if (fb) fb.classList.toggle('on', slotFree);
-        if (!list.length) { $('mrCapBody').innerHTML = '<tr><td colspan="' + (US.length + 3) + '" class="mr-note">Chưa có ngày thi. Thêm ở khung ✏️ bên dưới.</td></tr>'; return; }
+        if (!list.length) { $('mrCapBody').innerHTML = '<tr><td colspan="' + (US.length + 3) + '" class="mr-note">Chưa có ngày thi. <span class="qt-only">Thêm ở khung ✏️ bên dưới.</span><span class="th-only">Quản trị viên thêm ở chế độ quản trị.</span></td></tr>'; return; }
         $('mrCapBody').innerHTML = list.map(function (e) {
           let tot = 0, left = 0, inf = false;
           const cells = US.map(function (c, k) {
@@ -5358,7 +5358,7 @@ body.mr-pro #view .xu-w .xu-t thead th, .xu-w .xu-t thead th { background: var(-
       $('mrDNFit').addEventListener('click', function () { doiPicked().forEach(function (x) { if (!DN.plan[x.r.s.key]) delete DN.on[x.r.s.key]; }); drawDoi(); });
       $('mrDNApply').addEventListener('click', async function () {
         const M = DN, to = $('mrDNTo').value, sel = doiPicked(), P = M.plan, whole = sel.length === M.list.length;
-        const close = whole && $('mrDNClose').checked;
+        const close = whole && $('mrDNClose').checked && WCB_LAYOUT.quanTri();      // đóng ngày thi: chỉ chế độ quản trị
         const ids = $('mrDNOff').checked ? sel.map(function (x) { return offRowOf(x.r.s.key, M.from); }).filter(Boolean).map(function (o) { return o.id; }) : [];
         if (!await HOI.hoi('Dời ' + (whole ? 'cả ngày, ' : '') + sel.length + ' bạn sang ' + weekday(to) + ', ' + to + '?\n• Ngày cũ: ' + M.from +
           (ids.length ? '\n• Rút ' + ids.length + ' bạn khỏi Danh sách chính thức ngày cũ' : '') + (close ? '\n• Đóng ngày ' + M.from : ''))) return;
