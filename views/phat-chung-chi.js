@@ -411,7 +411,9 @@ button.pc-st { cursor: pointer; } button.pc-st:hover { box-shadow: 0 0 0 2px #f1
         if (!CACHE.list) { chips([]); $('pcChips').innerHTML = ''; $('pcBody').innerHTML = '<div class="pc-empty">' + esc(CACHE.listErr || 'Đang tải danh sách học viên...') + '</div>'; return; }
         const all = CACHE.list, wh = {}, cnt = {}, at = {};
         all.forEach(function (x) { wh[x.file + '|' + x.sheet] = x.sheet + ' · ' + x.fileName; const k = digits(x.cccd); cnt[k] = (cnt[k] || 0) + 1; });
-        (CACHE.pack || []).forEach(function (p) { at[p.src] = p; });
+        // Tìm gói theo sheet; sheet đã gộp / đổi tên thì tìm theo CCCD + giờ điền
+        const luot = function (cccd, gio) { return 'luot|' + digits(cccd).replace(/^0+/, '') + '|' + String(gio || '').trim(); };
+        (CACHE.pack || []).forEach(function (p) { at[p.src] = p; if (p.fillAt) at[luot(p.cccd, p.fillAt)] = p; });
         const cur = wh[$('pcWhere').value] ? $('pcWhere').value : '';
         $('pcWhere').innerHTML = '<option value="">Mọi danh sách</option>' + Object.keys(wh).map(function (k) { return '<option value="' + esc(k) + '"' + (k === cur ? ' selected' : '') + '>' + esc(wh[k]) + '</option>'; }).join('');
         const list = all.filter(function (x) { return !cur || x.file + '|' + x.sheet === cur; });
@@ -421,7 +423,7 @@ button.pc-st { cursor: pointer; } button.pc-st:hover { box-shadow: 0 0 0 2px #f1
         const rows = F[CHIP].filter(function (x) { return TIM.khop([x.name, x.cccd, x.phone, x.zalo, x.tel, x.n1, x.n2].join(' '), q); });
         const subs = function (a, b, c, d) { return [['W', a], ['E', b], ['PPT', c], ['Associate', d]].filter(function (x) { return x[1]; }).map(function (x) { return esc(x[0] + ' ' + x[1]); }).join('<br>'); };
         $('pcBody').innerHTML = (rows.length ? '<div class="pc-row h pc-head"><div>#</div><div>Học viên</div><div>Chứng chỉ trong danh sách</div><div>Form đã điền</div><div>Liên hệ, địa chỉ</div><div>Đang ở</div></div>' : '') + rows.map(function (x, i) {
-          const p = at[x.key], s = p ? stOf(p) : '';
+          const p = at[x.key] || (x.at ? at[luot(x.cccd, x.at)] : null), s = p ? stOf(p) : '';
           const xs = subs(x.xw, x.xe, x.xp);
           return '<div class="pc-row h"><div class="pc-note">' + (i + 1) + '</div>' +
             '<div><b>' + esc(x.name) + '</b><div>' + esc(x.cccd) + '</div><div class="pc-note">' + esc(x.sheet) + ' · ' + esc(x.fileName) + '</div>' + (cnt[digits(x.cccd)] > 1 ? '<div class="pc-note">⚠ Có ở ' + cnt[digits(x.cccd)] + ' danh sách</div>' : '') +
